@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"hermes/internal/archive"
 	"hermes/internal/cache"
 	"hermes/internal/database"
 )
@@ -58,7 +59,7 @@ func (a *API) health(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, 200, map[string]any{
 		"status":       "ok",
-		"version":      "0.1.0",
+		"version":      "0.2.0",
 		"openArchives": a.cache.Count(),
 	})
 }
@@ -109,7 +110,7 @@ func (a *API) getBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if book.Format == "cbz" && book.PageCount == 0 {
+	if archive.IsSupported(book.Format) && book.PageCount == 0 {
 		reader, release, err := a.cache.Acquire(
 			book.ID, book.Path, book.Size, book.Modified,
 		)
@@ -161,7 +162,7 @@ func (a *API) servePage(
 		return
 	}
 
-	if book.Format != "cbz" {
+	if !archive.IsSupported(book.Format) {
 		writeError(w, 501, "Reading format not implemented yet")
 		return
 	}
@@ -219,3 +220,4 @@ func (a *API) servePage(
 	log.Printf("Book %.8s | Page %d | %d bytes | %s",
 		book.ID, index, size, time.Since(start))
 }
+

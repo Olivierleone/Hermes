@@ -11,7 +11,7 @@ function App() {
   const [scrollPosition, setScrollPosition] = useState(0);
 
   function openBook(book: Book) {
-    if (book.format !== "cbz") {
+    if (book.format !== "cbz" && book.format !== "cbr") {
       alert("Support for this format is coming soon.");
       return;
     }
@@ -48,3 +48,4 @@ function App() {
 }
 
 createRoot(document.getElementById("root")!).render(<App />);
+

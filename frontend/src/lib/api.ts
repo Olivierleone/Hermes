@@ -55,8 +55,8 @@ export function getBook(id: string, signal?: AbortSignal) {
   );
 }
 
-export function coverUrl(id: string) {
-  return `/api/books/${encodeURIComponent(id)}/cover`;
+export function coverUrl(id: string, modified: number, size: number) {
+  return `/api/books/${encodeURIComponent(id)}/cover?v=${modified}-${size}-1`;
 }
 
 export function pageUrl(id: string, page: number) {
@@ -70,3 +70,4 @@ export function formatSize(bytes: number): string {
 
   return `${(bytes / 1048576).toFixed(1)} MB`;
 }
+

@@ -9,7 +9,7 @@ import (
 )
 
 type entry struct {
-	book     *archive.CBZ
+	book     archive.Book
 	path     string
 	size     int64
 	modified int64
@@ -39,7 +39,7 @@ func (c *ArchiveCache) Acquire(
 	path string,
 	size int64,
 	modified int64,
-) (*archive.CBZ, func(), error) {
+) (archive.Book, func(), error) {
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -69,7 +69,7 @@ func (c *ArchiveCache) Acquire(
 		}
 	}
 
-	book, err := archive.OpenCBZ(path)
+	book, err := archive.Open(path)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"hermes/internal/archive"
 	"hermes/internal/thumbnail"
 )
 
@@ -25,7 +26,7 @@ func (a *API) serveThumbnail(
 		return
 	}
 
-	if book.Format != "cbz" {
+	if !archive.IsSupported(book.Format) {
 		writeError(w, 501, "Cover format not supported yet")
 		return
 	}
@@ -73,7 +74,11 @@ func (a *API) serveThumbnail(
 	lock.Unlock()
 
 	w.Header().Set("Content-Type", "image/jpeg")
-	w.Header().Set("Cache-Control", "private, no-cache")
+	if r.URL.Query().Get("v") != "" {
+		w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	} else {
+		w.Header().Set("Cache-Control", "private, no-cache")
+	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("X-Hermes-Cache", status)
 
@@ -100,12 +105,5 @@ func (a *API) generateThumbnail(
 
 	defer release()
 
-	page, err := book.OpenPage(0)
-	if err != nil {
-		return err
-	}
-
-	defer page.Close()
-
-	return thumbnail.Generate(page, destination)
+	return thumbnail.GenerateFromBook(book, destination)
 }

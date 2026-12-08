@@ -35,9 +35,10 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	log.Println("HERMES LIBRARY SERVER v0.1.0")
+	log.Println("HERMES LIBRARY SERVER v0.2.0")
 	log.Printf("Database: %s", os.Args[1])
 	log.Println("Listening on port 8099")
 
 	log.Fatal(server.ListenAndServe())
 }
+

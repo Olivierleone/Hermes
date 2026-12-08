@@ -68,7 +68,7 @@ export default function LibraryPage({ onOpen }: Props) {
         <button className="sidebar-active">All books</button>
 
         <div className="sidebar-bottom">
-          Hermes v0.1.0
+          Hermes v0.2.0
         </div>
       </aside>
 
@@ -152,3 +152,4 @@ export default function LibraryPage({ onOpen }: Props) {
     </div>
   );
 }
+

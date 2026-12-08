@@ -8,7 +8,7 @@ type Props = {
 
 export default function BookCard({ book, onOpen }: Props) {
   const [failed, setFailed] = useState(false);
-  const readable = book.format === "cbz";
+  const readable = (book.format === "cbz" || book.format === "cbr");
 
   return (
     <button
@@ -19,7 +19,7 @@ export default function BookCard({ book, onOpen }: Props) {
       <div className="book-cover">
         {readable && !failed ? (
           <img
-            src={coverUrl(book.id)}
+            src={coverUrl(book.id, book.modified, book.size)}
             alt={book.title}
             loading="lazy"
             decoding="async"
@@ -48,3 +48,5 @@ export default function BookCard({ book, onOpen }: Props) {
     </button>
   );
 }
+
+

@@ -22,7 +22,7 @@ const JPEGQuality = 95
 const MaxPixels = 40000000
 const MaxSourceBytes = 64 * 1024 * 1024
 
-var workers = make(chan struct{}, 2)
+var workers = make(chan struct{}, 4)
 
 func Generate(source io.Reader, destination string) error {
 	workers <- struct{}{}
