@@ -1,3 +1,8 @@
+import {
+  coverRequestLimiter,
+  COVER_REQUEST_TIMEOUT,
+} from "./coverRequestLimiter";
+
 /**
  * Book metadata received from the server; pageCount zero is unknown and currentPage zero means no saved progress.
  */
@@ -51,6 +56,7 @@ async function request<T>(
  * @param offset - Result offset.
  * @param signal - Cancellation signal.
  * @param status - Reading status filter.
+ * @param libraryId - Optional library identifier.
  * @returns Library result promise.
  */
 export function getBooks(
@@ -59,7 +65,8 @@ export function getBooks(
   limit = 48,
   offset = 0,
   signal?: AbortSignal,
-  status = ""
+  status = "",
+  libraryId = ""
 ) {
   const params = new URLSearchParams({
     search,
@@ -68,6 +75,10 @@ export function getBooks(
     limit: String(limit),
     offset: String(offset),
   });
+
+  if (libraryId) {
+    params.set("libraryId", libraryId);
+  }
 
   return request<LibraryResult>(
     `/api/books?${params}`,
@@ -257,4 +268,341 @@ export function getRecentlyAdded(
     `/api/recently-added?limit=${limit}`,
     signal
   );
+}
+
+
+/**
+ * Supported library collection categories.
+ */
+export type LibraryType = "comics" | "manga" | "books" | "mixed";
+
+/**
+ * Registered library metadata and available book count.
+ */
+export type Library = {
+  id: string;
+  name: string;
+  rootPath: string;
+  type: LibraryType;
+  bookCount: number;
+  createdAt: number;
+  updatedAt: number;
+};
+
+/**
+ * Editable library configuration.
+ * Root paths refer to directories on the Hermes server.
+ */
+export type LibraryInput = {
+  name: string;
+  rootPath: string;
+  type: LibraryType;
+};
+
+/**
+ * Synchronization statistics returned by a completed library scan.
+ */
+export type LibraryScanResult = {
+  libraryId: string;
+  libraryName: string;
+  total: number;
+  added: number;
+  updated: number;
+  unchanged: number;
+  missing: number;
+  restored: number;
+  discoveryMs: number;
+  syncMs: number;
+  durationMs: number;
+};
+
+/**
+ * Sends a library management request and preserves server error messages.
+ * @param url - API endpoint.
+ * @param options - Fetch request options.
+ * @returns Parsed response.
+ * @throws On HTTP, network or JSON errors.
+ */
+async function libraryRequest<T>(
+  url: string,
+  options?: RequestInit
+): Promise<T> {
+  const response = await fetch(url, options);
+
+  if (!response.ok) {
+    const body = await response.text();
+    let message = body.trim();
+
+    try {
+      const parsed = JSON.parse(body);
+
+      if (typeof parsed.error === "string") {
+        message = parsed.error;
+      } else if (typeof parsed.message === "string") {
+        message = parsed.message;
+      }
+    } catch {
+      // Plain-text server errors are supported.
+    }
+
+    throw new Error(
+      message || `Library request failed: ${response.status}`
+    );
+  }
+
+  return response.json() as Promise<T>;
+}
+
+/**
+ * Retrieves all registered libraries and their available book counts.
+ * @param signal - Optional cancellation signal.
+ * @returns Registered libraries.
+ */
+export function getLibraries(
+  signal?: AbortSignal
+): Promise<Library[]> {
+  return libraryRequest<Library[]>("/api/libraries", {
+    signal,
+    cache: "no-store",
+  });
+}
+
+/**
+ * Retrieves a registered library by its stable identifier.
+ * @param id - Library identifier.
+ * @param signal - Optional cancellation signal.
+ * @returns Library metadata.
+ */
+export function getLibrary(
+  id: string,
+  signal?: AbortSignal
+): Promise<Library> {
+  return libraryRequest<Library>(
+    `/api/libraries/${encodeURIComponent(id)}`,
+    {
+      signal,
+      cache: "no-store",
+    }
+  );
+}
+
+/**
+ * Registers a new library without automatically scanning its files.
+ * @param input - Library configuration.
+ * @returns Newly registered library.
+ */
+export function createLibrary(
+  input: LibraryInput
+): Promise<Library> {
+  return libraryRequest<Library>("/api/libraries", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+}
+
+/**
+ * Updates library settings or configures an unconfigured root.
+ * @param id - Library identifier.
+ * @param input - Updated library configuration.
+ * @returns Updated library metadata.
+ */
+export function configureLibrary(
+  id: string,
+  input: LibraryInput
+): Promise<Library> {
+  return libraryRequest<Library>(
+    `/api/libraries/${encodeURIComponent(id)}`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    }
+  );
+}
+
+/**
+ * Starts a registered library scan and waits for synchronization results.
+ * @param id - Library identifier.
+ * @returns Scan statistics and timing information.
+ */
+export function scanLibrary(
+  id: string
+): Promise<LibraryScanResult> {
+  return libraryRequest<LibraryScanResult>(
+    `/api/libraries/${encodeURIComponent(id)}/scan`,
+    {
+      method: "POST",
+    }
+  );
+}
+
+/**
+ * Availability of artwork managed by the persistent cover queue.
+ */
+export type CoverStatus =
+  | "ready"
+  | "pending"
+  | "running"
+  | "failed";
+
+/**
+ * Current cover availability returned by the Hermes server.
+ */
+export type CoverStatusResult = {
+  status: CoverStatus;
+};
+
+/**
+ * Requests cover availability and promotes missing artwork
+ * to visible-cover priority.
+ * @param id - Book identifier.
+ * @param signal - Optional cancellation signal.
+ * @returns Current cover generation status.
+ * @throws On HTTP or invalid response errors.
+ */
+async function fetchCoverStatus(
+  id: string,
+  signal?: AbortSignal
+): Promise<CoverStatusResult> {
+  const response = await fetch(
+    `/api/books/${encodeURIComponent(id)}/cover/status`,
+    {
+      method: "POST",
+      signal,
+      cache: "no-store",
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Cover status request failed: ${response.status}`
+    );
+  }
+
+  const result = await response.json();
+
+  if (
+    !result ||
+    !["ready", "pending", "running", "failed"].includes(
+      result.status
+    )
+  ) {
+    throw new Error("Invalid cover status response");
+  }
+
+  return result as CoverStatusResult;
+}
+
+/**
+ * Persistent cover queue statistics and live scheduling state.
+ */
+export type CoverGenerationStats = {
+  total: number;
+  pending: number;
+  running: number;
+  completed: number;
+  failed: number;
+  paused: boolean;
+  readerBusy: boolean;
+  activeReaders: number;
+};
+
+/**
+ * Retrieves current background generation statistics.
+ * @param signal - Optional cancellation signal.
+ * @returns Current queue and reader activity state.
+ */
+export function getCoverGenerationStats(
+  signal?: AbortSignal
+): Promise<CoverGenerationStats> {
+  return libraryRequest<CoverGenerationStats>(
+    "/api/covers/status",
+    { signal, cache: "no-store" }
+  );
+}
+
+/**
+ * Pauses background cover generation.
+ * Active generation jobs are allowed to finish.
+ */
+export function pauseCoverGeneration() {
+  return libraryRequest<CoverGenerationStats>(
+    "/api/covers/pause",
+    { method: "POST" }
+  );
+}
+
+/**
+ * Resumes background cover generation.
+ */
+export function resumeCoverGeneration() {
+  return libraryRequest<CoverGenerationStats>(
+    "/api/covers/resume",
+    { method: "POST" }
+  );
+}
+
+/**
+ * Returns failed generation jobs to the pending queue.
+ * @returns Number of jobs scheduled for another attempt.
+ */
+export function retryCoverGeneration() {
+  return libraryRequest<{ retried: number }>(
+    "/api/covers/retry",
+    { method: "POST" }
+  );
+}
+
+
+/**
+ * Requests cover generation status through the shared
+ * concurrency limiter.
+ *
+ * Network timeouts begin only after a request receives
+ * a concurrency slot.
+ *
+ * @param id - Book identifier.
+ * @param signal - Optional caller cancellation signal.
+ * @returns Current cover generation status.
+ */
+export function requestCoverStatus(
+  id: string,
+  signal?: AbortSignal
+): Promise<CoverStatusResult> {
+  return coverRequestLimiter.run(async () => {
+    const controller = new AbortController();
+
+    /**
+     * Propagates caller cancellation to the network request.
+     */
+    const abort = () => controller.abort();
+
+    signal?.addEventListener("abort", abort, {
+      once: true,
+    });
+
+    if (signal?.aborted) {
+      controller.abort();
+    }
+
+    const timer = setTimeout(
+      abort,
+      COVER_REQUEST_TIMEOUT
+    );
+
+    try {
+      return await fetchCoverStatus(
+        id,
+        controller.signal
+      );
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+    }
+  }, signal);
 }

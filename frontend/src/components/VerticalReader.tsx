@@ -8,6 +8,10 @@ type Props = {
   bookId: string;
   totalPages: number;
   initialPage: number;
+  navigation: {
+    page: number;
+    sequence: number;
+  } | null;
   zoom: number;
   onPageChange: (page: number) => void;
 };
@@ -20,6 +24,7 @@ export default function VerticalReader({
   bookId,
   totalPages,
   initialPage,
+  navigation,
   zoom,
   onPageChange,
 }: Props) {
@@ -32,6 +37,73 @@ export default function VerticalReader({
   callback.current = onPageChange;
 
   const startingPage = useRef(initialPage);
+  const pendingNavigation = useRef<number | null>(initialPage);
+
+  /**
+   * Aligns a requested page to the top of the vertical viewport.
+   *
+   * @param page - One-based page identifier.
+   */
+  function alignPage(page: number) {
+    const root = container.current;
+    if (!root) return;
+
+    const target = root.querySelector<HTMLElement>(
+      `[data-page="${page}"]`
+    );
+
+    if (target) {
+      root.scrollTop = target.offsetTop;
+    }
+  }
+
+  // Handle explicit navigation without remounting the reader.
+  useEffect(() => {
+    if (!navigation) return;
+
+    pendingNavigation.current = navigation.page;
+    alignPage(navigation.page);
+  }, [navigation]);
+
+  // Correct alignment after estimated image sizes become known.
+  useEffect(() => {
+    const target = pendingNavigation.current;
+
+    if (target === null) return;
+
+    alignPage(target);
+
+    if (sizes[target]) {
+      pendingNavigation.current = null;
+
+      if (!failed.has(target)) {
+        callback.current(target);
+      }
+    }
+  }, [sizes, failed, navigation]);
+
+  // Release automatic alignment when the user scrolls manually.
+  useEffect(() => {
+    const root = container.current;
+    if (!root) return;
+
+    /**
+     * Allows manual scrolling to take control of page positioning.
+     */
+    function releaseAlignment() {
+      pendingNavigation.current = null;
+    }
+
+    root.addEventListener("wheel", releaseAlignment, { passive: true });
+    root.addEventListener("touchstart", releaseAlignment, { passive: true });
+    root.addEventListener("pointerdown", releaseAlignment);
+
+    return () => {
+      root.removeEventListener("wheel", releaseAlignment);
+      root.removeEventListener("touchstart", releaseAlignment);
+      root.removeEventListener("pointerdown", releaseAlignment);
+    };
+  }, []);
 
   useEffect(() => {
     const root = container.current;
@@ -82,7 +154,7 @@ export default function VerticalReader({
      * Finds the page at the viewport center by binary search over page offsets; reports it only when marked loaded.
      */
     function updateProgress() {
-      if (!root) return;
+      if (!root || pendingNavigation.current !== null) return;
 
       const center = root.scrollTop + root.clientHeight / 2;
 

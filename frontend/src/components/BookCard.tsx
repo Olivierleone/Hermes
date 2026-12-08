@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useCover } from "../hooks/useCover";
 import {
   Book,
-  coverUrl,
   formatSize,
   markAsRead,
   markAsUnread,
@@ -25,13 +25,21 @@ export default function BookCard({
   onOpen,
   onProgressChange,
 }: Props) {
-  const [failed, setFailed] = useState(false);
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
 
   const readable = book.format === "cbz" || book.format === "cbr";
+
+  // Load cached artwork directly and monitor missing covers.
+  const cover = useCover(
+    book.id,
+    book.modified,
+    book.size,
+    readable
+  );
 
   const percent = book.completed
     ? 100
@@ -106,19 +114,28 @@ export default function BookCard({
         onClick={() => onOpen(book)}
         title={book.title}
       >
-        <div className="book-cover">
-          {readable && !failed ? (
+        <div className="book-cover" ref={cover.containerRef}>
+          {readable && cover.state === "image" ? (
             <img
-              src={coverUrl(book.id, book.modified, book.size)}
+              src={cover.url}
               alt={book.title}
               loading="lazy"
               decoding="async"
-              onError={() => setFailed(true)}
+              onError={cover.onImageError}
             />
           ) : (
             <div className="cover-placeholder">
               <span>&#128214;</span>
               <strong>{book.format.toUpperCase()}</strong>
+              {readable && cover.state !== "image" && (
+                <small className="cover-generation-status">
+                  {cover.state === "pending"
+                    ? "Generating cover..."
+                    : cover.state === "deferred"
+                      ? "Awaiting cover..."
+                      : "Cover unavailable"}
+                </small>
+              )}
             </div>
           )}
 

@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime/pprof"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -19,6 +20,12 @@ import (
 func main() {
 	workers := flag.Int("workers", 4, "Number of concurrent workers")
 	limit := flag.Int("limit", 0, "Maximum number of books to process")
+
+	cpuProfile := flag.String(
+		"cpuprofile", "",
+		"Optional CPU profile output file",
+	)
+
 	flag.Parse()
 
 	if flag.NArg() != 2 {
@@ -70,6 +77,24 @@ func main() {
 
 	if *limit > 0 && len(books) > *limit {
 		books = books[:*limit]
+	}
+
+	// Record CPU usage only when explicitly requested.
+	if *cpuProfile != "" {
+		profile, err := os.Create(*cpuProfile)
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		if err := pprof.StartCPUProfile(profile); err != nil {
+			profile.Close()
+			log.Fatal(err)
+		}
+
+		defer func() {
+			pprof.StopCPUProfile()
+			profile.Close()
+		}()
 	}
 
 	total := len(books)

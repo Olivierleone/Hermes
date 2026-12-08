@@ -109,6 +109,10 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
 
   const vertical = preferences.layout === "vertical";
   const [verticalStart, setVerticalStart] = useState<number | null>(null);
+  const [verticalNavigation, setVerticalNavigation] = useState<{
+    page: number;
+    sequence: number;
+  } | null>(null);
 
   const zoom = preferences.zoom;
   const fit = preferences.fit;
@@ -280,6 +284,11 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
    */
   function navigateForward() {
     if (!book) return;
+
+    if (vertical) {
+      navigate(page + 1);
+      return;
+    }
     if (adaptive) {
       if (!dimensionsReady) return;
 
@@ -301,6 +310,11 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
    */
   function navigateBackward() {
     if (!book) return;
+
+    if (vertical) {
+      navigate(page - 1);
+      return;
+    }
     if (adaptive) {
       const previous = spreadHistory.current.get(firstPage);
       if (previous !== undefined) {
@@ -346,7 +360,10 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
     setPage(target);
 
     if (vertical) {
-      setVerticalStart(target);
+      setVerticalNavigation(previous => ({
+        page: target,
+        sequence: (previous?.sequence ?? 0) + 1,
+      }));
     }
   }
 
@@ -570,6 +587,7 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
               spreadHistory.current.clear();
               setPage(firstPage);
               setVerticalStart(firstPage);
+              setVerticalNavigation(null);
             }
 
             setPreferences(next);
@@ -583,10 +601,11 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
           <div className="loading">{error}</div>
         ) : vertical && book ? (
           <VerticalReader
-            key={`${bookId}-${verticalStart ?? "resume"}`}
+            key={bookId}
             bookId={bookId}
             totalPages={book.pages}
             initialPage={verticalStart ?? page}
+            navigation={verticalNavigation}
             zoom={zoom}
             onPageChange={visible => {
               setPage(visible);

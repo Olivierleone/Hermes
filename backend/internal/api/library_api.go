@@ -14,15 +14,18 @@ import (
 	"strings"
 	"time"
 
+	"hermes/internal/activity"
 	"hermes/internal/archive"
 	"hermes/internal/cache"
+	"hermes/internal/coverqueue"
 	"hermes/internal/database"
 )
 
 // API owns the library database reference and shared archive cache used by HTTP handlers.
 type API struct {
-	db    *sql.DB
-	cache *cache.ArchiveCache
+	db              *sql.DB
+	cache           *cache.ArchiveCache
+	coverDispatcher *coverqueue.Dispatcher
 }
 
 // New constructs an API for db with a cache of up to 16 indexed archives. The caller owns db.
@@ -35,12 +38,22 @@ func New(db *sql.DB) *API {
 
 // Register registers method-specific health, library, cover, page and reading progress routes on mux.
 func (a *API) Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/libraries", a.listLibraries)
+	mux.HandleFunc("GET /api/libraries/{id}", a.getLibrary)
+	mux.HandleFunc("POST /api/libraries", a.createLibrary)
+	mux.HandleFunc("PUT /api/libraries/{id}", a.configureLibrary)
+	mux.HandleFunc("POST /api/libraries/{id}/scan", a.scanLibrary)
 	mux.HandleFunc("GET /api/health", a.health)
+	mux.HandleFunc("GET /api/covers/status", a.getCoverGenerationStatus)
+	mux.HandleFunc("POST /api/covers/pause", a.pauseCoverGeneration)
+	mux.HandleFunc("POST /api/covers/resume", a.resumeCoverGeneration)
+	mux.HandleFunc("POST /api/covers/retry", a.retryCoverGeneration)
 	mux.HandleFunc("GET /api/books", a.listBooks)
 	mux.HandleFunc("GET /api/continue-reading", a.continueReading)
 	mux.HandleFunc("GET /api/recently-added", a.recentlyAdded)
 	mux.HandleFunc("GET /api/books/{id}", a.getBook)
 	mux.HandleFunc("GET /api/books/{id}/cover", a.cover)
+	mux.HandleFunc("POST /api/books/{id}/cover/status", a.serveCoverStatus)
 	mux.HandleFunc("GET /api/books/{id}/page/{index}", a.page)
 	mux.HandleFunc("GET /api/books/{id}/progress", a.getProgress)
 	mux.HandleFunc("PUT /api/books/{id}/progress", a.saveProgress)
@@ -72,7 +85,7 @@ func (a *API) health(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, 200, map[string]any{
 		"status":       "ok",
-		"version":      "0.3.0",
+		"version":      "0.4.0",
 		"openArchives": a.cache.Count(),
 	})
 }
@@ -91,6 +104,7 @@ func (a *API) listBooks(w http.ResponseWriter, r *http.Request) {
 		limit,
 		offset,
 		query.Get("status"),
+		query.Get("libraryId"),
 	)
 
 	if err != nil {
@@ -128,6 +142,8 @@ func (a *API) getBook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if archive.IsSupported(book.Format) && book.PageCount == 0 {
+		finish := activity.Reader.Begin()
+		defer finish()
 		reader, release, err := a.cache.Acquire(
 			book.ID, book.Path, book.Size, book.Modified,
 		)
@@ -175,6 +191,9 @@ func (a *API) servePage(
 	r *http.Request,
 	index int,
 ) {
+	finish := activity.Reader.Begin()
+	defer finish()
+
 	start := time.Now()
 
 	book, ok := a.findBook(w, r.PathValue("id"))
@@ -239,4 +258,46 @@ func (a *API) servePage(
 
 	log.Printf("Book %.8s | Page %d | %d bytes | %s",
 		book.ID, index, size, time.Since(start))
+}
+
+// SetCoverDispatcher attaches the background cover scheduler.
+// Must be called before the HTTP server starts accepting requests.
+func (a *API) SetCoverDispatcher(
+	dispatcher *coverqueue.Dispatcher,
+) {
+	a.coverDispatcher = dispatcher
+}
+
+// RequestInitialCoverScheduling schedules configured libraries
+// for cache reconciliation when the server starts.
+//
+// Unconfigured or unauthorized library roots are excluded.
+// Existing cached covers are preserved by the scheduler.
+func (a *API) RequestInitialCoverScheduling() error {
+	if a.coverDispatcher == nil {
+		return nil
+	}
+
+	libraries, err := database.ListLibraries(a.db)
+	if err != nil {
+		return err
+	}
+
+	for _, library := range libraries {
+		if strings.TrimSpace(library.RootPath) == "" {
+			continue
+		}
+
+		if _, err := validateAllowedRoot(library.RootPath); err != nil {
+			log.Printf(
+				"Startup cover scheduling skipped library %s: %v",
+				library.ID, err,
+			)
+			continue
+		}
+
+		a.coverDispatcher.Request(library.ID)
+	}
+
+	return nil
 }

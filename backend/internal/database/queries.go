@@ -58,6 +58,13 @@ func ListBooks(
 	conditions := []string{"available = 1"}
 	args := make([]any, 0)
 
+	// Restrict results to the selected library when provided.
+	// An empty library ID preserves the global library view.
+	if len(status) > 1 && strings.TrimSpace(status[1]) != "" {
+		conditions = append(conditions, "library_id = ?")
+		args = append(args, strings.TrimSpace(status[1]))
+	}
+
 	search = strings.TrimSpace(search)
 
 	if search != "" {

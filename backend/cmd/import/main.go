@@ -2,49 +2,47 @@ package main
 
 import (
 	"fmt"
-	"hermes/internal/database"
-	"hermes/internal/scanner"
 	"log"
 	"os"
 	"time"
+
+	"hermes/internal/database"
 )
 
-// main scans a single library root and synchronizes its database; refuses an empty scan to prevent mass unavailability.
+// main synchronizes a registered library using its configured root.
+// The command accepts a database path and library ID instead of
+// an arbitrary directory, preventing accidental cross-library imports.
 func main() {
 	if len(os.Args) != 3 {
-		log.Fatal("Usage: hermes-import <library-folder> <database-file>")
+		log.Fatal("Usage: hermes-import <database-file> <library-id>")
 	}
 
-	root := os.Args[1]
-	dbPath := os.Args[2]
+	dbPath := os.Args[1]
+	libraryID := os.Args[2]
 
 	start := time.Now()
-
-	fmt.Println("=== HERMES LIBRARY IMPORT ===")
-
-	scanStart := time.Now()
-
-	books, err := scanner.Scan(root)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	fmt.Printf("Discovered: %d books\n", len(books))
-	fmt.Printf("Discovery time: %s\n", time.Since(scanStart))
-
-	if len(books) == 0 {
-		log.Fatal("Empty library detected. Import cancelled for safety.")
-	}
 
 	db, err := database.Open(dbPath)
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	defer db.Close()
 
-	syncStart := time.Now()
+	library, err := database.GetLibrary(db, libraryID)
+	if err != nil {
+		log.Fatal(err)
+	}
 
-	result, err := database.SyncLibrary(db, books)
+	fmt.Println("=== HERMES LIBRARY IMPORT ===")
+	fmt.Printf("Library: %s\n", library.Name)
+	fmt.Printf("Library ID: %s\n", library.ID)
+	fmt.Printf("Root: %s\n", library.RootPath)
+
+	result, err := database.ScanRegisteredLibrary(
+		db, libraryID,
+	)
+
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -57,8 +55,8 @@ func main() {
 	fmt.Printf("Missing:   %d\n", result.Missing)
 	fmt.Printf("Restored:  %d\n", result.Restored)
 
-	fmt.Printf("\nDatabase: %s\n", dbPath)
-	fmt.Printf("Synchronization time: %s\n", time.Since(syncStart))
+	fmt.Printf("\nDiscovery: %d ms\n", result.DiscoveryMS)
+	fmt.Printf("Synchronization: %d ms\n", result.SyncMS)
 	fmt.Printf("Total duration: %s\n", time.Since(start))
 
 	fmt.Println("=== IMPORT COMPLETE ===")

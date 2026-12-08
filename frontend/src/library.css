@@ -2,16 +2,16 @@
 
 .library-shell {
   min-height: 100vh;
-  background: #0c0c0f;
-  color: #fafafa;
+  background: var(--theme-bg);
+  color: var(--theme-text);
 }
 
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
   width: 220px;
-  background: #111115;
-  border-right: 1px solid #242429;
+  background: var(--theme-sidebar);
+  border-right: 1px solid var(--theme-border);
   padding: 28px 18px;
   display: flex;
   flex-direction: column;
@@ -26,26 +26,26 @@
 }
 
 .library-brand span {
-  color: #f5bd32;
+  color: var(--theme-accent);
 }
 
 .sidebar-label {
   font-size: 11px;
-  color: #71717a;
+  color: var(--theme-subtle);
   letter-spacing: 2px;
 }
 
 .sidebar-active {
-  background: #292318;
-  color: #f5bd32;
-  border-color: #49391a;
+  background: var(--theme-selected);
+  color: var(--theme-accent);
+  border-color: var(--theme-selected-border);
   text-align: left;
 }
 
 .sidebar-bottom {
   margin-top: auto;
   font-size: 12px;
-  color: #71717a;
+  color: var(--theme-subtle);
 }
 
 .library-main {
@@ -59,7 +59,7 @@
 }
 
 .library-heading p {
-  color: #a1a1aa;
+  color: var(--theme-muted);
   margin: 10px 0 28px;
 }
 
@@ -74,8 +74,8 @@
   flex: 1;
   min-width: 220px;
   padding: 13px 16px;
-  background: #18181c;
-  border: 1px solid #303036;
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-border);
   color: white;
   border-radius: 9px;
   outline: none;
@@ -83,7 +83,7 @@
 }
 
 .search-input:focus {
-  border-color: #f5bd32;
+  border-color: var(--theme-accent);
 }
 
 .format-filters {
@@ -93,9 +93,9 @@
 }
 
 .filter-active {
-  background: #f5bd32;
+  background: var(--theme-accent);
   color: #111;
-  border-color: #f5bd32;
+  border-color: var(--theme-accent);
   font-weight: bold;
 }
 
@@ -122,7 +122,7 @@
 .book-cover {
   position: relative;
   aspect-ratio: 2 / 3;
-  background: #18181c;
+  background: var(--theme-surface);
   border-radius: 8px;
   overflow: hidden;
   transition: transform 150ms ease;
@@ -156,7 +156,7 @@
   justify-content: center;
   align-items: center;
   gap: 15px;
-  color: #71717a;
+  color: var(--theme-subtle);
 }
 
 .cover-placeholder span {
@@ -171,7 +171,7 @@
   text-align: center;
   opacity: 0;
   transition: opacity 150ms;
-  color: #f5bd32;
+  color: var(--theme-accent);
 }
 
 .book-card:hover .cover-overlay {
@@ -191,7 +191,7 @@
 
 .book-info span {
   font-size: 11px;
-  color: #a1a1aa;
+  color: var(--theme-muted);
 }
 
 .pagination {
@@ -205,7 +205,7 @@
 .library-message {
   padding: 70px 20px;
   text-align: center;
-  color: #a1a1aa;
+  color: var(--theme-muted);
 }
 
 @media (max-width: 750px) {
@@ -250,7 +250,7 @@
 }
 
 .continue-heading span {
-  color: #9398a3;
+  color: var(--theme-muted);
   font-size: 13px;
 }
 
@@ -264,8 +264,8 @@
 .continue-card {
   flex: 0 0 210px;
   min-width: 0;
-  background: #1c1e24;
-  border: 1px solid #30333a;
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-border);
   border-radius: 10px;
   padding: 12px;
   text-align: left;
@@ -275,7 +275,7 @@
 }
 
 .continue-card:hover {
-  border-color: #eab308;
+  border-color: var(--theme-accent);
 }
 
 .continue-card img {
@@ -297,14 +297,14 @@
 
 .continue-progress {
   height: 6px;
-  background: #363940;
+  background: var(--theme-border);
   border-radius: 8px;
   overflow: hidden;
 }
 
 .continue-progress > div {
   height: 100%;
-  background: #eab308;
+  background: var(--theme-accent);
   border-radius: 8px;
 }
 
@@ -314,11 +314,11 @@
   gap: 4px;
   margin-top: 8px;
   font-size: 11px;
-  color: #9398a3;
+  color: var(--theme-muted);
 }
 
 .continue-details strong {
-  color: #eab308;
+  color: var(--theme-accent);
 }
 
 .continue-resume {
@@ -326,7 +326,7 @@
   margin-top: 12px;
   padding: 8px;
   border-radius: 5px;
-  background: #eab308;
+  background: var(--theme-accent);
   color: #111;
   text-align: center;
   font-size: 12px;
@@ -349,7 +349,7 @@ button.library-brand:hover {
 }
 
 button.library-brand:focus-visible {
-  outline: 2px solid #eab308;
+  outline: 2px solid var(--theme-accent);
   outline-offset: 4px;
 }
 
@@ -367,7 +367,7 @@ button.library-brand:focus-visible {
 
 .book-reading-progress > div {
   height: 100%;
-  background: #eab308;
+  background: var(--theme-accent);
   transition: width 200ms ease;
 }
 
@@ -411,7 +411,7 @@ button.library-brand:focus-visible {
   width: 30px;
   height: 30px;
   padding: 0;
-  border: 1px solid #464952;
+  border: 1px solid var(--theme-border);
   border-radius: 6px;
   background: rgba(15, 16, 20, 0.9);
   color: white;
@@ -421,7 +421,7 @@ button.library-brand:focus-visible {
 }
 
 .book-menu-trigger:hover {
-  background: #eab308;
+  background: var(--theme-accent);
   color: #111;
 }
 
@@ -435,9 +435,9 @@ button.library-brand:focus-visible {
   right: 0;
   width: 175px;
   padding: 5px;
-  border: 1px solid #40434b;
+  border: 1px solid var(--theme-border);
   border-radius: 8px;
-  background: #23262d;
+  background: var(--theme-raised);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
@@ -448,14 +448,14 @@ button.library-brand:focus-visible {
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: #eee;
+  color: var(--theme-text);
   text-align: left;
   font-size: 12px;
   cursor: pointer;
 }
 
 .book-menu button:hover:not(:disabled) {
-  background: #383c45;
+  background: var(--theme-hover);
 }
 
 .book-menu button:disabled {
@@ -484,13 +484,13 @@ button.library-brand:focus-visible {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #a4a8b3;
+  color: var(--theme-muted);
   text-align: left;
   cursor: pointer;
 }
 
 .sidebar-link:hover {
-  background: #272a31;
+  background: var(--theme-hover);
   color: #fff;
 }
 
@@ -498,7 +498,7 @@ button.library-brand:focus-visible {
   padding: 12px 20px;
   border: none;
   border-radius: 6px;
-  background: #eab308;
+  background: var(--theme-accent);
   color: #111;
   font-weight: 600;
   cursor: pointer;
@@ -519,4 +519,1106 @@ button.library-brand:focus-visible {
 .recently-added {
   margin-top: 32px;
   margin-bottom: 28px;
+}
+
+/* Registered library navigation */
+
+.sidebar {
+  overflow-y: auto;
+}
+
+.registered-libraries {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--theme-border);
+}
+
+.registered-libraries .sidebar-label {
+  margin-bottom: 6px;
+}
+
+.sidebar-library-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  min-width: 0;
+}
+
+.sidebar-library-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-library-count {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--theme-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar-active .sidebar-library-count {
+  color: var(--theme-accent);
+}
+
+.sidebar-library-message {
+  padding: 8px 4px;
+  color: var(--theme-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sidebar-library-message button {
+  margin-top: 8px;
+}
+
+.sidebar-library-item:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+/* Library creation and configuration dialog */
+
+.library-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 26px;
+  border: 1px solid var(--theme-border);
+  border-radius: 14px;
+  background: var(--theme-sidebar);
+  color: var(--theme-text);
+  box-shadow: 0 20px 70px #0009;
+}
+
+.library-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(3px);
+}
+
+.library-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.library-dialog-heading h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.library-dialog-close {
+  padding: 4px 10px;
+  font-size: 24px;
+  background: transparent;
+  border: none;
+  color: var(--theme-muted);
+}
+
+.library-dialog-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.library-dialog-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.library-dialog-fields input,
+.library-dialog-fields select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--theme-border);
+  border-radius: 8px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  font: inherit;
+  font-weight: 400;
+  color-scheme: dark;
+}
+
+.library-dialog-fields input:focus,
+.library-dialog-fields select:focus {
+  outline: none;
+  border-color: var(--theme-accent);
+}
+
+.library-dialog-fields input[readonly] {
+  color: var(--theme-muted);
+  cursor: default;
+}
+
+.library-dialog-fields small {
+  color: var(--theme-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.library-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.library-dialog-primary {
+  background: var(--theme-accent);
+  border-color: var(--theme-accent);
+  color: #111;
+  font-weight: 600;
+}
+
+.library-dialog button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.library-dialog-error {
+  margin-top: 18px;
+  padding: 12px;
+  background: var(--theme-error-bg);
+  border: 1px solid var(--theme-error-border);
+  border-radius: 7px;
+  color: var(--theme-error);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* Application settings layout */
+
+.settings-page {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-bottom: 1px solid var(--theme-border);
+  margin-bottom: 28px;
+}
+
+.settings-tabs button {
+  padding: 12px 16px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--theme-muted);
+}
+
+.settings-tabs .settings-tab-active {
+  color: var(--theme-accent);
+  border-bottom: 2px solid var(--theme-accent);
+}
+
+.settings-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.settings-section-heading h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.settings-section-heading p {
+  color: var(--theme-muted);
+  font-size: 13px;
+}
+
+/* Registered library administration cards */
+
+.settings-library-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-library-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  background: var(--theme-surface);
+}
+
+.settings-library-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-library-info h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.settings-library-path {
+  color: var(--theme-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.settings-library-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--theme-muted);
+}
+
+.settings-library-details span:first-child {
+  text-transform: capitalize;
+}
+
+.settings-library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings-message {
+  padding: 20px 0;
+  color: var(--theme-muted);
+  overflow-wrap: anywhere;
+}
+
+.settings-notice {
+  padding: 14px;
+  margin-bottom: 18px;
+  border: 1px solid var(--theme-selected-border);
+  border-radius: 8px;
+  background: var(--theme-selected);
+  color: var(--theme-accent);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.settings-page button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Settings navigation near the bottom of the sidebar */
+
+.sidebar-settings {
+  margin-top: auto;
+}
+
+.sidebar-settings + .sidebar-bottom {
+  margin-top: 0;
+}
+
+/* Settings navigation icon and alignment */
+
+.sidebar-settings {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+}
+
+.sidebar-settings span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.sidebar-settings:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+/* Individual library scan controls and synchronization results */
+
+.library-scan {
+  width: 100%;
+}
+
+.library-scan-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--theme-selected);
+  border: 1px solid var(--theme-selected-border);
+  color: var(--theme-accent);
+}
+
+.library-scan-button span {
+  display: inline-block;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.library-scan-message {
+  font-size: 13px;
+  color: var(--theme-muted);
+}
+
+.library-scan-result {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--theme-sidebar);
+  border: 1px solid var(--theme-border);
+  border-radius: 8px;
+}
+
+.library-scan-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.library-scan-heading strong {
+  color: var(--theme-success);
+  font-size: 14px;
+}
+
+.library-scan-heading span {
+  color: var(--theme-muted);
+  font-size: 12px;
+}
+
+.library-scan-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 10px;
+}
+
+.library-scan-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  background: var(--theme-surface);
+  border-radius: 6px;
+}
+
+.library-scan-stat small {
+  color: var(--theme-muted);
+  font-size: 11px;
+}
+
+.library-scan-stat strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.library-scan-timing {
+  margin-top: 14px;
+  color: var(--theme-muted);
+  font-size: 11px;
+}
+
+/* Scan activity animation */
+
+.library-scan-spinning {
+  animation: library-scan-rotate 1s linear infinite;
+}
+
+@keyframes library-scan-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library-scan-spinning {
+    animation: none;
+  }
+}
+
+/* Global library scan activity indicator */
+
+.sidebar-scan-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--theme-selected-border);
+  border-radius: 6px;
+  background: var(--theme-selected);
+  color: var(--theme-accent);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.sidebar-scan-status span:first-child {
+  display: inline-block;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+
+/* Theme-aware library controls.
+   Reader controls intentionally retain their original palette. */
+
+.library-shell button {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  border-color: var(--theme-border);
+}
+
+.library-shell button:hover:not(:disabled) {
+  background: var(--theme-hover);
+}
+
+.library-shell button.sidebar-link,
+.library-shell button.library-brand,
+.library-shell button.library-dialog-close,
+.library-shell .settings-tabs button {
+  background: transparent;
+}
+
+.library-shell button.sidebar-link {
+  color: var(--theme-muted);
+}
+
+.library-shell button.sidebar-link:hover:not(:disabled) {
+  background: var(--theme-hover);
+  color: var(--theme-text);
+}
+
+.library-shell button.sidebar-active,
+.library-shell button.library-scan-button {
+  background: var(--theme-selected);
+  color: var(--theme-accent);
+  border-color: var(--theme-selected-border);
+}
+
+.library-shell button.filter-active,
+.library-shell button.browse-library,
+.library-shell button.library-dialog-primary,
+.library-shell .continue-resume {
+  background: var(--theme-accent);
+  border-color: var(--theme-accent);
+  color: var(--theme-accent-text);
+}
+
+.library-shell button.filter-active:hover:not(:disabled),
+.library-shell button.browse-library:hover:not(:disabled),
+.library-shell button.library-dialog-primary:hover:not(:disabled) {
+  background: var(--theme-accent);
+  filter: brightness(0.94);
+}
+
+.library-shell button.book-card,
+.library-shell button.book-card:hover {
+  background: transparent;
+  border: none;
+}
+
+.library-shell button.continue-card {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+}
+
+.library-shell .search-input,
+.library-shell .library-dialog-fields input,
+.library-shell .library-dialog-fields select {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  border-color: var(--theme-border);
+  color-scheme: inherit;
+}
+
+.library-shell input::placeholder {
+  color: var(--theme-muted);
+}
+
+.library-shell .library-dialog-fields input[readonly] {
+  color: var(--theme-muted);
+}
+
+.library-shell .settings-tabs .settings-tab-active {
+  color: var(--theme-accent);
+  border-bottom-color: var(--theme-accent);
+}
+
+/* Cover overlays use fixed high-contrast colors because
+   their background depends on the underlying cover artwork. */
+
+.library-shell .format-label,
+.library-shell .book-menu-trigger {
+  background: rgba(15, 16, 20, 0.9);
+  color: #ffffff;
+}
+
+.library-shell .cover-overlay {
+  color: #f5bd32;
+}
+
+.library-shell .book-menu button {
+  background: transparent;
+  color: var(--theme-text);
+}
+
+.library-shell .book-menu button:hover:not(:disabled) {
+  background: var(--theme-hover);
+}
+
+.library-shell button:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 3px;
+}
+
+/* Appearance settings and responsive theme selection grid */
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 18px;
+}
+
+.library-shell button.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  border: 2px solid var(--theme-border);
+  border-radius: var(--theme-radius);
+  text-align: left;
+}
+
+.library-shell button.theme-card:hover:not(:disabled) {
+  border-color: var(--theme-accent);
+  background: var(--theme-surface);
+}
+
+.library-shell button.theme-card-active {
+  border-color: var(--theme-accent);
+}
+
+.theme-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.theme-card-heading strong {
+  font-size: 15px;
+}
+
+.theme-selected-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--theme-accent);
+}
+
+.theme-card p {
+  margin: 0;
+  color: var(--theme-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Lightweight miniature application previews */
+
+.theme-preview {
+  display: flex;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid #8885;
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.theme-preview-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 9%;
+  width: 31%;
+  padding: 5%;
+  overflow: hidden;
+}
+
+.theme-preview-sidebar strong {
+  font-size: clamp(7px, 0.8vw, 11px);
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+.theme-preview-sidebar > span {
+  width: 85%;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.3;
+}
+
+.theme-preview-selection {
+  width: 100%;
+  height: 12%;
+  border-radius: 2px;
+}
+
+.theme-preview-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 9%;
+  min-width: 0;
+  padding: 6%;
+}
+
+.theme-preview-title {
+  width: 60%;
+  height: 7px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.theme-preview-search {
+  width: 100%;
+  height: 12%;
+  border: 1px solid #8884;
+  border-radius: 3px;
+}
+
+.theme-preview-books {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.theme-preview-book {
+  min-width: 0;
+}
+
+.theme-preview-cover {
+  aspect-ratio: 2 / 3;
+  border-radius: 2px;
+}
+
+.theme-preview-book > span {
+  display: block;
+  width: 80%;
+  height: 3px;
+  margin-top: 5px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+.appearance-note {
+  margin-top: 24px;
+  color: var(--theme-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Vintage comic-paper preview details */
+
+.theme-preview-paper {
+  background-image: radial-gradient(
+    rgba(65, 45, 20, 0.12) 0.6px,
+    transparent 0.6px
+  );
+  background-size: 4px 4px;
+  border: 2px solid #30281e;
+  border-radius: 0;
+}
+
+.theme-preview-paper .theme-preview-sidebar {
+  border-right: 2px solid #30281e;
+}
+
+.theme-preview-paper .theme-preview-sidebar strong {
+  font-style: italic;
+}
+
+.theme-preview-paper .theme-preview-cover {
+  border: 1px solid #30281e;
+  border-radius: 0;
+  box-shadow: 2px 2px 0 #30281e;
+}
+
+/* Responsive mobile library navigation.
+   Desktop navigation retains its existing fixed sidebar. */
+
+.mobile-library-toolbar,
+.mobile-nav-overlay,
+.library-shell button.mobile-nav-close {
+  display: none;
+}
+
+/* Mobile navigation drawer and compact application toolbar */
+
+@media (max-width: 750px) {
+  .mobile-library-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    padding: 8px 14px;
+    background: var(--theme-sidebar);
+    border-bottom: 1px solid var(--theme-border);
+  }
+
+  .library-shell button.mobile-menu-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    color: var(--theme-accent);
+    font-size: 23px;
+  }
+
+  .library-shell button.mobile-library-brand {
+    padding: 8px;
+    background: transparent;
+    border: none;
+    color: var(--theme-text);
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 3px;
+  }
+
+  .mobile-library-brand span {
+    color: var(--theme-accent);
+  }
+
+  .library-shell .sidebar {
+    display: none;
+  }
+
+  .library-shell .sidebar.mobile-sidebar-open {
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    inset: 0 auto 0 0;
+    width: min(290px, 85vw);
+    height: 100dvh;
+    padding-top: 55px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 90;
+    background: var(--theme-sidebar);
+    box-shadow: 12px 0 40px rgba(0, 0, 0, 0.25);
+  }
+
+  .mobile-nav-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(0, 0, 0, 0.6);
+    touch-action: none;
+  }
+
+  .library-shell button.mobile-nav-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font-size: 24px;
+  }
+
+  .library-shell .library-main {
+    margin-left: 0;
+    min-width: 0;
+  }
+
+  .library-shell .settings-section-heading {
+    flex-wrap: wrap;
+  }
+
+  .library-shell .settings-library-card {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .library-shell .settings-library-path {
+    overflow-wrap: anywhere;
+  }
+
+  .library-shell .theme-grid {
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(150px, 100%), 1fr)
+    );
+    gap: 12px;
+  }
+
+  /* Preserve the vintage comic-paper identity on mobile. */
+
+  .library-shell[data-theme="comic-paper"] .mobile-library-toolbar {
+    border-bottom: 2px solid var(--theme-border);
+  }
+
+  .library-shell[data-theme="comic-paper"] .mobile-library-brand {
+    color: var(--theme-accent);
+    font-style: italic;
+  }
+}
+
+/* Prevent background scrolling while mobile navigation is open. */
+
+@media (max-width: 750px) {
+  body:has(.mobile-sidebar-open) {
+    overflow: hidden;
+  }
+}
+
+/* Hermes reusable branding and centered lightning symbol */
+
+.hermes-logo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.hermes-logo .hermes-logo-mark {
+  display: block;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  color: var(--theme-accent, #f5bd32);
+}
+
+.hermes-logo .hermes-logo-wordmark {
+  color: inherit;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  line-height: 1.2;
+}
+
+.hermes-logo-compact {
+  flex-direction: row;
+  width: auto;
+  gap: 8px;
+}
+
+.hermes-logo-compact .hermes-logo-mark {
+  width: 22px;
+  height: 22px;
+}
+
+.hermes-logo-compact .hermes-logo-wordmark {
+  font-size: 16px;
+  letter-spacing: 3px;
+}
+
+/* Center the desktop sidebar branding. */
+
+.library-shell button.library-brand {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 18px 8px 24px;
+}
+
+/* Prevent decorative theme prefixes from shifting the logo. */
+
+.library-shell[data-theme="terminal"] .library-brand::before {
+  content: none;
+}
+
+/* Background cover generation placeholder */
+.cover-generation-status {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.65;
+  text-align: center;
+  padding: 4px 8px;
+}
+
+/* Background cover generation dashboard */
+.generation-panel {
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius);
+  padding: 22px;
+  margin-bottom: 16px;
+}
+
+.generation-panel h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.generation-panel p {
+  font-size: 13px;
+  color: var(--theme-muted);
+  line-height: 1.6;
+}
+
+.generation-state {
+  padding: 8px 12px;
+  border: 1px solid var(--theme-selected-border);
+  background: var(--theme-selected);
+  color: var(--theme-accent);
+  border-radius: var(--theme-radius);
+  font-size: 12px;
+}
+
+.generation-progress-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.generation-progress-heading strong {
+  font-size: 26px;
+}
+
+.generation-progress-heading span {
+  color: var(--theme-accent);
+}
+
+.generation-progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border: none;
+  border-radius: var(--theme-radius);
+  overflow: hidden;
+  background: var(--theme-raised);
+}
+
+.generation-progress::-webkit-progress-bar {
+  background: var(--theme-raised);
+}
+
+.generation-progress::-webkit-progress-value {
+  background: var(--theme-accent);
+  transition: width 200ms ease;
+}
+
+.generation-progress::-moz-progress-bar {
+  background: var(--theme-accent);
+}
+
+/* Responsive queue statistics */
+.generation-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit, minmax(min(130px, 100%), 1fr)
+  );
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.generation-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: var(--theme-raised);
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius);
+}
+
+.generation-stat span {
+  color: var(--theme-muted);
+  font-size: 12px;
+}
+
+.generation-stat strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.generation-stat[data-kind="completed"] strong {
+  color: var(--theme-success);
+}
+
+.generation-stat[data-kind="failed"] strong {
+  color: var(--theme-error);
+}
+
+/* Generation controls and feedback */
+.generation-actions,
+.generation-quality {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.generation-quality span {
+  padding: 8px 12px;
+  background: var(--theme-raised);
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius);
+  font-size: 12px;
+}
+
+.generation-error {
+  padding: 14px;
+  margin-bottom: 16px;
+  color: var(--theme-error);
+  background: var(--theme-error-bg);
+  border: 1px solid var(--theme-error-border);
+  border-radius: var(--theme-radius);
+  overflow-wrap: anywhere;
+}
+
+.generation-panel .generation-message {
+  color: var(--theme-success);
+}
+
+/* Printed comic panel styling */
+.library-shell[data-theme="comic-paper"] .generation-panel,
+.library-shell[data-theme="manga-ink"] .generation-panel,
+.library-shell[data-theme="golden-age"] .generation-panel {
+  border: 2px solid var(--theme-border);
+  box-shadow: 4px 4px 0 var(--theme-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .generation-progress::-webkit-progress-value {
+    transition: none;
+  }
 }

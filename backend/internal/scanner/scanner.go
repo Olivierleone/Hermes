@@ -4,6 +4,7 @@ package scanner
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"io/fs"
 	"path/filepath"
 	"strings"
@@ -22,6 +23,9 @@ type Book struct {
 
 // Scan recursively discovers regular CBZ, CBR and PDF files without opening archive contents. Skips symlinks and hashes slash-normalized relative paths, so IDs are root-relative and change on rename. Returns an error rather than partial results if traversal fails.
 func Scan(root string) ([]Book, error) {
+	if strings.TrimSpace(root) == "" {
+		return nil, fmt.Errorf("scanner root is required")
+	}
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return nil, err

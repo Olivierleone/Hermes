@@ -5,6 +5,7 @@ import ReaderPage from "./pages/ReaderPage";
 import type { Book } from "./lib/api";
 import "./style.css";
 import "./library.css";
+import "./themes.css";
 
 /**
  * Coordinates library and reader views while preserving mounted library state and refreshing progress after reading.

@@ -42,6 +42,17 @@ func Open(filename string) (*sql.DB, error) {
 		return nil, err
 	}
 
+	if err := migrateLibraries(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("library migration: %w", err)
+	}
+
+	// Initialize persistent background cover generation jobs.
+	if err := migrateCoverJobs(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("cover job migration: %w", err)
+	}
+
 	return db, nil
 }
 

@@ -1,34 +1,164 @@
 package main
 
 import (
-	"hermes/internal/api"
-	"hermes/internal/database"
+	"context"
+	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
 	"time"
+
+	"hermes/internal/api"
+	"hermes/internal/coverqueue"
+	"hermes/internal/database"
 )
 
-// main opens the specified SQLite database, registers library routes and listens on all interfaces at port 8099. This server has no authentication.
-func main() {
-	if len(os.Args) != 2 {
-		log.Fatal("Usage: hermes-library <database-file>")
+// listenAddress returns the configured HTTP listening address.
+// Preserves the original port when no override is provided.
+func listenAddress() string {
+	address := strings.TrimSpace(os.Getenv("HERMES_ADDR"))
+
+	if address == "" {
+		return "0.0.0.0:8099"
 	}
 
-	db, err := database.Open(os.Args[1])
+	return address
+}
+
+// backgroundWorkers returns the configured background worker count.
+// Invalid settings fall back to the resource-friendly default.
+func backgroundWorkers() int {
+	count, err := strconv.Atoi(
+		os.Getenv("HERMES_BACKGROUND_WORKERS"),
+	)
+
+	if err != nil || count < 1 ||
+		count > coverqueue.MaxWorkers {
+		return coverqueue.DefaultWorkers
+	}
+
+	return count
+}
+
+// canonicalDatabasePath resolves the database location so
+// equivalent directory paths share the same queue ownership lock.
+func canonicalDatabasePath(filename string) (string, error) {
+	absolute, err := filepath.Abs(filename)
 	if err != nil {
-		log.Fatal(err)
+		return "", err
 	}
 
+	if err := os.MkdirAll(
+		filepath.Dir(absolute), 0755,
+	); err != nil {
+		return "", err
+	}
+
+	resolved, err := filepath.EvalSymlinks(absolute)
+	if err == nil {
+		return resolved, nil
+	}
+
+	if !os.IsNotExist(err) {
+		return "", err
+	}
+
+	// Reject dangling database symlinks rather than locking
+	// an incorrect database identity.
+	if _, err := os.Lstat(absolute); err == nil {
+		return "", fmt.Errorf(
+			"unable to resolve database path",
+		)
+	} else if !os.IsNotExist(err) {
+		return "", err
+	}
+
+	parent, err := filepath.EvalSymlinks(
+		filepath.Dir(absolute),
+	)
+
+	if err != nil {
+		return "", err
+	}
+
+	return filepath.Join(
+		parent, filepath.Base(absolute),
+	), nil
+}
+
+// run opens the library database, acquires exclusive queue
+// ownership and manages HTTP and background worker lifecycles.
+func run(ctx context.Context, filename string) error {
+	dbPath, err := canonicalDatabasePath(filename)
+	if err != nil {
+		return err
+	}
+
+	// Acquire queue ownership before recovery or worker startup.
+	release, err := coverqueue.AcquireOwnership(dbPath)
+	if err != nil {
+		return err
+	}
+	defer release()
+
+	db, err := database.Open(dbPath)
+	if err != nil {
+		return err
+	}
 	defer db.Close()
+
+	// Recover generation tasks interrupted by an earlier shutdown.
+	if err := database.RecoverCoverJobs(db); err != nil {
+		return fmt.Errorf("recover cover jobs: %w", err)
+	}
+
+	if err := database.PruneStaleCoverJobs(db); err != nil {
+		return fmt.Errorf("prune cover jobs: %w", err)
+	}
+
+	dispatcher := coverqueue.NewDispatcher(db)
+
+	handler := api.New(db)
+	handler.SetCoverDispatcher(dispatcher)
+
+	// Recover scheduling requests interrupted by a previous shutdown.
+	if err := handler.RequestInitialCoverScheduling(); err != nil {
+		return fmt.Errorf("startup cover scheduling: %w", err)
+	}
+
+	workerContext, stopWorkers := context.WithCancel(ctx)
+	defer stopWorkers()
+
+	count := backgroundWorkers()
+	pool := coverqueue.New(db, count)
+	workersDone := make(chan struct{})
+
+	go func() {
+		defer close(workersDone)
+		pool.Run(workerContext)
+	}()
+
+	// Start asynchronous cover scheduling.
+
+	dispatcherDone := make(chan struct{})
+
+	go func() {
+		defer close(dispatcherDone)
+		dispatcher.Run(workerContext)
+	}()
 
 	mux := http.NewServeMux()
 
-	handler := api.New(db)
 	handler.Register(mux)
 
 	server := &http.Server{
-		Addr:              "0.0.0.0:8099",
+		Addr:              listenAddress(),
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
@@ -36,9 +166,71 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	log.Println("HERMES LIBRARY SERVER v0.3.0")
-	log.Printf("Database: %s", os.Args[1])
-	log.Println("Listening on port 8099")
+	log.Println("HERMES LIBRARY SERVER")
+	log.Printf("Database: %s", dbPath)
+	log.Printf("Listening on %s", server.Addr)
+	log.Printf("Background cover workers: %d", count)
 
-	log.Fatal(server.ListenAndServe())
+	serverDone := make(chan error, 1)
+
+	go func() {
+		serverDone <- server.ListenAndServe()
+	}()
+
+	var serverErr error
+
+	select {
+	case <-ctx.Done():
+		log.Println("Hermes shutdown requested")
+	case serverErr = <-serverDone:
+	}
+
+	// Stop claiming new cover jobs before closing SQLite.
+	stopWorkers()
+
+	shutdownContext, cancel := context.WithTimeout(
+		context.Background(),
+		65*time.Second,
+	)
+	defer cancel()
+
+	shutdownErr := server.Shutdown(shutdownContext)
+	if shutdownErr != nil {
+		server.Close()
+	}
+
+	// Active background cover jobs may finish before exit.
+	<-dispatcherDone
+	<-workersDone
+
+	log.Println("Background cover workers stopped")
+
+	if serverErr != nil &&
+		!errors.Is(serverErr, http.ErrServerClosed) {
+		return serverErr
+	}
+
+	return shutdownErr
+}
+
+// main validates arguments and handles operating-system
+// shutdown signals.
+//
+// Hermes currently has no authentication and must remain
+// on a trusted private network.
+func main() {
+	if len(os.Args) != 2 {
+		log.Fatal("Usage: hermes-library <database-file>")
+	}
+
+	ctx, cancel := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+	defer cancel()
+
+	if err := run(ctx, os.Args[1]); err != nil {
+		log.Fatal(err)
+	}
 }

@@ -1,0 +1,679 @@
+/* Default Hermes palette and shared application theme variables.
+   Scoped to the library interface to preserve reader rendering. */
+
+.library-shell {
+  --theme-bg: #0c0c0f;
+  --theme-sidebar: #111115;
+  --theme-surface: #18181c;
+  --theme-raised: #23262d;
+  --theme-hover: #272a31;
+  --theme-border: #303036;
+  --theme-text: #fafafa;
+  --theme-muted: #a1a1aa;
+  --theme-subtle: #888892;
+  --theme-accent: #f5bd32;
+  --theme-accent-text: #111111;
+  --theme-selected: #292318;
+  --theme-selected-border: #49391a;
+  --theme-success: #4ade80;
+  --theme-error: #fca5a5;
+  --theme-error-bg: #30191c;
+  --theme-error-border: #71343b;
+  --theme-radius: 8px;
+
+  color-scheme: dark;
+}
+
+/* Midnight: deep navy and blue */
+
+.library-shell[data-theme="midnight"] {
+  --theme-bg: #0b1120;
+  --theme-sidebar: #111b30;
+  --theme-surface: #172238;
+  --theme-raised: #20304a;
+  --theme-hover: #293c58;
+  --theme-border: #334765;
+  --theme-text: #eef2ff;
+  --theme-muted: #a5b4cb;
+  --theme-subtle: #94a3b8;
+  --theme-accent: #60a5fa;
+  --theme-accent-text: #0b1120;
+  --theme-selected: #1b3050;
+  --theme-selected-border: #355e95;
+}
+
+/* AMOLED: true black and violet */
+
+.library-shell[data-theme="amoled"] {
+  --theme-bg: #000000;
+  --theme-sidebar: #111111;
+  --theme-surface: #080808;
+  --theme-raised: #191919;
+  --theme-hover: #242424;
+  --theme-border: #333333;
+  --theme-text: #ffffff;
+  --theme-muted: #b0b0b0;
+  --theme-subtle: #999999;
+  --theme-accent: #a78bfa;
+  --theme-accent-text: #111111;
+  --theme-selected: #20172f;
+  --theme-selected-border: #59428b;
+}
+
+/* Light: clean neutral surfaces and blue */
+
+.library-shell[data-theme="light"] {
+  --theme-bg: #f5f5f7;
+  --theme-sidebar: #ffffff;
+  --theme-surface: #ffffff;
+  --theme-raised: #ebedf2;
+  --theme-hover: #e2e5ec;
+  --theme-border: #c9cdd5;
+  --theme-text: #18181b;
+  --theme-muted: #52525b;
+  --theme-subtle: #62626d;
+  --theme-accent: #2563eb;
+  --theme-accent-text: #ffffff;
+  --theme-selected: #dbeafe;
+  --theme-selected-border: #93b5ed;
+  --theme-success: #166534;
+  --theme-error: #991b1b;
+  --theme-error-bg: #fee2e2;
+  --theme-error-border: #efaaaa;
+
+  color-scheme: light;
+}
+
+/* Crimson: charcoal and red */
+
+.library-shell[data-theme="crimson"] {
+  --theme-bg: #120c0f;
+  --theme-sidebar: #211319;
+  --theme-surface: #28191f;
+  --theme-raised: #38232b;
+  --theme-hover: #442c35;
+  --theme-border: #52353f;
+  --theme-text: #fff1f2;
+  --theme-muted: #ceb4bb;
+  --theme-subtle: #bba0a8;
+  --theme-accent: #ef4444;
+  --theme-accent-text: #160707;
+  --theme-selected: #411c23;
+  --theme-selected-border: #84333e;
+}
+
+/* Emerald: deep green and jade */
+
+.library-shell[data-theme="emerald"] {
+  --theme-bg: #0a1210;
+  --theme-sidebar: #101e19;
+  --theme-surface: #172923;
+  --theme-raised: #203a30;
+  --theme-hover: #29483c;
+  --theme-border: #365448;
+  --theme-text: #ecfdf5;
+  --theme-muted: #b0cbbd;
+  --theme-subtle: #94b5a8;
+  --theme-accent: #34d399;
+  --theme-accent-text: #092219;
+  --theme-selected: #153e30;
+  --theme-selected-border: #32785c;
+}
+
+/* Comic Paper: vintage newsprint and classic comic ink */
+
+.library-shell[data-theme="comic-paper"] {
+  --theme-bg: #f2e5c4;
+  --theme-sidebar: #e4d3aa;
+  --theme-surface: #fff4d8;
+  --theme-raised: #e9d8b0;
+  --theme-hover: #d8c49a;
+  --theme-border: #30281e;
+  --theme-text: #24201a;
+  --theme-muted: #5b4d3b;
+  --theme-subtle: #685945;
+  --theme-accent: #bb2727;
+  --theme-accent-text: #ffffff;
+  --theme-selected: #efd0a1;
+  --theme-selected-border: #30281e;
+  --theme-success: #28613d;
+  --theme-error: #991b1b;
+  --theme-error-bg: #f8d6c2;
+  --theme-error-border: #bb2727;
+  --theme-radius: 2px;
+
+  color-scheme: light;
+}
+
+/* Comic Paper visual treatment.
+   Lightweight CSS textures avoid extra image downloads. */
+
+.library-shell[data-theme="comic-paper"] {
+  background-image: radial-gradient(
+    rgba(65, 45, 20, 0.08) 0.7px,
+    transparent 0.7px
+  );
+  background-size: 5px 5px;
+}
+
+.library-shell[data-theme="comic-paper"] .sidebar {
+  border-right: 3px solid var(--theme-border);
+}
+
+.library-shell[data-theme="comic-paper"] .library-brand {
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: var(--theme-accent);
+}
+
+.library-shell[data-theme="comic-paper"] .library-heading h1 {
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.library-shell[data-theme="comic-paper"] .book-cover {
+  border: 2px solid var(--theme-border);
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 var(--theme-border);
+}
+
+.library-shell[data-theme="comic-paper"] .book-card:hover .book-cover {
+  box-shadow: 5px 5px 0 var(--theme-border);
+}
+
+.library-shell[data-theme="comic-paper"] .settings-library-card,
+.library-shell[data-theme="comic-paper"] .continue-card,
+.library-shell[data-theme="comic-paper"] .library-dialog {
+  border: 2px solid var(--theme-border);
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 var(--theme-border);
+}
+
+.library-shell[data-theme="comic-paper"] .sidebar-active {
+  border: 2px solid var(--theme-border);
+  border-radius: 2px;
+  font-weight: 800;
+  box-shadow: 2px 2px 0 var(--theme-border);
+}
+
+.library-shell[data-theme="comic-paper"] .sidebar-label {
+  font-weight: 800;
+}
+
+.library-shell[data-theme="comic-paper"] .library-dialog-primary,
+.library-shell[data-theme="comic-paper"] .browse-library {
+  border: 2px solid var(--theme-border);
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 var(--theme-border);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+/* Cyberpunk: futuristic neon pink and electric cyan */
+
+.library-shell[data-theme="cyberpunk"] {
+  --theme-bg: #090616;
+  --theme-sidebar: #160c29;
+  --theme-surface: #201036;
+  --theme-raised: #291542;
+  --theme-hover: #392052;
+  --theme-border: #593773;
+  --theme-text: #e9ddff;
+  --theme-muted: #bba4db;
+  --theme-subtle: #a58bc7;
+  --theme-accent: #ff00a8;
+  --theme-accent-text: #090616;
+  --theme-selected: #390d38;
+  --theme-selected-border: #ff00a8;
+  --theme-radius: 3px;
+}
+
+/* Retro 80s: synthwave sunsets and electronic grids */
+
+.library-shell[data-theme="retro-80s"] {
+  --theme-bg: #20102e;
+  --theme-sidebar: #301640;
+  --theme-surface: #382047;
+  --theme-raised: #482754;
+  --theme-hover: #583363;
+  --theme-border: #754478;
+  --theme-text: #fff0f9;
+  --theme-muted: #dfb8da;
+  --theme-subtle: #c5a2ca;
+  --theme-accent: #ff70a6;
+  --theme-accent-text: #20102e;
+  --theme-selected: #542346;
+  --theme-selected-border: #ff70a6;
+}
+
+/* Manga Ink: monochrome paper and Japanese screentones */
+
+.library-shell[data-theme="manga-ink"] {
+  --theme-bg: #f5f5f0;
+  --theme-sidebar: #deded8;
+  --theme-surface: #ffffff;
+  --theme-raised: #e7e7e2;
+  --theme-hover: #d0d0ca;
+  --theme-border: #161616;
+  --theme-text: #111111;
+  --theme-muted: #444444;
+  --theme-subtle: #555555;
+  --theme-accent: #161616;
+  --theme-accent-text: #ffffff;
+  --theme-selected: #c8c8c3;
+  --theme-selected-border: #161616;
+  --theme-success: #245b35;
+  --theme-error: #991b1b;
+  --theme-error-bg: #fee2e2;
+  --theme-error-border: #991b1b;
+  --theme-radius: 0px;
+
+  color-scheme: light;
+}
+
+/* Golden Age: aged newsprint and vintage primary colors */
+
+.library-shell[data-theme="golden-age"] {
+  --theme-bg: #eddbad;
+  --theme-sidebar: #cfb780;
+  --theme-surface: #f8e8c0;
+  --theme-raised: #e4ce99;
+  --theme-hover: #d5bc82;
+  --theme-border: #46351f;
+  --theme-text: #302519;
+  --theme-muted: #59472c;
+  --theme-subtle: #655236;
+  --theme-accent: #a91d1d;
+  --theme-accent-text: #ffffff;
+  --theme-selected: #edc380;
+  --theme-selected-border: #46351f;
+  --theme-success: #28582c;
+  --theme-error: #991b1b;
+  --theme-error-bg: #f5c9a4;
+  --theme-error-border: #a91d1d;
+  --theme-radius: 2px;
+
+  color-scheme: light;
+}
+
+/* Terminal: green phosphor and classic computer displays */
+
+.library-shell[data-theme="terminal"] {
+  --theme-bg: #030b05;
+  --theme-sidebar: #07160b;
+  --theme-surface: #0a1e0e;
+  --theme-raised: #102915;
+  --theme-hover: #17391d;
+  --theme-border: #26592e;
+  --theme-text: #9aff9a;
+  --theme-muted: #76c77c;
+  --theme-subtle: #68b66c;
+  --theme-accent: #39ff14;
+  --theme-accent-text: #030b05;
+  --theme-selected: #153c15;
+  --theme-selected-border: #39ff14;
+  --theme-radius: 0px;
+}
+
+/* Arcade: colorful pixel-inspired interface */
+
+.library-shell[data-theme="arcade"] {
+  --theme-bg: #131126;
+  --theme-sidebar: #221d3e;
+  --theme-surface: #2c254c;
+  --theme-raised: #392e60;
+  --theme-hover: #483c75;
+  --theme-border: #6859a0;
+  --theme-text: #ffffff;
+  --theme-muted: #d2c7f1;
+  --theme-subtle: #b8a9dc;
+  --theme-accent: #ffe135;
+  --theme-accent-text: #131126;
+  --theme-selected: #42385e;
+  --theme-selected-border: #ffe135;
+  --theme-radius: 0px;
+}
+
+/* Olympian: ivory marble and antique gold */
+
+.library-shell[data-theme="olympian"] {
+  --theme-bg: #f4f0e8;
+  --theme-sidebar: #e2dace;
+  --theme-surface: #fffdf7;
+  --theme-raised: #eee5d6;
+  --theme-hover: #ddd0bc;
+  --theme-border: #b9a78b;
+  --theme-text: #322b21;
+  --theme-muted: #655744;
+  --theme-subtle: #76674f;
+  --theme-accent: #79551b;
+  --theme-accent-text: #ffffff;
+  --theme-selected: #e5d3ac;
+  --theme-selected-border: #96712b;
+  --theme-success: #28613d;
+  --theme-error: #991b1b;
+  --theme-error-bg: #f8d6c2;
+  --theme-error-border: #bb2727;
+  --theme-radius: 4px;
+
+  color-scheme: light;
+}
+
+/* Vaporwave: pastel lavender and turquoise */
+
+.library-shell[data-theme="vaporwave"] {
+  --theme-bg: #302245;
+  --theme-sidebar: #4a315d;
+  --theme-surface: #543969;
+  --theme-raised: #62477a;
+  --theme-hover: #73568d;
+  --theme-border: #956fb0;
+  --theme-text: #fff0ff;
+  --theme-muted: #e6c9ef;
+  --theme-subtle: #cdb3dc;
+  --theme-accent: #ff9de2;
+  --theme-accent-text: #302245;
+  --theme-selected: #744875;
+  --theme-selected-border: #ff9de2;
+  --theme-radius: 12px;
+}
+
+/* Gothic: dark stone and dramatic crimson */
+
+.library-shell[data-theme="gothic"] {
+  --theme-bg: #100d10;
+  --theme-sidebar: #211a20;
+  --theme-surface: #2b2229;
+  --theme-raised: #372b34;
+  --theme-hover: #45363f;
+  --theme-border: #604451;
+  --theme-text: #e7dfe4;
+  --theme-muted: #c0aeb9;
+  --theme-subtle: #b09ca9;
+  --theme-accent: #ed7088;
+  --theme-accent-text: #210910;
+  --theme-selected: #431c29;
+  --theme-selected-border: #b52b45;
+  --theme-radius: 3px;
+}
+
+/* Blueprint: technical drawings and architectural grids */
+
+.library-shell[data-theme="blueprint"] {
+  --theme-bg: #103a70;
+  --theme-sidebar: #0a2953;
+  --theme-surface: #16447b;
+  --theme-raised: #20538e;
+  --theme-hover: #2b609a;
+  --theme-border: #739cc5;
+  --theme-text: #e5f3ff;
+  --theme-muted: #c3ddf8;
+  --theme-subtle: #b0d0ee;
+  --theme-accent: #9ddcff;
+  --theme-accent-text: #0a2953;
+  --theme-selected: #24578b;
+  --theme-selected-border: #9ddcff;
+  --theme-radius: 0px;
+}
+
+/* Cyberpunk neon treatment */
+
+.library-shell[data-theme="cyberpunk"] .sidebar {
+  border-right: 1px solid #00f5ff;
+}
+
+.library-shell[data-theme="cyberpunk"] .library-brand {
+  color: #00f5ff;
+  text-shadow: 0 0 10px rgba(0, 245, 255, 0.45);
+}
+
+.library-shell[data-theme="cyberpunk"] .sidebar-active,
+.library-shell[data-theme="cyberpunk"] .theme-card-active {
+  box-shadow: 0 0 10px rgba(255, 0, 168, 0.25);
+}
+
+.library-shell[data-theme="cyberpunk"] .library-heading h1 {
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+/* Retro synthwave treatment */
+
+.library-shell[data-theme="retro-80s"] {
+  background-image:
+    linear-gradient(rgba(255, 112, 166, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 112, 166, 0.06) 1px, transparent 1px),
+    linear-gradient(145deg, #20102e, #3d173e);
+  background-size: 32px 32px, 32px 32px, 100% 100%;
+}
+
+.library-shell[data-theme="retro-80s"] .library-heading h1,
+.library-shell[data-theme="retro-80s"] .library-brand {
+  font-style: italic;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 #754478;
+}
+
+/* Manga Ink panel treatment */
+
+.library-shell[data-theme="manga-ink"] {
+  background-image: radial-gradient(
+    rgba(0, 0, 0, 0.1) 0.6px,
+    transparent 0.6px
+  );
+  background-size: 4px 4px;
+}
+
+.library-shell[data-theme="manga-ink"] .sidebar {
+  border-right: 3px solid #161616;
+}
+
+.library-shell[data-theme="manga-ink"] .library-heading h1 {
+  font-weight: 900;
+  text-transform: uppercase;
+  font-style: italic;
+}
+
+.library-shell[data-theme="manga-ink"] .book-cover,
+.library-shell[data-theme="manga-ink"] .settings-library-card {
+  border: 2px solid #161616;
+  border-radius: 0;
+  box-shadow: 3px 3px 0 #161616;
+}
+
+/* Golden Age vintage comic treatment */
+
+.library-shell[data-theme="golden-age"] {
+  background-image: radial-gradient(
+    rgba(90, 60, 20, 0.14) 0.7px,
+    transparent 0.7px
+  );
+  background-size: 5px 5px;
+}
+
+.library-shell[data-theme="golden-age"] .library-brand {
+  color: #174e92;
+  font-style: italic;
+  font-weight: 900;
+}
+
+.library-shell[data-theme="golden-age"] .library-heading h1 {
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 #cfb780;
+}
+
+.library-shell[data-theme="golden-age"] .book-cover,
+.library-shell[data-theme="golden-age"] .settings-library-card {
+  border: 2px solid #46351f;
+  border-radius: 0;
+  box-shadow: 4px 4px 0 #46351f;
+}
+
+/* Terminal treatment with static CRT scanlines */
+
+.library-shell[data-theme="terminal"] {
+  font-family: Consolas, "Courier New", monospace;
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 3px,
+    rgba(57, 255, 20, 0.04) 3px,
+    rgba(57, 255, 20, 0.04) 4px
+  );
+}
+
+.library-shell[data-theme="terminal"] button,
+.library-shell[data-theme="terminal"] input,
+.library-shell[data-theme="terminal"] select {
+  font-family: inherit;
+  border-radius: 0;
+}
+
+.library-shell[data-theme="terminal"] .library-brand::before {
+  content: ">_ ";
+}
+
+.library-shell[data-theme="terminal"] .library-heading h1 {
+  font-size: 24px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* Arcade pixel-inspired treatment */
+
+.library-shell[data-theme="arcade"] .library-brand,
+.library-shell[data-theme="arcade"] .library-heading h1 {
+  font-family: Consolas, "Courier New", monospace;
+  font-weight: 900;
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 #a51d55;
+}
+
+.library-shell[data-theme="arcade"] .book-cover {
+  border: 2px solid #ffe135;
+  border-radius: 0;
+  box-shadow: 3px 3px 0 #ff476f;
+}
+
+.library-shell[data-theme="arcade"] button {
+  border-radius: 0;
+}
+
+.library-shell[data-theme="arcade"] .sidebar-active {
+  box-shadow: 3px 3px 0 #ff476f;
+}
+
+/* Olympian marble-inspired treatment */
+
+.library-shell[data-theme="olympian"] {
+  background-image:
+    repeating-linear-gradient(
+      125deg,
+      transparent 0px,
+      transparent 140px,
+      rgba(150, 113, 43, 0.04) 142px,
+      transparent 146px
+    ),
+    linear-gradient(135deg, #fffdf7, #e7dfd1);
+}
+
+.library-shell[data-theme="olympian"] .library-heading h1,
+.library-shell[data-theme="olympian"] .library-brand {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.library-shell[data-theme="olympian"] .sidebar {
+  border-right: 3px double #96712b;
+}
+
+.library-shell[data-theme="olympian"] .book-cover {
+  border: 2px solid #bba36b;
+}
+
+/* Vaporwave pastel gradient treatment */
+
+.library-shell[data-theme="vaporwave"] {
+  background-image: linear-gradient(
+    145deg,
+    #302245 10%,
+    #583962 65%,
+    #28525b 100%
+  );
+}
+
+.library-shell[data-theme="vaporwave"] .library-brand {
+  color: #80f4e9;
+  font-style: italic;
+  text-shadow: 2px 2px 0 #956fb0;
+}
+
+.library-shell[data-theme="vaporwave"] .library-heading h1 {
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.library-shell[data-theme="vaporwave"] .book-cover {
+  border: 1px solid #ff9de2;
+  box-shadow: 3px 3px 0 rgba(128, 244, 233, 0.25);
+}
+
+/* Gothic dramatic typography and borders */
+
+.library-shell[data-theme="gothic"] {
+  background-image: linear-gradient(
+    135deg,
+    #100d10,
+    #25121c
+  );
+}
+
+.library-shell[data-theme="gothic"] .library-brand,
+.library-shell[data-theme="gothic"] .library-heading h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.library-shell[data-theme="gothic"] .sidebar {
+  border-right: 3px double #b52b45;
+}
+
+.library-shell[data-theme="gothic"] .book-cover {
+  border: 2px solid #604451;
+  border-radius: 2px;
+}
+
+/* Blueprint architectural grid treatment */
+
+.library-shell[data-theme="blueprint"] {
+  background-image:
+    linear-gradient(rgba(157, 220, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(157, 220, 255, 0.09) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.library-shell[data-theme="blueprint"] .library-brand,
+.library-shell[data-theme="blueprint"] .library-heading h1 {
+  font-family: Consolas, "Courier New", monospace;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.library-shell[data-theme="blueprint"] .book-cover {
+  border: 1px solid #9ddcff;
+  border-radius: 0;
+  outline: 1px dashed rgba(157, 220, 255, 0.4);
+  outline-offset: 3px;
+}
+
+.library-shell[data-theme="blueprint"] .settings-library-card {
+  border-style: dashed;
+  border-radius: 0;
+}

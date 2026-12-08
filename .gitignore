@@ -60,3 +60,38 @@ backend/cache/
 .idea/
 
 /deploy-dev.ps1
+
+# Runtime logs and performance profiles
+*.log
+*.prof
+*.pprof
+
+# SQLite auxiliary files
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-journal
+*.sqlite-journal
+
+# Temporary development artifacts
+backend/linux-tests/
+backend/cover-comparison/
+backend/benchmark-results/
+*.coverqueue.lock
+
+# Personal media archives
+*.cbz
+*.cbr
+
+# Private credentials
+*.pem
+*.key
+*.pfx
+*.p12
+id_rsa
+id_ed25519
+
+# Operating system artifacts
+.DS_Store
+Thumbs.db
