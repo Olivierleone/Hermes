@@ -15,6 +15,7 @@ import (
 	"hermes/internal/thumbnail"
 )
 
+// main generates missing cached covers using 1 to 8 workers and an optional book limit; reports generation statistics.
 func main() {
 	workers := flag.Int("workers", 4, "Number of concurrent workers")
 	limit := flag.Int("limit", 0, "Maximum number of books to process")
@@ -162,6 +163,7 @@ func main() {
 	)
 }
 
+// generate opens the archive described by record, generates a cover at destination and closes the archive; returns any opening or generation error.
 func generate(
 	record database.BookRecord,
 	destination string,

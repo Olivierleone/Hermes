@@ -7,8 +7,10 @@ import (
 	"hermes/internal/archive"
 )
 
+// MaxCoverAttempts limits cover recovery to the first six indexed pages.
 const MaxCoverAttempts = 6
 
+// GenerateFromBook tries the first available pages in order until Generate succeeds, closing each opened stream. Caller retains ownership of book. Returns an error if all attempts fail.
 func GenerateFromBook(
 	book archive.Book,
 	destination string,

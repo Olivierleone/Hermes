@@ -13,8 +13,10 @@ import (
 	"hermes/internal/thumbnail"
 )
 
+// coverLocks serializes cover cache checks and generation using 64 striped mutexes keyed by the first byte of the book ID.
 var coverLocks [64]sync.Mutex
 
+// serveThumbnail serves a cached JPEG or generates it on demand using ID, modification time and size as the disk key. Falls back to the original first page on generation failure. A nonempty v query enables immutable browser caching.
 func (a *API) serveThumbnail(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -88,6 +90,7 @@ func (a *API) serveThumbnail(
 		book.ID, status, time.Since(start))
 }
 
+// generateThumbnail acquires an indexed archive using its file identity, generates a cover at destination and releases the cache reference; returns generation or acquisition errors.
 func (a *API) generateThumbnail(
 	id string,
 	path string,

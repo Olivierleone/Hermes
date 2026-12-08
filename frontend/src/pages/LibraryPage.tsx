@@ -1,27 +1,52 @@
 import React, { useEffect, useState } from "react";
 import BookCard from "../components/BookCard";
+import ContinueReading from "../components/ContinueReading";
+import RecentlyAdded from "../components/RecentlyAdded";
 import { Book, getBooks } from "../lib/api";
 
+/**
+ * Callbacks for opening books and changing progress, plus a refresh key.
+ */
 type Props = {
   onOpen: (book: Book) => void;
+  refreshKey: number;
+  onProgressChange: () => void;
 };
 
+/**
+ * Number of books requested per library page.
+ */
 const PAGE_SIZE = 48;
 
-export default function LibraryPage({ onOpen }: Props) {
+/**
+ * Coordinates home, full library and reading-history views, persisted navigation, debounced search, filters and pagination.
+ * @param props - Parent callbacks and refresh trigger.
+ */
+export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Props) {
   const [books, setBooks] = useState<Book[]>([]);
   const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState("");
-  const [format, setFormat] = useState("");
-  const [page, setPage] = useState(0);
+  const [search, setSearch] = useState(() => sessionStorage.getItem("hermes.library.search") || "");
+  const [format, setFormat] = useState(() => sessionStorage.getItem("hermes.library.format") || "");
+  const [status, setStatus] = useState(() => sessionStorage.getItem("hermes.library.status") || "");
+  const [view, setView] = useState<"home" | "library" | "reading">(() => {
+    const saved = sessionStorage.getItem("hermes.library.view");
+
+    return saved === "library" || saved === "reading"
+      ? saved
+      : "home";
+  });
+  const [page, setPage] = useState(() => Math.max(0, parseInt(sessionStorage.getItem("hermes.library.page") || "0", 10) || 0));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
 
-    setLoading(true);
     setError("");
+
+    if (books.length === 0) {
+      setLoading(true);
+    }
 
     const timer = window.setTimeout(async () => {
       try {
@@ -30,7 +55,8 @@ export default function LibraryPage({ onOpen }: Props) {
           format,
           PAGE_SIZE,
           page * PAGE_SIZE,
-          controller.signal
+          controller.signal,
+          status
         );
 
         if (controller.signal.aborted) return;
@@ -52,27 +78,121 @@ export default function LibraryPage({ onOpen }: Props) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [search, format, page]);
+  }, [search, format, page, refreshKey, status]);
+
+  useEffect(() => {
+    sessionStorage.setItem("hermes.library.view", view);
+    sessionStorage.setItem("hermes.library.search", search);
+    sessionStorage.setItem("hermes.library.format", format);
+    sessionStorage.setItem("hermes.library.status", status);
+    sessionStorage.setItem("hermes.library.page", String(page));
+  }, [view, search, format, status, page]);
+
+  /**
+   * Returns to the home dashboard and resets library navigation filters.
+   */
+  function goHome() {
+    setView("home");
+    setSearch("");
+    setFormat("");
+    setStatus("");
+    setPage(0);
+    window.scrollTo(0, 0);
+  }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="library-shell">
       <aside className="sidebar">
-        <div className="library-brand">
+        <button
+          type="button"
+          className="library-brand"
+          onClick={goHome}
+          title="Go to home"
+          aria-label="Hermes home"
+        >
           <span>&#9889;</span> HERMES
-        </div>
+        </button>
 
         <div className="sidebar-label">LIBRARY</div>
 
-        <button className="sidebar-active">All books</button>
+        <button
+          className={view === "home" ? "sidebar-active" : "sidebar-link"}
+          onClick={goHome}
+        >
+          Home
+        </button>
+
+        <button
+          className={view === "library" ? "sidebar-active" : "sidebar-link"}
+          onClick={() => {
+            setView("library");
+            window.scrollTo(0, 0);
+          }}
+        >
+          All books
+        </button>
+
+        <button
+          className={view === "reading" ? "sidebar-active" : "sidebar-link"}
+          onClick={() => {
+            setView("reading");
+            window.scrollTo(0, 0);
+          }}
+        >
+          Continue reading
+        </button>
 
         <div className="sidebar-bottom">
-          Hermes v0.2.0
+          Hermes v0.3.0
         </div>
       </aside>
 
       <main className="library-main">
+        {view === "home" && (
+          <>
+            <div className="library-heading">
+              <div>
+                <h1>Home</h1>
+                <p>Welcome to Hermes</p>
+              </div>
+            </div>
+
+            <ContinueReading
+              onOpen={onOpen}
+              refreshKey={refreshKey}
+              showEmpty
+            />
+
+            <RecentlyAdded
+              onOpen={onOpen}
+              onProgressChange={onProgressChange}
+              refreshKey={refreshKey}
+            />
+
+            <button
+              className="browse-library"
+              onClick={() => setView("library")}
+            >
+              Browse your library
+            </button>
+          </>
+        )}
+
+        {view === "reading" && (
+          <ContinueReading
+            onOpen={onOpen}
+            refreshKey={refreshKey}
+            limit={100}
+            showEmpty
+            expanded
+          />
+        )}
+
+        {view === "library" && (
+          <>
+
         <div className="library-heading">
           <div>
             <h1>Your library</h1>
@@ -107,6 +227,26 @@ export default function LibraryPage({ onOpen }: Props) {
           </div>
         </div>
 
+        <div className="reading-status-filters format-filters">
+          {[
+            ["", "All statuses"],
+            ["unread", "Unread"],
+            ["reading", "In progress"],
+            ["completed", "Completed"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              className={status === value ? "filter-active" : ""}
+              onClick={() => {
+                setStatus(value);
+                setPage(0);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         {error ? (
           <div className="library-message">{error}</div>
         ) : loading ? (
@@ -119,6 +259,7 @@ export default function LibraryPage({ onOpen }: Props) {
               <BookCard
                 key={book.id}
                 book={book}
+                onProgressChange={onProgressChange}
                 onOpen={onOpen}
               />
             ))}
@@ -148,8 +289,9 @@ export default function LibraryPage({ onOpen }: Props) {
             Next
           </button>
         </div>
+                </>
+        )}
       </main>
     </div>
   );
 }
-

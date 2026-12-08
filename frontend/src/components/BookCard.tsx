@@ -1,52 +1,217 @@
-import React, { useState } from "react";
-import { Book, coverUrl, formatSize } from "../lib/api";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Book,
+  coverUrl,
+  formatSize,
+  markAsRead,
+  markAsUnread,
+} from "../lib/api";
 
+/**
+ * Book metadata and callbacks for opening a book or refreshing its reading status.
+ */
 type Props = {
   book: Book;
   onOpen: (book: Book) => void;
+  onProgressChange: () => void;
 };
 
-export default function BookCard({ book, onOpen }: Props) {
+/**
+ * Renders a lazy-loaded cover, format, progress and action menu.
+ * @param props - Book and parent callbacks.
+ */
+export default function BookCard({
+  book,
+  onOpen,
+  onProgressChange,
+}: Props) {
   const [failed, setFailed] = useState(false);
-  const readable = (book.format === "cbz" || book.format === "cbr");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const readable = book.format === "cbz" || book.format === "cbr";
+
+  const percent = book.completed
+    ? 100
+    : book.pageCount > 0
+      ? Math.min(100, Math.round(
+          (book.currentPage || 0) / book.pageCount * 100
+        ))
+      : 0;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    /**
+     * Closes the action menu when the pointer event occurs outside its container.
+     * @param event - Document pointer event.
+     */
+    function closeOutside(event: PointerEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+
+    /**
+     * Closes the action menu on Escape.
+     * @param event - Keyboard event.
+     */
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", onKey);
+
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  /**
+   * Updates completion through the API, prevents duplicate in-flight actions and refreshes the parent after success.
+   * @param completed - True to mark read, false to reset progress.
+   */
+  async function changeStatus(completed: boolean) {
+    if (busy) return;
+
+    setBusy(true);
+    setError("");
+
+    try {
+      if (completed) {
+        await markAsRead(book.id);
+      } else {
+        await markAsUnread(book.id);
+      }
+
+      setMenuOpen(false);
+      onProgressChange();
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <button
-      className="book-card"
-      onClick={() => onOpen(book)}
-      title={book.title}
-    >
-      <div className="book-cover">
-        {readable && !failed ? (
-          <img
-            src={coverUrl(book.id, book.modified, book.size)}
-            alt={book.title}
-            loading="lazy"
-            decoding="async"
-            onError={() => setFailed(true)}
-          />
-        ) : (
-          <div className="cover-placeholder">
-            <span>&#128214;</span>
-            <strong>{book.format.toUpperCase()}</strong>
+    <div className="book-card-wrapper">
+      <button
+        className="book-card"
+        onClick={() => onOpen(book)}
+        title={book.title}
+      >
+        <div className="book-cover">
+          {readable && !failed ? (
+            <img
+              src={coverUrl(book.id, book.modified, book.size)}
+              alt={book.title}
+              loading="lazy"
+              decoding="async"
+              onError={() => setFailed(true)}
+            />
+          ) : (
+            <div className="cover-placeholder">
+              <span>&#128214;</span>
+              <strong>{book.format.toUpperCase()}</strong>
+            </div>
+          )}
+
+          <span className="format-label">
+            {book.format.toUpperCase()}
+          </span>
+
+          {book.completed ? (
+            <span className="book-completed" title="Completed">
+              &#10003;
+            </span>
+          ) : book.currentPage > 0 ? (
+            <div className="book-reading-progress">
+              <div style={{ width: `${percent}%` }} />
+            </div>
+          ) : null}
+
+          <div className="cover-overlay">
+            {!readable
+              ? "Coming soon"
+              : book.completed
+                ? "Read again"
+                : book.currentPage > 0
+                  ? "Resume reading"
+                  : "Read now"}
           </div>
-        )}
-
-        <span className="format-label">
-          {book.format.toUpperCase()}
-        </span>
-
-        <div className="cover-overlay">
-          {readable ? "Read now" : "Coming soon"}
         </div>
-      </div>
 
-      <div className="book-info">
-        <h3>{book.title}</h3>
-        <span>{formatSize(book.size)}</span>
-      </div>
-    </button>
+        <div className="book-info">
+          <h3>{book.title}</h3>
+          <span>
+            {formatSize(book.size)}
+            {book.completed
+              ? " | Completed"
+              : book.currentPage > 0
+                ? ` | ${percent}% read`
+                : ""}
+          </span>
+        </div>
+      </button>
+
+      {readable && (
+        <div className="book-actions" ref={menuRef}>
+          <button
+            type="button"
+            className="book-menu-trigger"
+            aria-label={`Actions for ${book.title}`}
+            aria-expanded={menuOpen}
+            title="Book actions"
+            onClick={() => {
+              setError("");
+              setMenuOpen(value => !value);
+            }}
+          >
+            &#8942;
+          </button>
+
+          {menuOpen && (
+            <div className="book-menu">
+              <button
+                disabled={busy}
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpen(book);
+                }}
+              >
+                {book.completed
+                  ? "Read again"
+                  : book.currentPage > 0
+                    ? "Resume reading"
+                    : "Read now"}
+              </button>
+
+              <button
+                disabled={busy || book.completed}
+                onClick={() => changeStatus(true)}
+              >
+                &#10003; Mark as read
+              </button>
+
+              <button
+                disabled={busy || (!book.currentPage && !book.completed)}
+                onClick={() => changeStatus(false)}
+              >
+                &#8634; Mark as unread
+              </button>
+
+              {busy && <small>Saving...</small>}
+              {error && <small role="alert">{error}</small>}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
-
-

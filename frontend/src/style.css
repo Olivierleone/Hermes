@@ -1,3 +1,5 @@
+/* Reader and shared application presentation: page fitting, spreads, settings, vertical scrolling and immersive fullscreen. */
+
 * {
   box-sizing: border-box;
 }
@@ -129,4 +131,265 @@ input[type="range"] {
   height: 7px;
   background: #22c55e;
   border-radius: 50%;
+}
+
+/* Advanced reader settings */
+
+.reader-settings-panel {
+  position: fixed;
+  top: 65px;
+  right: 16px;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: #20232a;
+  border: 1px solid #3c4049;
+  border-radius: 10px;
+  padding: 18px;
+  color: #eee;
+  z-index: 100;
+  box-shadow: 0 12px 40px rgba(0,0,0,.6);
+}
+
+.reader-settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.reader-settings-heading h3 {
+  margin: 0;
+}
+
+.reader-settings-panel > label {
+  display: block;
+  color: #aeb3bf;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.reader-setting-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.reader-setting-options button {
+  flex: 1;
+  padding: 9px;
+  font-size: 12px;
+  border: 1px solid #40444d;
+  background: #292d35;
+  color: #eee;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.reader-setting-options button.selected {
+  background: #eab308;
+  border-color: #eab308;
+  color: #111;
+}
+
+.reader-setting-options button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.reader-settings-panel .reader-setting-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.reader-setting-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: #eab308;
+}
+
+.reader-settings-reset {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* Single and double-page spreads */
+
+.reader-spread {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 0;
+  max-width: none;
+}
+
+.reader-spread.spread-height {
+  max-height: none;
+  width: max-content;
+  min-width: 0;
+}
+
+.spread-height .spread-image {
+  height: 100%;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.reader-spread.spread-width {
+  height: auto;
+}
+
+.spread-width .spread-image {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 0;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.spread-image {
+  max-width: none;
+  image-rendering: auto;
+  user-select: none;
+}
+
+/* Center single-page and double-page layouts */
+
+.reader {
+  display: flex;
+  flex-direction: row;
+  justify-content: safe center;
+  align-items: safe center;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.reader-spread {
+  margin: auto;
+  flex-shrink: 0;
+}
+
+/* Continuous vertical reading */
+
+.vertical-reader {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #101010;
+  scrollbar-width: thin;
+}
+
+.vertical-page {
+  position: relative;
+  margin: 0 auto;
+  max-width: 1100px;
+  background: #151515;
+}
+
+.vertical-page img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  image-rendering: auto;
+}
+
+.vertical-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #777;
+  font-size: 13px;
+}
+
+.reader.reader-vertical {
+  overflow: hidden;
+  padding: 0;
+  align-items: stretch;
+}
+
+.vertical-reader {
+  overflow-anchor: auto;
+}
+
+.vertical-page {
+  min-height: 100px;
+}
+
+/* Distraction-free reading */
+
+.app.reader-immersive > header,
+.app.reader-immersive > footer {
+  display: none;
+}
+
+.app.reader-immersive > .reader {
+  flex: 1;
+  padding: 0;
+  min-height: 0;
+}
+
+.app.reader-immersive {
+  cursor: none;
+}
+
+.app.reader-immersive button {
+  cursor: pointer;
+}
+
+/* Fullscreen spread overflow correction */
+
+.app.reader-immersive .reader-spread.spread-height {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.app.reader-immersive .spread-height .spread-image {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.app.reader-immersive .reader {
+  scrollbar-width: none;
+}
+
+.app.reader-immersive .reader::-webkit-scrollbar {
+  display: none;
+}
+
+/* Correct spread scaling against reader viewport */
+
+.reader-spread.spread-height {
+  align-items: center;
+  width: max-content;
+  flex: 0 0 auto;
+}
+
+.reader-spread.spread-height .spread-image {
+  height: 100%;
+  width: auto;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.app > .reader:not(.reader-vertical) {
+  padding: 0;
+  position: relative;
 }

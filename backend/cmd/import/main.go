@@ -9,6 +9,7 @@ import (
 	"time"
 )
 
+// main scans a single library root and synchronizes its database; refuses an empty scan to prevent mass unavailability.
 func main() {
 	if len(os.Args) != 3 {
 		log.Fatal("Usage: hermes-import <library-folder> <database-file>")

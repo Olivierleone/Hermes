@@ -5,6 +5,7 @@ import (
 	"hermes/internal/scanner"
 )
 
+// SyncResult counts discovered, added, changed, unchanged, missing and restored books from a synchronization.
 type SyncResult struct {
 	Total     int `json:"total"`
 	Added     int `json:"added"`
@@ -14,6 +15,7 @@ type SyncResult struct {
 	Restored  int `json:"restored"`
 }
 
+// existingBook holds persisted file identity and availability for comparison against a new scan.
 type existingBook struct {
 	title     string
 	path      string
@@ -23,6 +25,7 @@ type existingBook struct {
 	available int
 }
 
+// SyncLibrary synchronizes a complete single-root scan in one transaction. Skips unchanged records, resets page counts on size or modification changes and marks absent records unavailable without deleting progress. Do not pass a partial scan or another root; absence is evaluated against the entire database. Returns counts and any transaction error.
 func SyncLibrary(db *sql.DB, books []scanner.Book) (SyncResult, error) {
 	result := SyncResult{Total: len(books)}
 

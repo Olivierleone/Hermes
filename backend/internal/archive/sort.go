@@ -2,10 +2,19 @@ package archive
 
 import "strings"
 
+// isDigit reports whether a byte represents an ASCII decimal digit.
 func isDigit(c byte) bool {
 	return c >= '0' && c <= '9'
 }
 
+// naturalLess compares two names using case-insensitive natural order.
+//
+// Consecutive numeric sequences are compared by their numeric
+// magnitude rather than ordinary alphabetical ordering.
+// This ensures page2.jpg appears before page10.jpg.
+//
+// Leading zeros are ignored during numeric comparison. Numeric
+// strings are compared without integer conversion to avoid overflow.
 func naturalLess(a, b string) bool {
 	a = strings.ToLower(a)
 	b = strings.ToLower(b)

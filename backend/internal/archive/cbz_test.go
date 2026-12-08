@@ -8,6 +8,9 @@ import (
 	"testing"
 )
 
+// createTestCBZ builds a temporary ZIP archive containing unordered
+// page entries and files that the archive reader should exclude.
+// Test entries contain filename text rather than actual image data.
 func createTestCBZ(t *testing.T) string {
 	t.Helper()
 
@@ -51,6 +54,7 @@ func createTestCBZ(t *testing.T) string {
 	return filename
 }
 
+// TestPageCount verifies that only supported page entries are counted.
 func TestPageCount(t *testing.T) {
 	book, err := OpenCBZ(createTestCBZ(t))
 	if err != nil {
@@ -63,6 +67,8 @@ func TestPageCount(t *testing.T) {
 	}
 }
 
+// TestNaturalPageOrder verifies that numbered pages are returned
+// in natural reading order rather than alphabetical order.
 func TestNaturalPageOrder(t *testing.T) {
 	book, err := OpenCBZ(createTestCBZ(t))
 	if err != nil {
@@ -88,6 +94,8 @@ func TestNaturalPageOrder(t *testing.T) {
 	}
 }
 
+// TestRandomPageAccess verifies that an indexed page can be opened
+// directly and that its original contents are returned.
 func TestRandomPageAccess(t *testing.T) {
 	book, err := OpenCBZ(createTestCBZ(t))
 	if err != nil {
@@ -111,6 +119,8 @@ func TestRandomPageAccess(t *testing.T) {
 	}
 }
 
+// TestInvalidPage verifies that negative and out-of-range page
+// indexes are rejected.
 func TestInvalidPage(t *testing.T) {
 	book, err := OpenCBZ(createTestCBZ(t))
 	if err != nil {
@@ -127,6 +137,8 @@ func TestInvalidPage(t *testing.T) {
 	}
 }
 
+// TestMissingArchive verifies that opening a nonexistent CBZ
+// archive returns an error.
 func TestMissingArchive(t *testing.T) {
 	book, err := OpenCBZ(filepath.Join(t.TempDir(), "missing.cbz"))
 	if err == nil {

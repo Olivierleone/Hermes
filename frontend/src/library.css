@@ -1,3 +1,5 @@
+/* Library presentation: sidebar, dashboard sections, responsive book grids, filters, pagination and book action menus. */
+
 .library-shell {
   min-height: 100vh;
   background: #0c0c0f;
@@ -227,4 +229,294 @@
   image-rendering: auto;
   transform: translateZ(0);
   backface-visibility: hidden;
+}
+
+/* Continue reading */
+
+.continue-reading {
+  margin-bottom: 32px;
+}
+
+.continue-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.continue-heading h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.continue-heading span {
+  color: #9398a3;
+  font-size: 13px;
+}
+
+.continue-grid {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 14px;
+}
+
+.continue-card {
+  flex: 0 0 210px;
+  min-width: 0;
+  background: #1c1e24;
+  border: 1px solid #30333a;
+  border-radius: 10px;
+  padding: 12px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.continue-card:hover {
+  border-color: #eab308;
+}
+
+.continue-card img {
+  width: 100%;
+  height: 245px;
+  object-fit: contain;
+  image-rendering: auto;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+.continue-info h3 {
+  font-size: 13px;
+  line-height: 1.4;
+  height: 38px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+
+.continue-progress {
+  height: 6px;
+  background: #363940;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.continue-progress > div {
+  height: 100%;
+  background: #eab308;
+  border-radius: 8px;
+}
+
+.continue-details {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #9398a3;
+}
+
+.continue-details strong {
+  color: #eab308;
+}
+
+.continue-resume {
+  display: block;
+  margin-top: 12px;
+  padding: 8px;
+  border-radius: 5px;
+  background: #eab308;
+  color: #111;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Clickable Hermes home logo */
+
+button.library-brand {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: opacity 150ms ease;
+}
+
+button.library-brand:hover {
+  opacity: 0.75;
+}
+
+button.library-brand:focus-visible {
+  outline: 2px solid #eab308;
+  outline-offset: 4px;
+}
+
+/* Reading progress indicators */
+
+.book-reading-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: rgba(0, 0, 0, 0.75);
+  z-index: 3;
+}
+
+.book-reading-progress > div {
+  height: 100%;
+  background: #eab308;
+  transition: width 200ms ease;
+}
+
+.book-completed {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: bold;
+  z-index: 3;
+}
+
+/* Book action menu */
+
+.book-card-wrapper {
+  position: relative;
+  min-width: 0;
+}
+
+.book-card-wrapper > .book-card {
+  width: 100%;
+  height: 100%;
+}
+
+.book-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+}
+
+.book-menu-trigger {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #464952;
+  border-radius: 6px;
+  background: rgba(15, 16, 20, 0.9);
+  color: white;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.book-menu-trigger:hover {
+  background: #eab308;
+  color: #111;
+}
+
+.book-completed {
+  right: 46px;
+}
+
+.book-menu {
+  position: absolute;
+  top: 36px;
+  right: 0;
+  width: 175px;
+  padding: 5px;
+  border: 1px solid #40434b;
+  border-radius: 8px;
+  background: #23262d;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.book-menu button {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #eee;
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.book-menu button:hover:not(:disabled) {
+  background: #383c45;
+}
+
+.book-menu button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.book-menu small {
+  display: block;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+
+.reading-status-filters {
+  margin-bottom: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Dashboard navigation */
+
+.sidebar-link {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #a4a8b3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-link:hover {
+  background: #272a31;
+  color: #fff;
+}
+
+.browse-library {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 6px;
+  background: #eab308;
+  color: #111;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.continue-expanded {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  overflow: visible;
+}
+
+.continue-expanded .continue-card {
+  width: 100%;
+}
+
+/* Recently added dashboard */
+
+.recently-added {
+  margin-top: 32px;
+  margin-bottom: 28px;
 }

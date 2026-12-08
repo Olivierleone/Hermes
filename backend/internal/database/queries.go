@@ -5,6 +5,7 @@ import (
 	"strings"
 )
 
+// BookRecord represents persisted book metadata and reading state. Absolute Path is excluded from JSON; zero page count means unknown and zero current page means no saved progress. Modified is Unix nanoseconds.
 type BookRecord struct {
 	ID           string `json:"id"`
 	Title        string `json:"title"`
@@ -14,8 +15,11 @@ type BookRecord struct {
 	Size         int64  `json:"size"`
 	Modified     int64  `json:"modified"`
 	PageCount    int    `json:"pageCount"`
+	CurrentPage  int    `json:"currentPage"`
+	Completed    bool   `json:"completed"`
 }
 
+// LibraryResult contains a page of book records, total matching count and applied pagination values.
 type LibraryResult struct {
 	Books  []BookRecord `json:"books"`
 	Total  int          `json:"total"`
@@ -23,12 +27,14 @@ type LibraryResult struct {
 	Offset int          `json:"offset"`
 }
 
+// ListBooks returns available books ordered by case-insensitive title and ID. Search is a title substring, format is optional, and the first optional status selects unread, reading or completed. Defaults to 100 rows, caps at 500 and clamps negative offsets.
 func ListBooks(
 	db *sql.DB,
 	search string,
 	format string,
 	limit int,
 	offset int,
+	status ...string,
 ) (LibraryResult, error) {
 
 	if limit < 1 {
@@ -64,6 +70,20 @@ func ListBooks(
 		args = append(args, strings.ToLower(format))
 	}
 
+	if len(status) > 0 {
+		switch strings.ToLower(status[0]) {
+		case "unread":
+			conditions = append(conditions,
+				"NOT EXISTS (SELECT 1 FROM reading_progress p WHERE p.book_id = books.id)")
+		case "reading":
+			conditions = append(conditions,
+				"EXISTS (SELECT 1 FROM reading_progress p WHERE p.book_id = books.id AND p.completed = 0)")
+		case "completed":
+			conditions = append(conditions,
+				"EXISTS (SELECT 1 FROM reading_progress p WHERE p.book_id = books.id AND p.completed = 1)")
+		}
+	}
+
 	where := strings.Join(conditions, " AND ")
 
 	err := db.QueryRow(
@@ -77,7 +97,11 @@ func ListBooks(
 
 	query := `
 SELECT id, title, path, relative_path,
-       format, size, modified, page_count
+       format, size, modified, page_count,
+       COALESCE((SELECT current_page FROM reading_progress
+                 WHERE book_id = books.id), 0),
+       COALESCE((SELECT completed FROM reading_progress
+                 WHERE book_id = books.id), 0)
 FROM books
 WHERE ` + where + `
 ORDER BY title COLLATE NOCASE, id
@@ -104,6 +128,8 @@ LIMIT ? OFFSET ?
 			&book.Size,
 			&book.Modified,
 			&book.PageCount,
+			&book.CurrentPage,
+			&book.Completed,
 		)
 
 		if err != nil {
@@ -116,12 +142,17 @@ LIMIT ? OFFSET ?
 	return result, rows.Err()
 }
 
+// GetBook returns one available book by ID with progress fields, or sql.ErrNoRows if absent or unavailable.
 func GetBook(db *sql.DB, id string) (BookRecord, error) {
 	var book BookRecord
 
 	err := db.QueryRow(`
 SELECT id, title, path, relative_path,
-       format, size, modified, page_count
+       format, size, modified, page_count,
+       COALESCE((SELECT current_page FROM reading_progress
+                 WHERE book_id = books.id), 0),
+       COALESCE((SELECT completed FROM reading_progress
+                 WHERE book_id = books.id), 0)
 FROM books
 WHERE id = ? AND available = 1
 `, id).Scan(
@@ -133,11 +164,14 @@ WHERE id = ? AND available = 1
 		&book.Size,
 		&book.Modified,
 		&book.PageCount,
+		&book.CurrentPage,
+		&book.Completed,
 	)
 
 	return book, err
 }
 
+// UpdatePageCount persists the supplied page count for a book ID and returns the database write error.
 func UpdatePageCount(db *sql.DB, id string, count int) error {
 	_, err := db.Exec(`
 UPDATE books

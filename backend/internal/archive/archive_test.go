@@ -6,6 +6,8 @@ import (
 	"testing"
 )
 
+// TestDetectFormat verifies signature detection for ZIP and RAR
+// archives, including incorrect extensions and invalid headers.
 func TestDetectFormat(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -82,6 +84,8 @@ func TestDetectFormat(t *testing.T) {
 	}
 }
 
+// TestDetectMissingFile verifies that a nonexistent archive
+// produces a format detection error.
 func TestDetectMissingFile(t *testing.T) {
 	filename := filepath.Join(t.TempDir(), "missing.cbz")
 

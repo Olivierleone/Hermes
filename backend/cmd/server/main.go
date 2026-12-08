@@ -13,6 +13,7 @@ import (
 	"time"
 )
 
+// main runs the original single-CBZ HTTP server with one-based page routes; streams images without extracting the entire archive.
 func main() {
 	if len(os.Args) != 2 {
 		log.Fatal("Usage: hermes <file.cbz>")

@@ -1,3 +1,4 @@
+// Package database persists library metadata and single-user reading progress in SQLite.
 package database
 
 import (
@@ -9,6 +10,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
+// Open opens or creates the SQLite file, configures one connection with WAL, foreign keys and busy timeout, and initializes schema. Caller must close the returned database.
 func Open(filename string) (*sql.DB, error) {
 	if err := os.MkdirAll(filepath.Dir(filename), 0755); err != nil {
 		return nil, err
@@ -43,6 +45,7 @@ func Open(filename string) (*sql.DB, error) {
 	return db, nil
 }
 
+// initialize creates the books and reading_progress tables and indexes if absent; returns the schema execution error.
 func initialize(db *sql.DB) error {
 	_, err := db.Exec(`
 CREATE TABLE IF NOT EXISTS books (

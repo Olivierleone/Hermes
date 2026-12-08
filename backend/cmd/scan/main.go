@@ -9,6 +9,7 @@ import (
 	"time"
 )
 
+// main discovers books under the supplied directory and reports format counts, size and scanning throughput without modifying the database.
 func main() {
 	if len(os.Args) != 2 {
 		log.Fatal("Usage: hermes-scan <library-folder>")

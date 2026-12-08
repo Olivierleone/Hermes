@@ -1,3 +1,4 @@
+// Package api exposes the HTTP library and reading endpoints.
 package api
 
 import (
@@ -18,11 +19,13 @@ import (
 	"hermes/internal/database"
 )
 
+// API owns the library database reference and shared archive cache used by HTTP handlers.
 type API struct {
 	db    *sql.DB
 	cache *cache.ArchiveCache
 }
 
+// New constructs an API for db with a cache of up to 16 indexed archives. The caller owns db.
 func New(db *sql.DB) *API {
 	return &API{
 		db:    db,
@@ -30,14 +33,22 @@ func New(db *sql.DB) *API {
 	}
 }
 
+// Register registers method-specific health, library, cover, page and reading progress routes on mux.
 func (a *API) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/health", a.health)
 	mux.HandleFunc("GET /api/books", a.listBooks)
+	mux.HandleFunc("GET /api/continue-reading", a.continueReading)
+	mux.HandleFunc("GET /api/recently-added", a.recentlyAdded)
 	mux.HandleFunc("GET /api/books/{id}", a.getBook)
 	mux.HandleFunc("GET /api/books/{id}/cover", a.cover)
 	mux.HandleFunc("GET /api/books/{id}/page/{index}", a.page)
+	mux.HandleFunc("GET /api/books/{id}/progress", a.getProgress)
+	mux.HandleFunc("PUT /api/books/{id}/progress", a.saveProgress)
+	mux.HandleFunc("POST /api/books/{id}/complete", a.completeBook)
+	mux.HandleFunc("DELETE /api/books/{id}/progress", a.resetProgress)
 }
 
+// writeJSON writes a JSON response with the supplied status and nosniff header. Encoding errors are not returned.
 func writeJSON(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -45,12 +56,14 @@ func writeJSON(w http.ResponseWriter, status int, data any) {
 	json.NewEncoder(w).Encode(data)
 }
 
+// writeError writes a JSON error object containing the supplied public message and HTTP status.
 func writeError(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, map[string]string{
 		"error": message,
 	})
 }
 
+// health checks database connectivity and reports application version and cached archive count; returns 503 on database failure.
 func (a *API) health(w http.ResponseWriter, r *http.Request) {
 	if err := a.db.PingContext(r.Context()); err != nil {
 		writeError(w, 503, "Database unavailable")
@@ -59,11 +72,12 @@ func (a *API) health(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, 200, map[string]any{
 		"status":       "ok",
-		"version":      "0.2.0",
+		"version":      "0.3.0",
 		"openArchives": a.cache.Count(),
 	})
 }
 
+// listBooks handles paginated available-book queries with search, format and reading-status filters. Invalid numeric query values fall back to database defaults.
 func (a *API) listBooks(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 
@@ -76,6 +90,7 @@ func (a *API) listBooks(w http.ResponseWriter, r *http.Request) {
 		query.Get("format"),
 		limit,
 		offset,
+		query.Get("status"),
 	)
 
 	if err != nil {
@@ -87,6 +102,7 @@ func (a *API) listBooks(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, result)
 }
 
+// findBook looks up an available book by id. Returns false after writing a 404 or 500 response on failure.
 func (a *API) findBook(w http.ResponseWriter, id string) (database.BookRecord, bool) {
 	book, err := database.GetBook(a.db, id)
 
@@ -104,6 +120,7 @@ func (a *API) findBook(w http.ResponseWriter, id string) (database.BookRecord, b
 	return book, true
 }
 
+// getBook returns book metadata, lazily indexing supported archives when their page count is unknown. Releases the cache reference after use.
 func (a *API) getBook(w http.ResponseWriter, r *http.Request) {
 	book, ok := a.findBook(w, r.PathValue("id"))
 	if !ok {
@@ -135,10 +152,12 @@ func (a *API) getBook(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, book)
 }
 
+// cover delegates the cover endpoint to the thumbnail handler.
 func (a *API) cover(w http.ResponseWriter, r *http.Request) {
 	a.serveThumbnail(w, r)
 }
 
+// page validates a positive one-based URL page index before delegating to servePage.
 func (a *API) page(w http.ResponseWriter, r *http.Request) {
 	index, err := strconv.Atoi(r.PathValue("index"))
 
@@ -150,6 +169,7 @@ func (a *API) page(w http.ResponseWriter, r *http.Request) {
 	a.servePage(w, r, index)
 }
 
+// servePage streams a one-based page from a cached archive, translating to a zero-based archive index. Closes the page stream and releases the archive reference. Rejects unsupported formats and invalid pages.
 func (a *API) servePage(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -220,4 +240,3 @@ func (a *API) servePage(
 	log.Printf("Book %.8s | Page %d | %d bytes | %s",
 		book.ID, index, size, time.Since(start))
 }
-

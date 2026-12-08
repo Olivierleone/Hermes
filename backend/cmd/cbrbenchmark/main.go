@@ -10,6 +10,7 @@ import (
 	"hermes/internal/archive"
 )
 
+// main measures RAR indexing and selected page reads, including a repeat of the first page; reports solid compression.
 func main() {
 	if len(os.Args) < 2 {
 		log.Fatal("Usage: cbrbenchmark <file.cbr>")

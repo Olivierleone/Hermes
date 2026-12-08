@@ -9,11 +9,22 @@ import (
 	"strings"
 )
 
+// CBZ represents a ZIP-based comic archive with an open ZIP reader
+// and a naturally sorted index of supported image entries.
+// Image contents are decompressed on demand rather than preloaded.
 type CBZ struct {
 	reader *zip.ReadCloser
 	pages  []*zip.File
 }
 
+// OpenCBZ opens a ZIP-based comic archive and builds its page index.
+//
+// Directory entries, hidden files, macOS metadata entries and
+// unsupported file extensions are excluded. Pages are naturally
+// sorted to preserve their intended reading order.
+//
+// Returns an error if the archive cannot be opened or contains
+// no supported images. The caller must close the returned book.
 func OpenCBZ(filename string) (*CBZ, error) {
 	reader, err := zip.OpenReader(filename)
 	if err != nil {
@@ -58,10 +69,15 @@ func OpenCBZ(filename string) (*CBZ, error) {
 	}, nil
 }
 
+// PageCount returns the number of supported images in the archive.
 func (c *CBZ) PageCount() int {
 	return len(c.pages)
 }
 
+// OpenPage opens a decompression stream for the requested page.
+//
+// Index is zero-based. Returns an error for an invalid index
+// or an unreadable ZIP entry. The caller must close the stream.
 func (c *CBZ) OpenPage(index int) (io.ReadCloser, error) {
 	if index < 0 || index >= len(c.pages) {
 		return nil, fmt.Errorf("page out of range: %d", index)
@@ -70,6 +86,8 @@ func (c *CBZ) OpenPage(index int) (io.ReadCloser, error) {
 	return c.pages[index].Open()
 }
 
+// PageName returns the original archive entry name for a page.
+// Index is zero-based. Returns an error if the index is invalid.
 func (c *CBZ) PageName(index int) (string, error) {
 	if index < 0 || index >= len(c.pages) {
 		return "", fmt.Errorf("page out of range: %d", index)
@@ -78,6 +96,8 @@ func (c *CBZ) PageName(index int) (string, error) {
 	return c.pages[index].Name, nil
 }
 
+// Close releases the underlying ZIP reader and its file handle.
+// The book must not be used after it has been closed.
 func (c *CBZ) Close() error {
 	return c.reader.Close()
 }

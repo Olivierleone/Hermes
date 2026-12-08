@@ -1,44 +1,357 @@
 import React, { useEffect, useRef, useState } from "react";
-import { getBook, pageUrl } from "../lib/api";
+import { getBook, pageUrl, getProgress, saveProgress } from "../lib/api";
+import ReaderSettings from "../components/ReaderSettings";
+import VerticalReader from "../components/VerticalReader";
+import {
+  loadReaderPreferences,
+  saveReaderPreferences,
+} from "../lib/readerPreferences";
+import {
+  getSpread,
+  nextSpread,
+  previousSpread,
+  visualOrder,
+} from "../lib/readerLayout";
+import {
+  inspectPage,
+  resolveSpread,
+  type PageDimensions,
+} from "../lib/readerDimensions";
 import "../style.css";
 
+/**
+ * Reader-local book title and total page count.
+ */
 type Book = {
   name: string;
   pages: number;
 };
 
+/**
+ * Coordinates image retrieval, fixed and adaptive spreads, vertical mode, navigation, progress persistence and fullscreen controls.
+ * @param props - Book identifier and return callback.
+ */
 export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack: () => void }) {
   const [book, setBook] = useState<Book | null>(null);
   const [page, setPage] = useState(1);
-  const [image, setImage] = useState({ page: 0, url: "" });
-  const [error, setError] = useState("");
-  const [zoom, setZoom] = useState(100);
-  const [milliseconds, setMilliseconds] = useState(0);
-  const [cached, setCached] = useState(false);
-  const [fit, setFit] = useState<"height" | "width">("height");
+  const [sliderPage, setSliderPage] = useState<number | null>(null);
 
-  const cache = useRef(new Map<number, string>());
+  /**
+   * Clears adaptive navigation history and commits the slider preview.
+   * @param target - Requested page.
+   */
+  function commitSlider(target: number) {
+    spreadHistory.current.clear();
+    setSliderPage(null);
+    navigate(target);
+  }
+  const [image, setImage] = useState<{
+    key: string;
+    pages: { page: number; url: string }[];
+  }>({ key: "", pages: [] });
+
+  const [loadedPages, setLoadedPages] = useState<number[]>([]);
+  const [error, setError] = useState("");
+  const [preferences, setPreferences] = useState(loadReaderPreferences);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [immersive, setImmersive] = useState(false);
 
   useEffect(() => {
-    getBook(bookId)
-      .then(data => setBook({ name: data.title, pages: data.pageCount }))
-      .catch(e => setError(e.message));
+    /**
+     * Synchronizes fullscreen and immersive state with the browser fullscreen element.
+     */
+    function syncFullscreen() {
+      const active = !!document.fullscreenElement;
+      setFullscreen(active);
+      setImmersive(active);
+    }
+
+    document.addEventListener("fullscreenchange", syncFullscreen);
+
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+
+      if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(console.error);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!fullscreen || settingsOpen) return;
+
+    let timer: number;
+
+    /**
+     * Shows reader controls and restarts the three-second immersive timeout.
+     */
+    function revealControls() {
+      setImmersive(false);
+      window.clearTimeout(timer);
+
+      timer = window.setTimeout(() => {
+        setImmersive(true);
+      }, 3000);
+    }
+
+    revealControls();
+
+    window.addEventListener("pointermove", revealControls);
+    window.addEventListener("pointerdown", revealControls);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointermove", revealControls);
+      window.removeEventListener("pointerdown", revealControls);
+    };
+  }, [fullscreen, settingsOpen]);
+
+  const vertical = preferences.layout === "vertical";
+  const [verticalStart, setVerticalStart] = useState<number | null>(null);
+
+  const zoom = preferences.zoom;
+  const fit = preferences.fit;
+
+  useEffect(() => {
+    saveReaderPreferences(preferences);
+  }, [preferences]);
+  const [milliseconds, setMilliseconds] = useState(0);
+  const [cached, setCached] = useState(false);
+
+
+  const cache = useRef(new Map<number, string>());
+  const dimensions = useRef(new Map<number, PageDimensions>());
+  const [dimensionVersion, setDimensionVersion] = useState(0);
+  const spreadHistory = useRef(new Map<number, number>());
+
+  const adaptive =
+    preferences.layout === "double" &&
+    preferences.landscapeDetection;
+
+  const spread = book
+    ? adaptive
+      ? resolveSpread(
+          page,
+          book.pages,
+          dimensions.current,
+          preferences.coverFirst
+        )
+      : getSpread(page, book.pages, preferences)
+    : [];
+
+  const dimensionsReady = !adaptive || (
+    dimensions.current.has(page) &&
+    (
+      page >= (book?.pages || 0) ||
+      (preferences.coverFirst && page === 1) ||
+      dimensions.current.has(page + 1)
+    )
+  );
+
+  const spreadKey = spread.join("-");
+  const lastPage = spread[spread.length - 1] || page;
+  const firstPage = spread[0] || page;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    Promise.all([
+      getBook(bookId, controller.signal),
+      getProgress(bookId, controller.signal),
+    ])
+      .then(([data, progress]) => {
+        if (controller.signal.aborted) return;
+
+        setPage(
+          progress.completed
+            ? 1
+            : Math.max(1, Math.min(data.pageCount, progress.currentPage))
+        );
+
+        setBook({
+          name: data.title,
+          pages: data.pageCount,
+        });
+      })
+      .catch(e => {
+        if (!controller.signal.aborted) {
+          setError(e.message);
+        }
+      });
 
     const pages = cache.current;
 
     return () => {
+      controller.abort();
       pages.forEach(url => URL.revokeObjectURL(url));
       pages.clear();
     };
   }, []);
 
-  function navigate(next: number) {
-    if (!book) return;
-    setPage(Math.max(1, Math.min(book.pages, next)));
+  const [saveStatus, setSaveStatus] = useState("");
+  const [displayedPage, setDisplayedPage] = useState(0);
+  const displayedStart = useRef(0);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+
+  /**
+   * Serializes progress writes through the promise queue.
+   * @param target - Saved one-based page.
+   * @param completed - Completion flag.
+   */
+  function queueProgress(target: number, completed: boolean) {
+    const task = saveQueue.current
+      .catch(() => {})
+      .then(async () => {
+        await saveProgress(bookId, target, completed);
+      });
+
+    saveQueue.current = task;
+    return task;
   }
 
   useEffect(() => {
+    if (vertical || !book || !dimensionsReady || displayedPage !== lastPage || image.key !== spreadKey || !spread.every(p => loadedPages.includes(p))) return;
+
+    setSaveStatus("Saving...");
+
+    const timer = window.setTimeout(() => {
+      queueProgress(firstPage, lastPage === book.pages)
+        .then(() => setSaveStatus("Progress saved"))
+        .catch(() => setSaveStatus("Progress not saved"));
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, [book, spreadKey, displayedPage, loadedPages, image.key, dimensionsReady, vertical]);
+
+  useEffect(() => {
+    if (!vertical || !book || displayedPage < 1) return;
+
+    const timer = window.setTimeout(() => {
+      setSaveStatus("Saving...");
+
+      queueProgress(displayedPage, displayedPage === book.pages)
+        .then(() => setSaveStatus("Progress saved"))
+        .catch(() => setSaveStatus("Progress not saved"));
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, [vertical, book, displayedPage]);
+
+  /**
+   * Flushes displayed reading progress when applicable and exits fullscreen before returning to the library.
+   */
+  async function returnToLibrary() {
+    if (book && displayedPage > 0) {
+      try {
+        await queueProgress(
+          displayedStart.current || displayedPage,
+          displayedPage === book.pages
+        );
+      } catch {
+        setSaveStatus("Unable to save progress. Please retry.");
+        return;
+      }
+    }
+
+    setImmersive(false);
+    setSettingsOpen(false);
+
+    if (document.fullscreenElement) {
+      await document.exitFullscreen().catch(console.error);
+    }
+
+    onBack();
+  }
+
+  useEffect(() => {
+    if (
+      !vertical && dimensionsReady && image.key === spreadKey &&
+      spread.length > 0 &&
+      spread.every(p => loadedPages.includes(p))
+    ) {
+      displayedStart.current = firstPage;
+      setDisplayedPage(lastPage);
+    }
+  }, [image.key, spreadKey, loadedPages, lastPage, dimensionsReady, vertical]);
+
+  /**
+   * Advances through the current fixed or adaptive spread, remembering adaptive transitions.
+   */
+  function navigateForward() {
     if (!book) return;
+    if (adaptive) {
+      if (!dimensionsReady) return;
+
+      const next = lastPage + 1;
+
+      if (next <= book.pages) {
+        spreadHistory.current.set(next, firstPage);
+        navigate(next);
+      }
+
+      return;
+    }
+
+    navigate(nextSpread(page, book.pages, preferences));
+  }
+
+  /**
+   * Moves to the previous spread, using recorded adaptive transitions when available.
+   */
+  function navigateBackward() {
+    if (!book) return;
+    if (adaptive) {
+      const previous = spreadHistory.current.get(firstPage);
+      if (previous !== undefined) {
+        navigate(previous);
+        return;
+      }
+
+      const last = firstPage - 1;
+
+      if (last <= 1) {
+        navigate(1);
+        return;
+      }
+
+      const candidate = last - 1;
+
+      const pair = resolveSpread(
+        candidate,
+        book.pages,
+        dimensions.current,
+        preferences.coverFirst
+      );
+
+      const target = pair.includes(last)
+        ? candidate
+        : last;
+
+      spreadHistory.current.set(firstPage, target);
+      navigate(target);
+      return;
+    }
+
+    navigate(previousSpread(page, book.pages, preferences));
+  }
+
+  /**
+   * Changes the active page within book boundaries and updates the vertical start when needed.
+   * @param next - Requested page.
+   */
+  function navigate(next: number) {
+    if (!book) return;
+    const target = Math.max(1, Math.min(book.pages, next));
+    setPage(target);
+
+    if (vertical) {
+      setVerticalStart(target);
+    }
+  }
+
+  useEffect(() => {
+    if (!book || vertical) return;
 
     const controller = new AbortController();
     const signal = controller.signal;
@@ -47,15 +360,18 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
     setError("");
 
     const wanted = [
-      page,
-      page + 1,
-      page + 2,
-      page + 3,
-      page + 4,
-      page + 5,
-      page - 1,
-      page - 2,
+      ...new Set([
+        ...spread,
+        lastPage + 1,
+        lastPage + 2,
+        lastPage + 3,
+        lastPage + 4,
+        firstPage - 1,
+        firstPage - 2,
+      ])
     ].filter(p => p >= 1 && p <= book.pages);
+
+    setLoadedPages([]);
 
     for (const [key, url] of cache.current) {
       if (!wanted.includes(key)) {
@@ -64,10 +380,25 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
       }
     }
 
+    /**
+     * Fetches a page image or reuses its cached object URL and records dimensions when applicable.
+     * @param target - One-based page.
+     */
     async function load(target: number) {
       const existing = cache.current.get(target);
 
-      if (existing) return existing;
+      if (existing) {
+        if (adaptive && !dimensions.current.has(target)) {
+          const size = await inspectPage(existing);
+
+          if (!signal.aborted) {
+            dimensions.current.set(target, size);
+            setDimensionVersion(v => v + 1);
+          }
+        }
+
+        return existing;
+      }
 
       const response = await fetch(pageUrl(bookId, target), { signal });
 
@@ -84,22 +415,43 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
       const url = URL.createObjectURL(blob);
       cache.current.set(target, url);
 
+      if (adaptive && !dimensions.current.has(target)) {
+        const size = await inspectPage(url);
+
+        if (!signal.aborted) {
+          dimensions.current.set(target, size);
+          setDimensionVersion(v => v + 1);
+        }
+      }
+
       return url;
     }
 
+    /**
+     * Prepares nearby page images using concurrent workers and the current effect cancellation signal.
+     */
     async function prepare() {
       try {
-        const hit = cache.current.has(page);
-        const url = await load(page);
+        const hit = spread.every(p => cache.current.has(p));
+
+        const images = await Promise.all(
+          spread.map(async p => ({
+            page: p,
+            url: await load(p),
+          }))
+        );
 
         if (signal.aborted) return;
 
-        setImage({ page, url });
+        setImage({ key: spreadKey, pages: images });
         setCached(hit);
         setMilliseconds(performance.now() - start);
 
-        const queue = wanted.slice(1);
+        const queue = wanted.filter(p => !spread.includes(p));
 
+        /**
+         * Consumes pending prefetch targets until exhausted or cancelled.
+         */
         async function worker() {
           while (!signal.aborted && queue.length) {
             const next = queue.shift()!;
@@ -123,22 +475,49 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
     void prepare();
 
     return () => controller.abort();
-  }, [book, page]);
+  }, [book, spreadKey, adaptive, vertical]);
 
   useEffect(() => {
+    /**
+     * Handles reader keyboard navigation and fullscreen controls while respecting focused form fields.
+     * @param e - Keyboard event.
+     */
     function onKey(e: KeyboardEvent) {
-      if (e.target instanceof HTMLInputElement) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement
+      ) return;
 
-      if (e.key === "ArrowRight") navigate(page + 1);
-      if (e.key === "ArrowLeft") navigate(page - 1);
+      if (e.key === "Escape") {
+        setSettingsOpen(false);
+        setImmersive(false);
+        return;
+      }
+
+
+
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+      }
+
+      const direction = preferences.direction === "rtl" ? -1 : 1;
+
+      if (e.key === "ArrowRight") direction === 1 ? navigateForward() : navigateBackward();
+      if (e.key === "ArrowLeft") direction === 1 ? navigateBackward() : navigateForward();
       if (e.key.toLowerCase() === "f") toggleFullscreen();
+      if (e.key.toLowerCase() === "h") {
+        setImmersive(value => !value);
+      }
     }
 
     window.addEventListener("keydown", onKey);
 
     return () => window.removeEventListener("keydown", onKey);
-  }, [book, page]);
+  }, [book, page, preferences, settingsOpen, spreadKey, dimensionsReady]);
 
+  /**
+   * Requests fullscreen for the application container or exits existing fullscreen.
+   */
   function toggleFullscreen() {
     if (document.fullscreenElement) {
       void document.exitFullscreen();
@@ -148,8 +527,8 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
   }
 
   return (
-    <div className="app">
-      <header><button onClick={onBack}>Back to library</button>
+    <div className={`app ${immersive && !settingsOpen ? "reader-immersive" : ""}`}>
+      <header><button onClick={returnToLibrary}>Back to library</button>
         <div className="brand">
           <span className="bolt">&#9889;</span>
           HERMES
@@ -159,48 +538,117 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
           {book?.name.replace(/\.cbz$/i, "") || "Connecting..."}
         </div>
 
-        <button onClick={toggleFullscreen}>Fullscreen</button>
+        <button
+          onClick={() => setSettingsOpen(open => !open)}
+          aria-expanded={settingsOpen}
+          title="Reader settings"
+        >
+          &#9881; Settings
+        </button>
+
+        <button
+          onClick={() => setImmersive(value => !value)}
+          title="Hide controls (H)"
+        >
+          Hide UI
+        </button>
+
+        <button onClick={toggleFullscreen}>
+          {fullscreen ? "Exit fullscreen" : "Fullscreen"}
+        </button>
       </header>
 
-      <main className="reader">
+      {settingsOpen && (
+        <ReaderSettings
+          preferences={preferences}
+          onChange={next => {
+            if (
+              next.layout !== preferences.layout ||
+              next.coverFirst !== preferences.coverFirst ||
+              next.landscapeDetection !== preferences.landscapeDetection
+            ) {
+              spreadHistory.current.clear();
+              setPage(firstPage);
+              setVerticalStart(firstPage);
+            }
+
+            setPreferences(next);
+          }}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      <main className={`reader ${vertical ? "reader-vertical" : ""}`}>
         {error ? (
           <div className="loading">{error}</div>
-        ) : image.page !== page ? (
-          <div className="loading">Loading page {page}...</div>
-        ) : (
-          <img
-            src={image.url}
-            alt={`Comic page ${page}`}
-            className={`comic fit-${fit}`}
-            style={{
-              maxWidth: fit === "width" ? `${zoom}%` : undefined,
-              height: fit === "height" ? `${zoom}%` : undefined,
+        ) : vertical && book ? (
+          <VerticalReader
+            key={`${bookId}-${verticalStart ?? "resume"}`}
+            bookId={bookId}
+            totalPages={book.pages}
+            initialPage={verticalStart ?? page}
+            zoom={zoom}
+            onPageChange={visible => {
+              setPage(visible);
+              displayedStart.current = visible;
+              setDisplayedPage(visible);
             }}
           />
+        ) : !dimensionsReady || image.key !== spreadKey || !image.pages.length ? (
+          <div className="loading">Loading page {page}...</div>
+        ) : (
+          <div
+            className={`reader-spread spread-${fit}`}
+            style={{
+              width: fit === "width" ? `${zoom}%` : undefined,
+              height: fit === "height" ? `${zoom}cqh` : undefined,
+            }}
+          >
+            {visualOrder(spread, preferences).map(number => {
+              const item = image.pages.find(p => p.page === number);
+
+              if (!item) return null;
+
+              return (
+                <img
+                  key={`${spreadKey}-${number}`}
+                  src={item.url}
+                  alt={`Page ${number}`}
+                  className="spread-image"
+                  onLoad={() => {
+                    setLoadedPages(old =>
+                      old.includes(number) ? old : [...old, number]
+                    );
+                  }}
+                  onError={() => setError(`Unable to display page ${number}`)}
+                />
+              );
+            })}
+          </div>
         )}
       </main>
 
       <footer>
         <div className="controls">
-          <button onClick={() => navigate(page - 1)}
-            disabled={page <= 1}>Previous</button>
+          <button onClick={navigateBackward}
+            disabled={firstPage <= 1}>Previous</button>
 
-          <span>{page} / {book?.pages || 0}</span>
+          <span>{sliderPage ?? spread.join("-")} / {book?.pages || 0}</span>
 
-          <button onClick={() => navigate(page + 1)}
-            disabled={!book || page >= book.pages}>Next</button>
+          <button onClick={navigateForward}
+            disabled={!book || !dimensionsReady || lastPage >= book.pages}>Next</button>
 
-          <button onClick={() => setZoom(z => Math.max(50, z - 25))}>
+          <button onClick={() => setPreferences(p => ({ ...p, zoom: Math.max(50, p.zoom - 25) }))}>
             -
           </button>
 
           <span>{zoom}%</span>
 
-          <button onClick={() => setZoom(z => Math.min(300, z + 25))}>
+          <button onClick={() => setPreferences(p => ({ ...p, zoom: Math.min(300, p.zoom + 25) }))}>
             +
           </button>
 
-          <button onClick={() => setFit(f => f === "height" ? "width" : "height")}>
+          <button onClick={() => setPreferences(p => ({ ...p, fit: p.fit === "height" ? "width" : "height" }))}>
             Fit {fit}
           </button>
         </div>
@@ -209,20 +657,25 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
           type="range"
           min={1}
           max={book?.pages || 1}
-          value={page}
-          onChange={e => navigate(Number(e.target.value))}
+          value={sliderPage ?? page}
+          onChange={e => setSliderPage(Number(e.target.value))}
+          onPointerUp={e => commitSlider(Number(e.currentTarget.value))}
+          onPointerCancel={() => setSliderPage(null)}
+          onKeyUp={e => commitSlider(Number(e.currentTarget.value))}
+          onBlur={e => {
+            if (sliderPage !== null) {
+              commitSlider(Number(e.currentTarget.value));
+            }
+          }}
         />
 
         <div className="status">
           <span className="dot" />
           {cached ? "Cache hit" : "Direct streaming"}
           {" | "}
-          {milliseconds.toFixed(2)} ms image data ready
+          {milliseconds.toFixed(2)} ms image data ready | {saveStatus}
         </div>
       </footer>
     </div>
   );
 }
-
-
-

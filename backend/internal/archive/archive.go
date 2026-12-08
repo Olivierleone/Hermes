@@ -1,3 +1,5 @@
+// Package archive provides a unified interface for reading comic
+// archives without extracting their complete contents to disk.
 package archive
 
 import (
@@ -8,6 +10,9 @@ import (
 	"strings"
 )
 
+// Book defines the common interface implemented by comic archives.
+// All page indexes are zero-based. Callers must close page streams
+// after use and close the book when it is no longer required.
 type Book interface {
 	PageCount() int
 	PageName(index int) (string, error)
@@ -15,6 +20,11 @@ type Book interface {
 	Close() error
 }
 
+// DetectFormat identifies a comic archive using its binary signature.
+//
+// ZIP signatures return cbz, while RAR4 and RAR5 signatures return cbr.
+// The filename extension is deliberately ignored to support mislabeled
+// archives. Returns an error for unreadable or unrecognized files.
 func DetectFormat(filename string) (string, error) {
 	file, err := os.Open(filename)
 	if err != nil {
@@ -46,6 +56,9 @@ func DetectFormat(filename string) (string, error) {
 	}
 }
 
+// Open detects the archive format and initializes the appropriate reader.
+// The returned Book provides indexed access to individual comic pages.
+// The caller is responsible for closing the book.
 func Open(filename string) (Book, error) {
 	format, err := DetectFormat(filename)
 	if err != nil {
@@ -62,6 +75,8 @@ func Open(filename string) (Book, error) {
 	}
 }
 
+// IsSupported reports whether a format name is supported by the
+// archive engine. Format names are compared case-insensitively.
 func IsSupported(format string) bool {
 	switch strings.ToLower(format) {
 	case "cbz", "cbr":
@@ -71,5 +86,6 @@ func IsSupported(format string) bool {
 	}
 }
 
+// Compile-time checks ensure both archive readers implement Book.
 var _ Book = (*CBZ)(nil)
 var _ Book = (*CBR)(nil)

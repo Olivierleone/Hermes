@@ -6,10 +6,18 @@ import type { Book } from "./lib/api";
 import "./style.css";
 import "./library.css";
 
+/**
+ * Coordinates library and reader views while preserving mounted library state and refreshing progress after reading.
+ */
 function App() {
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [scrollPosition, setScrollPosition] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
 
+  /**
+   * Opens a supported CBZ or CBR and records library scroll position.
+   * @param book - Selected book.
+   */
   function openBook(book: Book) {
     if (book.format !== "cbz" && book.format !== "cbr") {
       alert("Support for this format is coming soon.");
@@ -20,7 +28,11 @@ function App() {
     setSelectedBook(book);
   }
 
+  /**
+   * Returns to the library and increments its refresh key.
+   */
   function closeBook() {
+    setRefreshKey(key => key + 1);
     setSelectedBook(null);
   }
 
@@ -33,7 +45,11 @@ function App() {
   return (
     <>
       <div style={{ display: selectedBook ? "none" : "block" }}>
-        <LibraryPage onOpen={openBook} />
+        <LibraryPage
+          onOpen={openBook}
+          refreshKey={refreshKey}
+          onProgressChange={() => setRefreshKey(key => key + 1)}
+        />
       </div>
 
       {selectedBook && (
@@ -48,4 +64,3 @@ function App() {
 }
 
 createRoot(document.getElementById("root")!).render(<App />);
-

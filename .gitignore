@@ -58,3 +58,5 @@ backend/cache/
 # Development environment
 .vscode/
 .idea/
+
+/deploy-dev.ps1

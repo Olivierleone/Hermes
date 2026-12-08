@@ -9,6 +9,7 @@ import (
 	"time"
 )
 
+// main measures CBZ indexing and first, middle and last page decompression; accepts one archive path.
 func main() {
 	if len(os.Args) != 2 {
 		log.Fatal("Usage: benchmark <file.cbz>")
@@ -43,6 +44,7 @@ func main() {
 	fmt.Println("=== BENCHMARK COMPLETE ===")
 }
 
+// benchmarkPage measures opening and consuming a zero-based CBZ page, discarding bytes rather than writing a file; label identifies the sample.
 func benchmarkPage(book *archive.CBZ, index int, label string) {
 	start := time.Now()
 

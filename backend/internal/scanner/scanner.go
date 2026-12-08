@@ -1,3 +1,4 @@
+// Package scanner discovers supported library files without reading archive contents.
 package scanner
 
 import (
@@ -8,6 +9,7 @@ import (
 	"strings"
 )
 
+// Book describes a discovered file with root-relative identity, title, paths, extension, byte size and Unix-nanosecond modification time. Absolute path is not serialized.
 type Book struct {
 	ID           string `json:"id"`
 	Title        string `json:"title"`
@@ -18,6 +20,7 @@ type Book struct {
 	Modified     int64  `json:"modified"`
 }
 
+// Scan recursively discovers regular CBZ, CBR and PDF files without opening archive contents. Skips symlinks and hashes slash-normalized relative paths, so IDs are root-relative and change on rename. Returns an error rather than partial results if traversal fails.
 func Scan(root string) ([]Book, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
