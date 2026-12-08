@@ -32,3 +32,29 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Hermes build artifacts
+backend/hermes-*-linux
+backend/*.exe
+frontend/node_modules/
+frontend/dist/
+
+# Local databases and caches
+*.db
+*.db-wal
+*.db-shm
+.env
+
+# Private configuration
+.env.*
+!.env.example
+
+# Local application data
+backend/data/
+backend/cache/
+*.sqlite
+*.sqlite3
+
+# Development environment
+.vscode/
+.idea/
