@@ -1,10 +1,18 @@
-import React, { useEffect, useRef, useState } from "react";
+import {
+  Activity as UniverseActivity,
+  useState as useUniverseState,
+  type ReactNode as UniverseReactNode,
+} from "react";
+
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import BookCard from "../components/BookCard";
 import HermesLogo from "../components/HermesLogo";
 import ContinueReading from "../components/ContinueReading";
 import RecentlyAdded from "../components/RecentlyAdded";
 import LibrarySidebar from "../components/LibrarySidebar";
 import SettingsPage from "./SettingsPage";
+import SeriesPage from "./SeriesPage";
+import SeriesDetailPage from "./SeriesDetailPage";
 import {
   loadTheme,
   saveTheme,
@@ -27,6 +35,9 @@ type Props = {
  */
 const PAGE_SIZE = 48;
 
+/** Loads Reading Universe only when its navigation view is opened. */
+const ReadingUniversePage = lazy(() => import("./ReadingUniversePage"));
+
 /**
  * Maximum number of cached library queries.
  */
@@ -36,6 +47,7 @@ const MAX_CACHED_QUERIES = 24;
  * Cached book metadata and pagination information.
  */
 type CachedLibraryPage = {
+  formats: string[];
   books: Book[];
   total: number;
 };
@@ -61,6 +73,7 @@ function libraryCacheKey(
  */
 export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Props) {
   const [books, setBooks] = useState<Book[]>([]);
+  const [availableFormats, setAvailableFormats] = useState<string[]>([]);
   const bookCache = useRef(
     new Map<string, CachedLibraryPage>()
   );
@@ -80,15 +93,22 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
 
     return sessionStorage.getItem("hermes.library.selectedId") || "";
   });
+  const [selectedSeriesId, setSelectedSeriesId] = useState(() => {
+    if (sessionStorage.getItem("hermes.library.view") !== "series") {
+      return "";
+    }
+
+    return sessionStorage.getItem("hermes.series.selectedId") || "";
+  });
+  const seriesScrollPosition = useRef(0);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState(() => sessionStorage.getItem("hermes.library.search") || "");
   const [format, setFormat] = useState(() => sessionStorage.getItem("hermes.library.format") || "");
   const [status, setStatus] = useState(() => sessionStorage.getItem("hermes.library.status") || "");
-  const [view, setView] = useState<"home" | "library" | "reading" | "settings">(() => {
+  const [view, setView] = useState<"home" | "library" | "reading" | "settings" | "series" | "universe">(() => {
     const saved = sessionStorage.getItem("hermes.library.view");
 
-    return saved === "library" || saved === "reading" || saved === "settings"
-      ? saved
+    return saved === "library" || saved === "reading" || saved === "settings" || saved === "series" || saved === "universe" ? saved
       : "home";
   });
   const [page, setPage] = useState(() => Math.max(0, parseInt(sessionStorage.getItem("hermes.library.page") || "0", 10) || 0));
@@ -172,7 +192,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
   useEffect(() => {
     const controller = new AbortController();
 
-    setLibrariesLoading(true);
+    setLibrariesLoading(libraries.length === 0);
     setLibrariesError("");
 
     getLibraries(controller.signal)
@@ -195,10 +215,8 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
     return () => controller.abort();
   }, [librariesRefreshKey, refreshKey]);
 
-  // Invalidate cached queries after scans or progress changes.
-  useEffect(() => {
-    bookCache.current.clear();
-  }, [refreshKey, librariesRefreshKey]);
+  // Retain cached pages during refresh. Fresh responses
+  // replace cached results without unmounting visible cards.
 
   // Fetch books only while browsing a collection.
   // Cancel obsolete requests when navigation or filters change.
@@ -221,10 +239,9 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
 
     if (cached) {
       setBooks(cached.books);
+      setAvailableFormats(cached.formats);
       setTotal(cached.total);
       setLoading(false);
-    } else {
-      setLoading(true);
     }
 
     const timer = window.setTimeout(async () => {
@@ -257,6 +274,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
         bookCache.current.set(key, {
           books: result.books,
           total: result.total,
+          formats: result.formats ?? [],
         });
 
         // Evict older queries to keep cache memory bounded.
@@ -266,6 +284,14 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           if (oldest !== undefined) {
             bookCache.current.delete(oldest);
           }
+        }
+
+        setAvailableFormats(result.formats ?? []);
+
+        if (format && result.formats && !result.formats.includes(format)) {
+          setFormat("");
+          setPage(0);
+          return;
         }
 
         setBooks(result.books);
@@ -287,12 +313,16 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
 
   useEffect(() => {
     sessionStorage.setItem("hermes.library.view", view);
+    sessionStorage.setItem(
+      "hermes.series.selectedId",
+      view === "series" ? selectedSeriesId : ""
+    );
     sessionStorage.setItem("hermes.library.selectedId", selectedLibraryId);
     sessionStorage.setItem("hermes.library.search", search);
     sessionStorage.setItem("hermes.library.format", format);
     sessionStorage.setItem("hermes.library.status", status);
     sessionStorage.setItem("hermes.library.page", String(page));
-  }, [view, search, format, status, page, selectedLibraryId]);
+  }, [view, search, format, status, page, selectedLibraryId, selectedSeriesId]);
 
   /**
    * Returns to the home dashboard and resets library navigation filters.
@@ -328,6 +358,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
     );
 
     setBooks(cached?.books ?? []);
+    setAvailableFormats(cached?.formats ?? []);
     setTotal(cached?.total ?? 0);
     setError("");
     setLoading(!cached);
@@ -393,6 +424,49 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
   function changeTheme(nextTheme: ThemeId) {
     setTheme(nextTheme);
     saveTheme(nextTheme);
+  }
+
+  /**
+   * Opens series browsing from the main navigation.
+   */
+  function goSeries() {
+    setMobileNavOpen(false);
+    setSelectedLibraryId("");
+    setSelectedSeriesId("");
+    seriesScrollPosition.current = 0;
+    setView("series");
+    window.scrollTo(0, 0);
+  }
+
+  /**
+   * Opens a series while preserving browsing scroll position.
+   */
+  function openSeries(id: string) {
+    seriesScrollPosition.current = window.scrollY;
+    setSelectedSeriesId(id);
+    window.scrollTo(0, 0);
+  }
+
+  /**
+   * Returns to the existing series collection.
+   */
+  function closeSeries() {
+    setSelectedSeriesId("");
+  }
+
+  // Restore browsing position after the detail page closes.
+  useEffect(() => {
+    if (view === "series" && !selectedSeriesId) {
+      window.scrollTo(0, seriesScrollPosition.current);
+    }
+  }, [view, selectedSeriesId]);
+
+  /** Opens the Reading Universe without an active library filter. */
+  function goUniverse() {
+    setMobileNavOpen(false);
+    setSelectedLibraryId("");
+    setView("universe");
+    window.scrollTo(0, 0);
   }
 
   const selectedLibrary = libraries.find(
@@ -493,10 +567,28 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
         </button>
 
         <button
+          type="button"
+          className={view === "series" ? "sidebar-active" : "sidebar-link"}
+          aria-current={view === "series" ? "page" : undefined}
+          onClick={goSeries}
+        >
+          Series
+        </button>
+
+        <button
           className={view === "reading" ? "sidebar-active" : "sidebar-link"}
           onClick={goReading}
         >
           Continue reading
+        </button>
+
+        <button
+          type="button"
+          className={view === "universe" ? "sidebar-active" : "sidebar-link"}
+          aria-current={view === "universe" ? "page" : undefined}
+          onClick={goUniverse}
+        >
+          Reading Universe
         </button>
 
         <LibrarySidebar
@@ -549,11 +641,21 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
         )}
 
         <div className="sidebar-bottom">
-          Hermes v0.4.0
+          Hermes v0.5.0
         </div>
       </aside>
 
       <main className="library-main" inert={mobileNavOpen}>
+        <PersistentUniverse active={view === "universe"}>
+<Suspense fallback={
+            <div className="library-message">Loading Reading Universe...</div>
+          }>
+            <ReadingUniversePage
+              onOpen={onOpen}
+              refreshKey={refreshKey + librariesRefreshKey}
+            />
+          </Suspense>
+</PersistentUniverse>
         {view === "settings" && (
           <SettingsPage
             libraries={libraries}
@@ -598,6 +700,29 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           </>
         )}
 
+        {view === "series" && (
+          <>
+            <div hidden={Boolean(selectedSeriesId)}>
+              <SeriesPage
+                libraries={libraries}
+                refreshKey={refreshKey + librariesRefreshKey}
+                onOpen={series => openSeries(series.id)}
+              />
+            </div>
+
+            {selectedSeriesId && (
+              <SeriesDetailPage
+                key={selectedSeriesId}
+                seriesId={selectedSeriesId}
+                refreshKey={refreshKey + librariesRefreshKey}
+                onBack={closeSeries}
+                onOpen={onOpen}
+                onProgressChange={onProgressChange}
+              />
+            )}
+          </>
+        )}
+
         {view === "reading" && (
           <ContinueReading
             onOpen={onOpen}
@@ -624,14 +749,13 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
             placeholder="Search your collection..."
             value={search}
             onChange={e => {
-              setLoading(true);
               setSearch(e.target.value);
               setPage(0);
             }}
           />
 
           <div className="format-filters">
-            {["", "cbz", "cbr", "pdf"].map(item => (
+            {(availableFormats.length > 0 ? ["", ...availableFormats] : []).map(item => (
               <button
                 key={item}
                 className={format === item ? "filter-active" : ""}
@@ -712,5 +836,37 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
         )}
       </main>
     </div>
+  );
+}
+
+
+
+
+
+
+
+/**
+ * Retains universe navigation after its first visit.
+ * Hidden workspaces suspend effects without losing state.
+ */
+function PersistentUniverse({
+  active,
+  children,
+}: {
+  active: boolean;
+  children: UniverseReactNode;
+}) {
+  const [visited, setVisited] = useUniverseState(active);
+
+  if (active && !visited) {
+    setVisited(true);
+  }
+
+  if (!active && !visited) return null;
+
+  return (
+    <UniverseActivity mode={active ? "visible" : "hidden"}>
+      {children}
+    </UniverseActivity>
   );
 }

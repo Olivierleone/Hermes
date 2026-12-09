@@ -68,7 +68,7 @@ updated_at
 VALUES (?, ?, ?, unixepoch())
 ON CONFLICT(book_id) DO UPDATE SET
 current_page = excluded.current_page,
-completed = excluded.completed,
+completed = MAX(reading_progress.completed, excluded.completed),
 updated_at = unixepoch()
 `, bookID, page, completed)
 

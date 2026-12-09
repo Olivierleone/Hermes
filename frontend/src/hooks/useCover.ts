@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { coverUrl, requestCoverStatus } from "../lib/api";
+import { requestCoverStatus } from "../lib/api";
+import { useArtworkRevision } from "./useArtworkRevision";
+import { coverUrl } from "../lib/api";
 import {
   coverPollDelay,
   MAX_COVER_CHECKS,
@@ -38,12 +40,13 @@ export function useCover(
   const [state, setState] =
     useState<CoverDisplayState>("image");
   const [revision, setRevision] = useState(0);
+  const artworkRevision = useArtworkRevision(id);
 
   // Reset artwork state when the source identity changes.
   useEffect(() => {
     setState("image");
     setRevision(0);
-  }, [id, modified, size, enabled]);
+  }, [id, modified, size, enabled, artworkRevision]);
 
   // Observe nearby cards instead of polling the entire library.
   useEffect(() => {
@@ -136,7 +139,7 @@ export function useCover(
         clearTimeout(timer);
       }
     };
-  }, [id, modified, size, enabled, visible, state]);
+  }, [id, modified, size, enabled, visible, state, artworkRevision]);
 
   /**
    * Handles an unavailable image by checking its queue state.
@@ -146,7 +149,10 @@ export function useCover(
     setState(revision > 0 ? "failed" : "pending");
   }
 
-  const url = coverUrl(id, modified, size);
+  const baseUrl = coverUrl(id, modified, size);
+  const url = artworkRevision
+    ? `${baseUrl}&artwork=${artworkRevision}`
+    : baseUrl;
 
   return {
     containerRef,
@@ -157,4 +163,3 @@ export function useCover(
       : url,
   };
 }
-

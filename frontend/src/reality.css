@@ -1,0 +1,270 @@
+/* ==================================================
+   Offline multiverse atlas
+   ================================================== */
+
+.reality-explorer {
+  min-height: 65vh;
+  padding: 18px;
+  color: #e4e7fa;
+  background:
+    radial-gradient(ellipse at 20% 10%, #32235455, transparent 45%),
+    radial-gradient(ellipse at 90% 65%, #183a6250, transparent 45%),
+    #080c18;
+  border: 1px solid #8594cf24;
+  border-radius: 16px;
+}
+
+.reality-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 14px;
+}
+
+.reality-header h2 {
+  margin: 4px 0;
+  font-size: 1.5rem;
+}
+
+.reality-header p {
+  margin: 4px 0;
+  color: #9ca7c5;
+}
+
+.reality-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reality-provenance {
+  margin: 0 0 20px;
+  padding: 10px 12px;
+  color: #a5b0cd;
+  background: #8999d00a;
+  border-left: 2px solid #927bea;
+  font-size: .8rem;
+}
+
+/* ==================================================
+   Reality discovery
+   ================================================== */
+
+.reality-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
+}
+
+.reality-world {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 180px;
+  padding: 18px 12px;
+  color: #e4e7fa;
+  background: #12192b;
+  border: 1px solid #8c9be42b;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.reality-world:hover,
+.reality-world:focus-visible {
+  border-color: #a68cf8;
+  background: #201b39;
+  box-shadow: 0 0 24px #927bea20;
+}
+
+.reality-world strong {
+  overflow-wrap: anywhere;
+  font-size: .95rem;
+}
+
+.reality-world small {
+  color: #a2aecb;
+  font-size: .72rem;
+  font-weight: 400;
+}
+
+.reality-world-count {
+  margin-top: auto;
+  color: #bdadff;
+  font-size: .75rem;
+}
+
+.reality-orbit {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border: 1px solid #a78bfa44;
+  border-radius: 50%;
+  box-shadow: inset 0 0 24px #7868d719;
+}
+
+.reality-planet {
+  width: 53px;
+  height: 53px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 25%, #c4b6ff, #6656b0 45%, #161d42 85%);
+  box-shadow: 0 0 22px #977bee50;
+}
+
+.reality-world:nth-child(3n + 2) .reality-planet {
+  background:
+    radial-gradient(circle at 30% 25%, #b6e1ff, #397aa2 45%, #142b44 85%);
+}
+
+.reality-world:nth-child(3n + 3) .reality-planet {
+  background:
+    radial-gradient(circle at 30% 25%, #ffc1d0, #a94e75 45%, #381b40 85%);
+}
+
+/* ==================================================
+   Associated comics and ownership
+   ================================================== */
+
+.reality-page-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 18px;
+  color: #afbad7;
+  font-size: .8rem;
+}
+
+.reality-comic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 16px;
+}
+
+.reality-comic {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: #111727;
+  border: 1px solid #697dbd44;
+  border-radius: 10px;
+}
+
+.reality-comic.is-unmatched {
+  border-style: dashed;
+  border-color: #8d9ab343;
+}
+
+.reality-comic-cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: #131b2e;
+}
+
+.reality-comic-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.reality-cover-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 8px;
+  color: #8895b4;
+  background:
+    radial-gradient(circle at center, #36355455, transparent 70%);
+}
+
+.reality-cover-placeholder strong {
+  font-size: 2rem;
+  color: #b3a5e8;
+}
+
+.reality-cover-placeholder span {
+  font-size: .7rem;
+}
+
+.reality-ownership {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 7px;
+  color: #c1f3d8;
+  background: #0b392aeb;
+  border-radius: 5px;
+  font-size: .65rem;
+  font-weight: 600;
+}
+
+.is-unmatched .reality-ownership {
+  color: #c4cbda;
+  background: #20283aea;
+}
+
+.reality-ownership.is-collected {
+  color: #e2d4ff;
+  background: #493070eb;
+}
+
+.reality-comic-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+  padding: 11px;
+}
+
+.reality-comic-info strong {
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+}
+
+.reality-comic-info small {
+  color: #a0acc9;
+  font-size: .7rem;
+}
+
+.reality-comic-info button,
+.reality-unavailable {
+  margin-top: auto;
+}
+
+.reality-unavailable {
+  color: #8b97b3;
+  font-size: .67rem;
+}
+
+.reality-explorer > .pagination {
+  margin-top: 24px;
+}
+
+/* ==================================================
+   Responsive workspace
+   ================================================== */
+
+@media (max-width: 600px) {
+  .reality-explorer {
+    padding: 12px;
+  }
+
+  .reality-map,
+  .reality-comic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .reality-world {
+    min-height: 160px;
+  }
+}

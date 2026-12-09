@@ -1,0 +1,132 @@
+package database
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+// collectedMatchIndex groups original issue identities
+// by the same normalized keys used for standalone comics.
+type collectedMatchIndex map[string][]ComicMatchCandidate
+
+// loadCollectedMatchIndex reads current collected issue
+// identities without opening their parent archives.
+//
+// Replaced, unavailable and stale archives are excluded.
+func loadCollectedMatchIndex(
+	executor comicCandidateQuerier,
+) (collectedMatchIndex, error) {
+	rows, err := executor.Query(`
+SELECT
+    b.id,
+    b.title,
+    ci.reference_json
+FROM collected_edition_issues ci
+JOIN collected_editions ce ON ce.book_id = ci.book_id
+JOIN books b ON b.id = ce.book_id
+WHERE b.available = 1 AND EXISTS (
+    SELECT 1 FROM libraries l
+    WHERE l.id = b.library_id
+      AND l.type = 'comics'
+)
+  AND b.modified = ce.source_modified
+  AND b.size = ce.source_size
+  AND lower(b.format) IN ('cbz', 'cbr')
+ORDER BY b.id, ci.position
+`)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	index := make(collectedMatchIndex)
+
+	for rows.Next() {
+		var bookID, title, encoded string
+
+		if err := rows.Scan(
+			&bookID, &title, &encoded,
+		); err != nil {
+			return nil, err
+		}
+
+		var reference ComicReference
+
+		if err := json.Unmarshal(
+			[]byte(encoded), &reference,
+		); err != nil {
+			return nil, fmt.Errorf(
+				"invalid collected issue: %w", err,
+			)
+		}
+
+		candidate := ComicMatchCandidate{
+			BookID:          bookID,
+			Title:           title,
+			Series:          reference.Series,
+			Number:          reference.Number,
+			NumberKind:      reference.NumberKind,
+			Publisher:       reference.Publisher,
+			StartYear:       reference.StartYear,
+			RunVolume:       reference.RunVolume,
+			PublicationYear: reference.PublicationYear,
+		}
+
+		key := chronologyCandidateKey(
+			candidate.Series, candidate.Number,
+		)
+
+		index[key] = append(index[key], candidate)
+	}
+
+	return index, rows.Err()
+}
+
+// matchWithCollectedEditions resolves standalone comics
+// first, followed by eligible collected issue identities.
+//
+// Ambiguous standalone matches are not silently replaced
+// by collected editions.
+func matchWithCollectedEditions(
+	reference ComicReference,
+	standalone []ComicMatchCandidate,
+	collected []ComicMatchCandidate,
+	curated bool,
+) (ComicMatchResult, string) {
+	matcher := func(
+		candidates []ComicMatchCandidate,
+	) (ComicMatchResult, string) {
+		if curated {
+			return matchCBLComic(reference, candidates)
+		}
+
+		return MatchComicCandidates(
+			reference, candidates,
+		), "explicit_identity"
+	}
+
+	direct, evidence := matcher(standalone)
+
+	if direct.Status == "matched" ||
+		direct.Status == "ambiguous" {
+		return direct, evidence
+	}
+
+	contained, _ := matcher(collected)
+
+	if contained.Status == "matched" {
+		return contained, "collected_edition"
+	}
+
+	if contained.Status == "ambiguous" {
+		return contained, "multiple_collected_editions"
+	}
+
+	if direct.Status == "uncertain" {
+		return direct, evidence
+	}
+
+	return contained, ""
+}

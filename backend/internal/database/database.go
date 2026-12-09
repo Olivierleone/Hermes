@@ -53,6 +53,132 @@ func Open(filename string) (*sql.DB, error) {
 		return nil, fmt.Errorf("cover job migration: %w", err)
 	}
 
+	// Initialize independent book metadata storage.
+	if err := migrateBookMetadata(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("metadata migration: %w", err)
+	}
+
+	// Initialize provisional series context storage.
+	if err := migrateSeriesContext(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("series context migration: %w", err)
+	}
+
+	// Initialize persistent series and book membership.
+	if err := migrateSeries(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("series migration: %w", err)
+	}
+
+	// Initialize automatic series membership invalidation.
+	if err := migrateSeriesInvalidation(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("series invalidation migration: %w", err)
+	}
+
+	// Initialize persistent metadata extraction jobs.
+	if err := migrateMetadataJobs(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("metadata jobs migration: %w", err)
+	}
+
+	// Initialize persistent manual metadata corrections.
+	if err := migrateMetadataOverrides(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("metadata overrides migration: %w", err)
+	}
+
+	if err := migrateCustomArtwork(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("artwork migration: %w", err)
+	}
+
+	if err := migrateArtworkUploads(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("artwork upload migration: %w", err)
+	}
+
+	if err := migrateReadingTimelines(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("timeline migration: %w", err)
+	}
+
+	if err := migrateTimelineConnections(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("timeline connections migration: %w", err)
+	}
+
+	if err := migrateTimelineIndexes(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("timeline indexes migration: %w", err)
+	}
+
+	if err := migrateReadingMetadata(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("reading metadata migration: %w", err)
+	}
+
+	if err := migrateUniverses(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("universe migration: %w", err)
+	}
+
+	if err := migrateUniverseState(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("universe state migration: %w", err)
+	}
+
+	if err := migrateChronology(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("chronology migration: %w", err)
+	}
+
+	if err := migrateChronologyMatching(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("chronology matching migration: %w", err)
+	}
+
+	if err := migrateCBLImports(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("CBL migration: %w", err)
+	}
+
+	if err := migrateCBLReconciliation(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("CBL reconciliation migration: %w", err)
+	}
+
+	if err := migrateChronologyConnections(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("chronology connections migration: %w", err)
+	}
+
+	if err := migrateCatalog(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("catalog migration: %w", err)
+	}
+
+	if err := migrateCatalogMatching(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("catalog matching migration: %w", err)
+	}
+
+	if err := migrateSeriesIdentityOverrides(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("series identity migration: %w", err)
+	}
+
+	if err := migrateCollectedEditions(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("collected edition migration: %w", err)
+	}
+
+	if err := ReconcileUniverseMemberships(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("universe reconciliation: %w", err)
+	}
+
 	return db, nil
 }
 

@@ -1,0 +1,303 @@
+/* ==========================================================
+   Automatic reading orders - layout and filters
+   ========================================================== */
+
+.reading-orders-panel {
+  min-width: 0;
+  padding: 22px;
+  background: #0c1120;
+  color: #e9ebff;
+  border: 1px solid #9a90ca30;
+  border-radius: 15px;
+}
+
+.reading-orders-header,
+.reading-orders-toolbar,
+.reading-order-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.reading-orders-header h2,
+.reading-order-detail h3 {
+  margin: 7px 0;
+}
+
+.reading-orders-header p,
+.reading-order-detail-header p {
+  color: #aab5ce;
+  line-height: 1.5;
+  font-size: 13px;
+}
+
+.reading-orders-toolbar {
+  margin: 20px 0;
+}
+
+.reading-orders-toolbar .cosmic-tabs {
+  margin: 0;
+}
+
+.reading-orders-toolbar input {
+  min-width: min(100%, 240px);
+  max-width: 100%;
+  box-sizing: border-box;
+  color: #e9ebff;
+  background: #161d30;
+  border: 1px solid #9a90ca40;
+  border-radius: 8px;
+  padding: 11px;
+}
+
+.reading-orders-panel button:not(.reading-order-card) {
+  padding: 9px 13px;
+  color: #e9ebff;
+  background: #20263b;
+  border: 1px solid #9a90ca40;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.reading-orders-panel button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.reading-orders-panel button[aria-pressed="true"] {
+  background: #392c54;
+  border-color: #ab91ec;
+}
+
+/* ==========================================================
+   Reading suggestion cards and progress
+   ========================================================== */
+
+.reading-order-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
+
+.reading-order-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 19px;
+  text-align: left;
+  background:
+    radial-gradient(ellipse at top right, #38265360, transparent 75%),
+    #131a2b;
+  border: 1px solid #a597d63b;
+  border-radius: 12px;
+  color: #ededff;
+  cursor: pointer;
+}
+
+.reading-order-card:hover {
+  border-color: #b3a0f1;
+}
+
+.reading-order-card > strong {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.reading-order-card small,
+.reading-order-meta {
+  color: #aab4cf;
+  font-size: 12px;
+}
+
+.reading-order-card progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #b29af3;
+}
+
+.reading-order-status {
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.reading-orders-panel .status-available {
+  color: #98dfc0;
+}
+
+.reading-orders-panel .status-blocked,
+.reading-order-missing {
+  color: #e8c083;
+}
+
+.reading-orders-panel .status-conflicting {
+  color: #eea7a7;
+}
+
+.reading-orders-panel .status-known-completed {
+  color: #b1c9f5;
+}
+
+.reading-orders-panel .status-unavailable {
+  color: #aab5ce;
+}
+
+/* ==========================================================
+   Selected reading sequence
+   ========================================================== */
+
+.reading-order-selected > button {
+  margin-bottom: 14px;
+}
+
+.reading-order-detail {
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid #a597d635;
+  background: #111728;
+}
+
+.reading-order-notice {
+  margin: 16px 0;
+  padding: 13px;
+  border: 1px solid #a597d62a;
+  border-radius: 8px;
+  background: #0b1020;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.reading-order-entry-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.reading-order-entry {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px;
+  border: 1px solid #a597d620;
+  border-radius: 8px;
+  background: #0c1222;
+}
+
+.reading-order-position {
+  min-width: 32px;
+  text-align: center;
+  color: #c9b8ff;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.reading-order-entry-title {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+
+.reading-order-entry-title strong {
+  font-size: 14px;
+}
+
+.reading-order-entry-title small {
+  color: #aab5ce;
+  font-size: 11px;
+}
+
+.reading-order-missing {
+  font-size: 11px;
+}
+
+/* ==========================================================
+   Responsive behavior and keyboard accessibility
+   ========================================================== */
+
+.reading-orders-panel button:focus-visible,
+.reading-orders-panel input:focus-visible {
+  outline: 2px solid #bca5ff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .reading-orders-panel,
+  .reading-order-detail {
+    padding: 12px;
+  }
+
+  .reading-order-entry {
+    gap: 8px;
+  }
+}
+
+/* ==========================================================
+   Curated catalog navigation and collection coverage
+   ========================================================== */
+
+.reading-orders-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.reading-orders-mode button {
+  padding: 10px 16px;
+  background: #171e30;
+  border: 1px solid #a597d640;
+  color: #e9ebff;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.reading-orders-mode button[aria-pressed="true"] {
+  background: #392c54;
+  border-color: #b19bed;
+}
+
+.reading-orders-mode button:focus-visible {
+  outline: 2px solid #bca5ff;
+  outline-offset: 3px;
+}
+
+.curated-coverage {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  font-size: 12px;
+  color: #aab5ce;
+}
+
+.curated-coverage progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #aa96ed;
+}
+
+.curated-coverage progress:first-of-type {
+  accent-color: #83cdbd;
+}
+
+.curated-detail {
+  margin-top: 16px;
+}
+
+.curated-provenance {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+  color: #aab5ce;
+  overflow-wrap: anywhere;
+}
+
+.curated-read-next {
+  display: block;
+  margin-top: 12px;
+}

@@ -1,5 +1,8 @@
+import MetadataEditor from "./MetadataEditor";
+import { useArchivePreparation } from "../hooks/useArchivePreparation";
 import React, { useEffect, useRef, useState } from "react";
 import { useCover } from "../hooks/useCover";
+import { useDropdownPosition } from "../hooks/useDropdownPosition";
 import {
   Book,
   formatSize,
@@ -27,11 +30,19 @@ export default function BookCard({
 }: Props) {
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [metadataOpen, setMetadataOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
+  const dropdown = useDropdownPosition(menuOpen);
 
   const readable = book.format === "cbz" || book.format === "cbr";
+
+  const archivePreparation = useArchivePreparation(
+    book.id,
+    book.format,
+    book.size
+  );
 
   // Load cached artwork directly and monitor missing covers.
   const cover = useCover(
@@ -111,7 +122,17 @@ export default function BookCard({
     <div className="book-card-wrapper">
       <button
         className="book-card"
-        onClick={() => onOpen(book)}
+        onPointerEnter={event => {
+          if (event.pointerType === "mouse") {
+            archivePreparation.schedule();
+          }
+        }}
+        onPointerLeave={archivePreparation.cancel}
+        onPointerCancel={archivePreparation.cancel}
+        onClick={() => {
+          archivePreparation.cancel();
+          onOpen(book);
+        }}
         title={book.title}
       >
         <div className="book-cover" ref={cover.containerRef}>
@@ -121,6 +142,13 @@ export default function BookCard({
               alt={book.title}
               loading="lazy"
               decoding="async"
+              onLoad={event => {
+                const image = event.currentTarget;
+                image.classList.toggle(
+                  "wide-cover",
+                  image.naturalWidth > image.naturalHeight
+                );
+              }}
               onError={cover.onImageError}
             />
           ) : (
@@ -144,9 +172,7 @@ export default function BookCard({
           </span>
 
           {book.completed ? (
-            <span className="book-completed" title="Completed">
-              &#10003;
-            </span>
+            <span className="book-completed" title="Completed">READ</span>
           ) : book.currentPage > 0 ? (
             <div className="book-reading-progress">
               <div style={{ width: `${percent}%` }} />
@@ -182,6 +208,7 @@ export default function BookCard({
           <button
             type="button"
             className="book-menu-trigger"
+            ref={dropdown.triggerRef}
             aria-label={`Actions for ${book.title}`}
             aria-expanded={menuOpen}
             title="Book actions"
@@ -194,7 +221,11 @@ export default function BookCard({
           </button>
 
           {menuOpen && (
-            <div className="book-menu">
+            <div
+              className="book-menu"
+              ref={dropdown.dropdownRef}
+              style={dropdown.style}
+            >
               <button
                 disabled={busy}
                 onClick={() => {
@@ -223,11 +254,30 @@ export default function BookCard({
                 &#8634; Mark as unread
               </button>
 
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setMenuOpen(false);
+                  setMetadataOpen(true);
+                }}
+              >
+                &#9998; Edit metadata
+              </button>
+
               {busy && <small>Saving...</small>}
               {error && <small role="alert">{error}</small>}
             </div>
           )}
         </div>
+      )}
+
+      {metadataOpen && (
+        <MetadataEditor
+          book={book}
+          onClose={() => setMetadataOpen(false)}
+          onSaved={onProgressChange}
+        />
       )}
     </div>
   );

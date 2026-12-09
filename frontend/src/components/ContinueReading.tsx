@@ -1,10 +1,10 @@
+import { ReactiveCoverImage } from "./ReactiveCoverImage";
 import React, { useEffect, useState } from "react";
 import {
   Book,
   ContinueReadingBook,
   getContinueReading,
-  coverUrl,
-} from "../lib/api";
+  } from "../lib/api";
 
 /**
  * Controls resume callbacks, refresh triggers, result limit, empty state and expanded layout.
@@ -79,8 +79,10 @@ export default function ContinueReading({
               className="continue-card"
               onClick={() => onOpen(book)}
             >
-              <img
-                src={coverUrl(book.id, book.modified, book.size)}
+              <ReactiveCoverImage
+                bookId={book.id}
+                modified={book.modified}
+                size={book.size}
                 alt={book.title}
                 loading="lazy"
                 decoding="async"

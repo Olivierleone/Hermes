@@ -21,10 +21,11 @@ type BookRecord struct {
 
 // LibraryResult contains a page of book records, total matching count and applied pagination values.
 type LibraryResult struct {
-	Books  []BookRecord `json:"books"`
-	Total  int          `json:"total"`
-	Limit  int          `json:"limit"`
-	Offset int          `json:"offset"`
+	Formats []string     `json:"formats"`
+	Books   []BookRecord `json:"books"`
+	Total   int          `json:"total"`
+	Limit   int          `json:"limit"`
+	Offset  int          `json:"offset"`
 }
 
 // ListBooks returns available books ordered by case-insensitive title and ID. Search is a title substring, format is optional, and the first optional status selects unread, reading or completed. Defaults to 100 rows, caps at 500 and clamps negative offsets.
@@ -65,11 +66,23 @@ func ListBooks(
 		args = append(args, strings.TrimSpace(status[1]))
 	}
 
+	var libraryID string
+	if len(status) > 1 {
+		libraryID = strings.TrimSpace(status[1])
+	}
+
+	formats, formatErr := ListAvailableFormats(db, libraryID)
+	if formatErr != nil {
+		return result, formatErr
+	}
+
+	result.Formats = formats
+
 	search = strings.TrimSpace(search)
 
 	if search != "" {
-		conditions = append(conditions, "instr(lower(title), lower(?)) > 0")
-		args = append(args, search)
+		conditions = append(conditions, "(instr(lower(title), lower(?)) > 0 OR instr(lower("+bookDisplayTitle("books")+"), lower(?)) > 0)")
+		args = append(args, search, search)
 	}
 
 	if format != "" {
@@ -102,8 +115,24 @@ func ListBooks(
 		return result, err
 	}
 
+	orderBy := "display_title COLLATE NOCASE, id"
+
+	if search != "" {
+		orderBy = `
+CASE
+    WHEN lower(display_title) = lower(?) THEN 0
+    WHEN instr(lower(display_title), lower(?)) = 1 THEN 1
+    WHEN instr(lower(' ' || display_title), lower(' ' || ?)) > 0 THEN 2
+    WHEN instr(lower(display_title), lower(?)) > 0 THEN 3
+    ELSE 4
+END,
+display_title COLLATE NOCASE,
+id`
+		args = append(args, search, search, search, search)
+	}
+
 	query := `
-SELECT id, title, path, relative_path,
+SELECT id, ` + bookDisplayTitle("books") + ` AS display_title, path, relative_path,
        format, size, modified, page_count,
        COALESCE((SELECT current_page FROM reading_progress
                  WHERE book_id = books.id), 0),
@@ -111,7 +140,7 @@ SELECT id, title, path, relative_path,
                  WHERE book_id = books.id), 0)
 FROM books
 WHERE ` + where + `
-ORDER BY title COLLATE NOCASE, id
+ORDER BY ` + orderBy + `
 LIMIT ? OFFSET ?
 `
 
@@ -154,7 +183,7 @@ func GetBook(db *sql.DB, id string) (BookRecord, error) {
 	var book BookRecord
 
 	err := db.QueryRow(`
-SELECT id, title, path, relative_path,
+SELECT id, `+bookDisplayTitle("books")+` AS display_title, path, relative_path,
        format, size, modified, page_count,
        COALESCE((SELECT current_page FROM reading_progress
                  WHERE book_id = books.id), 0),

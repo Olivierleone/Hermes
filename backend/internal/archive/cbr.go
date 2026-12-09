@@ -27,7 +27,7 @@ type CBR struct {
 // hidden files and macOS metadata entries are excluded.
 // Returns an error if listing fails or no images are found.
 func OpenCBR(filename string) (*CBR, error) {
-	files, err := rardecode.List(filename)
+	files, err := listCBRFiles(filename)
 	if err != nil {
 		return nil, err
 	}
@@ -56,6 +56,10 @@ func OpenCBR(filename string) (*CBR, error) {
 		switch strings.ToLower(path.Ext(name)) {
 		case ".jpg", ".jpeg", ".png", ".webp",
 			".gif", ".avif", ".bmp":
+
+			if len(book.pages) >= MaxArchivePages {
+				return nil, ErrArchivePageLimit
+			}
 
 			book.pages = append(book.pages, file)
 		}
@@ -111,7 +115,13 @@ func (c *CBR) OpenPage(index int) (io.ReadCloser, error) {
 	file := c.pages[index]
 
 	if !file.Solid {
-		return file.Open()
+		stream, err := file.Open()
+
+		if err != nil {
+			return nil, err
+		}
+
+		return limitPageStream(stream), nil
 	}
 
 	reader, err := rardecode.OpenReader(c.filename)
@@ -132,7 +142,7 @@ func (c *CBR) OpenPage(index int) (io.ReadCloser, error) {
 		}
 
 		if !header.IsDir && header.Name == file.Name {
-			return reader, nil
+			return limitPageStream(reader), nil
 		}
 	}
 }

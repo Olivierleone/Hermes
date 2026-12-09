@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"hermes/internal/offline"
 	"io"
 	"log"
 	"mime"
@@ -21,11 +22,17 @@ import (
 	"hermes/internal/database"
 )
 
+// readerPageSlots bounds simultaneous page decompression
+// requests without interfering with cached cover delivery.
+var readerPageSlots = make(chan struct{}, 8)
+
 // API owns the library database reference and shared archive cache used by HTTP handlers.
 type API struct {
-	db              *sql.DB
-	cache           *cache.ArchiveCache
-	coverDispatcher *coverqueue.Dispatcher
+	synopsisProvider *offline.SynopsisProvider
+	offlineProvider  *offline.Provider
+	db               *sql.DB
+	cache            *cache.ArchiveCache
+	coverDispatcher  *coverqueue.Dispatcher
 }
 
 // New constructs an API for db with a cache of up to 16 indexed archives. The caller owns db.
@@ -38,6 +45,8 @@ func New(db *sql.DB) *API {
 
 // Register registers method-specific health, library, cover, page and reading progress routes on mux.
 func (a *API) Register(mux *http.ServeMux) {
+	a.registerTimelineRoutes(mux)
+	a.registerUniverseRoutes(mux)
 	mux.HandleFunc("GET /api/libraries", a.listLibraries)
 	mux.HandleFunc("GET /api/libraries/{id}", a.getLibrary)
 	mux.HandleFunc("POST /api/libraries", a.createLibrary)
@@ -48,13 +57,28 @@ func (a *API) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/covers/pause", a.pauseCoverGeneration)
 	mux.HandleFunc("POST /api/covers/resume", a.resumeCoverGeneration)
 	mux.HandleFunc("POST /api/covers/retry", a.retryCoverGeneration)
+	mux.HandleFunc("GET /api/series", a.listSeries)
+	mux.HandleFunc("GET /api/series/{id}", a.getSeries)
+	mux.HandleFunc("GET /api/series/{id}/identity", a.getSeriesIdentity)
+	mux.HandleFunc("GET /api/series/{id}/identity-candidates", a.getSeriesIdentityCandidates)
+	mux.HandleFunc("PUT /api/series/{id}/identity", a.setSeriesIdentity)
+	mux.HandleFunc("DELETE /api/series/{id}/identity", a.resetSeriesIdentity)
 	mux.HandleFunc("GET /api/books", a.listBooks)
 	mux.HandleFunc("GET /api/continue-reading", a.continueReading)
 	mux.HandleFunc("GET /api/recently-added", a.recentlyAdded)
 	mux.HandleFunc("GET /api/books/{id}", a.getBook)
+	mux.HandleFunc("GET /api/books/{id}/metadata", a.getMetadata)
+	mux.HandleFunc("PUT /api/books/{id}/metadata", a.saveMetadata)
+	mux.HandleFunc("DELETE /api/books/{id}/metadata", a.resetMetadata)
 	mux.HandleFunc("GET /api/books/{id}/cover", a.cover)
+	mux.HandleFunc("GET /api/books/{id}/artwork", a.getArtwork)
+	mux.HandleFunc("GET /api/books/{id}/artwork/preview", a.previewArtwork)
+	mux.HandleFunc("PUT /api/books/{id}/artwork", a.saveArtwork)
+	mux.HandleFunc("POST /api/books/{id}/artwork/upload", a.uploadArtwork)
+	mux.HandleFunc("DELETE /api/books/{id}/artwork", a.resetArtwork)
 	mux.HandleFunc("POST /api/books/{id}/cover/status", a.serveCoverStatus)
 	mux.HandleFunc("GET /api/books/{id}/page/{index}", a.page)
+	mux.HandleFunc("POST /api/books/{id}/prepare", a.prepareArchive)
 	mux.HandleFunc("GET /api/books/{id}/progress", a.getProgress)
 	mux.HandleFunc("PUT /api/books/{id}/progress", a.saveProgress)
 	mux.HandleFunc("POST /api/books/{id}/complete", a.completeBook)
@@ -85,7 +109,7 @@ func (a *API) health(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, 200, map[string]any{
 		"status":       "ok",
-		"version":      "0.4.0",
+		"version":      "0.5.0",
 		"openArchives": a.cache.Count(),
 	})
 }
@@ -141,11 +165,24 @@ func (a *API) getBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	authorizedPath := ""
+
+	if archive.IsSupported(book.Format) {
+		var authorized bool
+
+		authorizedPath, authorized =
+			a.authorizeReaderArchive(w, book)
+
+		if !authorized {
+			return
+		}
+	}
+
 	if archive.IsSupported(book.Format) && book.PageCount == 0 {
 		finish := activity.Reader.Begin()
 		defer finish()
 		reader, release, err := a.cache.Acquire(
-			book.ID, book.Path, book.Size, book.Modified,
+			book.ID, authorizedPath, book.Size, book.Modified,
 		)
 
 		if err != nil {
@@ -191,6 +228,16 @@ func (a *API) servePage(
 	r *http.Request,
 	index int,
 ) {
+	select {
+	case readerPageSlots <- struct{}{}:
+		defer func() { <-readerPageSlots }()
+	case <-r.Context().Done():
+		return
+	}
+
+	if r.Context().Err() != nil {
+		return
+	}
 	finish := activity.Reader.Begin()
 	defer finish()
 
@@ -206,8 +253,15 @@ func (a *API) servePage(
 		return
 	}
 
+	authorizedPath, authorized :=
+		a.authorizeReaderArchive(w, book)
+
+	if !authorized {
+		return
+	}
+
 	reader, release, err := a.cache.Acquire(
-		book.ID, book.Path, book.Size, book.Modified,
+		book.ID, authorizedPath, book.Size, book.Modified,
 	)
 
 	if err != nil {
@@ -230,6 +284,13 @@ func (a *API) servePage(
 	}
 
 	page, err := reader.OpenPage(index - 1)
+
+	if errors.Is(err, archive.ErrPageSizeLimit) {
+		w.Header().Set("Cache-Control", "no-store")
+		writeError(w, 413, "Comic page exceeds supported size")
+		return
+	}
+
 	if err != nil {
 		writeError(w, 500, "Unable to open page")
 		return

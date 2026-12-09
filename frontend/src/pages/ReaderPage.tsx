@@ -1,3 +1,4 @@
+import HermesLogo from "../components/HermesLogo";
 import React, { useEffect, useRef, useState } from "react";
 import { getBook, pageUrl, getProgress, saveProgress } from "../lib/api";
 import ReaderSettings from "../components/ReaderSettings";
@@ -17,6 +18,9 @@ import {
   resolveSpread,
   type PageDimensions,
 } from "../lib/readerDimensions";
+import type { ReaderEntry } from "../lib/api";
+import { resolveReaderEntry } from "../lib/readerEntry";
+
 import "../style.css";
 
 /**
@@ -31,7 +35,15 @@ type Book = {
  * Coordinates image retrieval, fixed and adaptive spreads, vertical mode, navigation, progress persistence and fullscreen controls.
  * @param props - Book identifier and return callback.
  */
-export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack: () => void }) {
+export default function ReaderPage({
+  bookId,
+  onBack,
+  entry,
+}: {
+  bookId: string;
+  onBack: () => void;
+  entry?: ReaderEntry;
+}) {
   const [book, setBook] = useState<Book | null>(null);
   const [page, setPage] = useState(1);
   const [sliderPage, setSliderPage] = useState<number | null>(null);
@@ -167,11 +179,15 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
       .then(([data, progress]) => {
         if (controller.signal.aborted) return;
 
-        setPage(
-          progress.completed
-            ? 1
-            : Math.max(1, Math.min(data.pageCount, progress.currentPage))
+        const initialPage = resolveReaderEntry(
+          data, progress, entry,
         );
+
+        setPage(initialPage);
+
+        if (entry) {
+          setVerticalStart(initialPage);
+        }
 
         setBook({
           name: data.title,
@@ -545,10 +561,38 @@ export default function ReaderPage({ bookId, onBack }: { bookId: string; onBack:
 
   return (
     <div className={`app ${immersive && !settingsOpen ? "reader-immersive" : ""}`}>
-      <header><button onClick={returnToLibrary}>Back to library</button>
-        <div className="brand">
-          <span className="bolt">&#9889;</span>
-          HERMES
+      <header>
+        <div className="reader-navigation">
+          <button
+            type="button"
+            className="reader-back"
+            onClick={returnToLibrary}
+            aria-label="Back to library"
+            title="Back to library"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 12H5M12 19L5 12L12 5" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            className="reader-brand"
+            onClick={returnToLibrary}
+            aria-label="Return to library"
+          >
+            <HermesLogo compact />
+          </button>
         </div>
 
         <div className="book-title">

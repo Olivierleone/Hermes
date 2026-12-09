@@ -15,7 +15,7 @@ func RecentlyAdded(db *sql.DB, limit int) ([]BookRecord, error) {
 	books := make([]BookRecord, 0)
 
 	rows, err := db.Query(`
-SELECT id, title, path, relative_path,
+SELECT id, `+bookDisplayTitle("books")+` AS display_title, path, relative_path,
        format, size, modified, page_count,
        COALESCE((SELECT current_page FROM reading_progress
                  WHERE book_id = books.id), 0),

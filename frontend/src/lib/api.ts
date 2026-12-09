@@ -6,7 +6,16 @@ import {
 /**
  * Book metadata received from the server; pageCount zero is unknown and currentPage zero means no saved progress.
  */
+/** Session-only original issue entry target. */
+export type ReaderEntry = {
+  page: number;
+  sourceModified: number;
+  sourceSize: number;
+};
+
 export type Book = {
+  /** Optional navigation intent, never persisted as metadata. */
+  readerEntry?: ReaderEntry;
   id: string;
   title: string;
   relativePath: string;
@@ -22,6 +31,7 @@ export type Book = {
  * Paginated book list with total matching count, limit and offset.
  */
 export type LibraryResult = {
+  formats: string[];
   books: Book[];
   total: number;
   limit: number;
@@ -605,4 +615,328 @@ export function requestCoverStatus(
       signal?.removeEventListener("abort", abort);
     }
   }, signal);
+}
+
+/**
+ * Browsable series metadata, aggregate reading progress
+ * and versioned cover identity.
+ */
+export type SeriesSummary = {
+  id: string;
+  libraryId: string;
+  name: string;
+  publisher: string;
+  startYear: number | null;
+  runVolume: number | null;
+  bookCount: number;
+  completedCount: number;
+  readingCount: number;
+  coverBookId: string;
+  coverModified: number;
+  coverSize: number;
+};
+
+/**
+ * Paginated series browsing response.
+ */
+export type SeriesListResult = {
+  series: SeriesSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+/**
+ * Reader-compatible book with extracted issue metadata.
+ */
+export type SeriesBook = Book & {
+  metadataTitle: string;
+  number: string;
+  numberKind: string;
+  year: number | null;
+};
+
+/**
+ * Series details with ordered books and reading continuation.
+ */
+export type SeriesDetail = SeriesSummary & {
+  books: SeriesBook[];
+  nextBookId: string;
+};
+
+/**
+ * Retrieves a paginated series collection.
+ * Supports library filtering, search and cancellation.
+ */
+export function getSeries(
+  libraryId = "",
+  search = "",
+  limit = 48,
+  offset = 0,
+  signal?: AbortSignal
+): Promise<SeriesListResult> {
+  const params = new URLSearchParams({
+    search,
+    limit: String(limit),
+    offset: String(offset),
+  });
+
+  if (libraryId) {
+    params.set("libraryId", libraryId);
+  }
+
+  return request<SeriesListResult>(
+    `/api/series?${params}`,
+    signal
+  );
+}
+
+/**
+ * Retrieves a series with naturally ordered books.
+ * @param id - Series identifier.
+ * @param signal - Optional cancellation signal.
+ */
+export function getSeriesDetail(
+  id: string,
+  signal?: AbortSignal
+): Promise<SeriesDetail> {
+  return request<SeriesDetail>(
+    `/api/series/${encodeURIComponent(id)}`,
+    signal
+  );
+}
+
+
+/** Editable descriptive metadata fields. */
+export type MetadataFields = {
+  title: string;
+  series: string;
+  number: string;
+  numberKind: string;
+  volume: number;
+  year: number;
+  publisher: string;
+  imprint: string;
+  writer: string;
+  penciller: string;
+  inker: string;
+  colorist: string;
+  letterer: string;
+  coverArtist: string;
+  editor: string;
+  genre: string;
+  summary: string;
+  characters: string;
+  teams: string;
+  storyArc: string;
+  language: string;
+  manga: string;
+  ageRating: string;
+};
+
+/** Manual corrections; null inherits automatic metadata. */
+export type MetadataOverrides = {
+  bookId: string;
+} & {
+  [K in keyof MetadataFields]: MetadataFields[K] | null;
+};
+
+/** Automatically extracted metadata and its provenance. */
+export type ExtractedMetadata = Omit<
+  MetadataOverrides,
+  "numberKind"
+> & {
+  month: number | null;
+  day: number | null;
+  source: "filename" | "comicinfo";
+  extractedAt: number;
+};
+
+/** Metadata editor response containing original and manual values. */
+export type MetadataResponse = {
+  bookId: string;
+  title: string;
+  extracted: ExtractedMetadata | null;
+  overrides: MetadataOverrides;
+};
+
+/**
+ * Retrieves metadata only when the editor is opened.
+ * Supports cancellation when the editor closes.
+ */
+export function getBookMetadata(
+  id: string,
+  signal?: AbortSignal
+): Promise<MetadataResponse> {
+  return libraryRequest<MetadataResponse>(
+    `/api/books/${encodeURIComponent(id)}/metadata`,
+    { signal, cache: "no-store" }
+  );
+}
+
+/**
+ * Replaces manual metadata corrections while preserving
+ * extracted metadata and source archives.
+ */
+export function saveBookMetadata(
+  id: string,
+  overrides: MetadataOverrides
+): Promise<MetadataResponse> {
+  return libraryRequest<MetadataResponse>(
+    `/api/books/${encodeURIComponent(id)}/metadata`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(overrides),
+    }
+  );
+}
+
+/** Removes manual corrections and restores automatic metadata. */
+export function resetBookMetadata(
+  id: string
+): Promise<MetadataResponse> {
+  return libraryRequest<MetadataResponse>(
+    `/api/books/${encodeURIComponent(id)}/metadata`,
+    { method: "DELETE" }
+  );
+}
+
+/** Available manual artwork cropping presets. */
+export type ArtworkMode =
+  | "original"
+  | "smart"
+  | "left"
+  | "right"
+  | "center"
+  | "custom";
+
+/** Normalized crop coordinates relative to source artwork. */
+export type CropRectangle = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/** Persistent manual artwork configuration. */
+export type BookArtwork = CropRectangle & {
+  bookId: string;
+  source: "archive" | "upload";
+  cropMode: ArtworkMode;
+  sourcePage: number;
+  artworkKey: string;
+  revision: number;
+  updatedAt: number;
+};
+
+/** Settings for generating a manually customized cover. */
+export type ArtworkInput = {
+  source?: "archive" | "upload";
+  mode: ArtworkMode;
+  sourcePage: number;
+  crop: CropRectangle;
+};
+
+/** Retrieves existing manual artwork preferences. */
+export function getBookArtwork(
+  id: string,
+  signal?: AbortSignal
+): Promise<BookArtwork | null> {
+  return libraryRequest<BookArtwork | null>(
+    `/api/books/${encodeURIComponent(id)}/artwork`,
+    { signal, cache: "no-store" }
+  );
+}
+
+/** Builds the original-resolution artwork preview URL. */
+export function artworkPreviewUrl(
+  id: string,
+  page = 1,
+  source: "archive" | "upload" = "archive",
+  revision = ""
+): string {
+  return `/api/books/${encodeURIComponent(id)}/artwork/preview?page=${page}&source=${source}&v=${encodeURIComponent(revision)}`;
+}
+
+/** Generates and saves a manually customized cover. */
+export function saveBookArtwork(
+  id: string,
+  input: ArtworkInput
+): Promise<BookArtwork> {
+  return libraryRequest<BookArtwork>(
+    `/api/books/${encodeURIComponent(id)}/artwork`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    }
+  );
+}
+
+/** Removes manual artwork and restores the default cover. */
+export function resetBookArtwork(
+  id: string
+): Promise<null> {
+  return libraryRequest<null>(
+    `/api/books/${encodeURIComponent(id)}/artwork`,
+    { method: "DELETE" }
+  );
+}
+
+
+/** Maximum accepted original artwork upload size. */
+export const MAX_ARTWORK_UPLOAD_BYTES = 64 * 1024 * 1024;
+
+/**
+ * Uploads a replacement cover for server-side validation,
+ * persistent storage and high-quality thumbnail generation.
+ */
+export async function uploadBookArtwork(
+  id: string,
+  file: File
+): Promise<BookArtwork> {
+  if (file.size === 0) {
+    throw new Error("The selected image is empty.");
+  }
+
+  if (file.size > MAX_ARTWORK_UPLOAD_BYTES) {
+    throw new Error("Artwork cannot exceed 64 MiB.");
+  }
+
+  return libraryRequest<BookArtwork>(
+    `/api/books/${encodeURIComponent(id)}/artwork/upload`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/octet-stream",
+      },
+      body: file,
+    }
+  );
+}
+
+
+// Requests best-effort archive preparation.
+// A successful response does not guarantee the archive was indexed.
+export async function prepareArchive(
+  id: string,
+  signal?: AbortSignal
+): Promise<void> {
+  const response = await fetch(
+    `/api/books/${encodeURIComponent(id)}/prepare`,
+    {
+      method: "POST",
+      signal,
+      cache: "no-store",
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Archive preparation failed: ${response.status}`);
+  }
 }

@@ -91,9 +91,28 @@ func (p *Pool) worker(ctx context.Context) {
 			continue
 		}
 
+		if !activity.Background.TryBeginCover() {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(PollInterval):
+			}
+
+			continue
+		}
+
+		if ctx.Err() != nil ||
+			Generation.Paused() ||
+			activity.Reader.Busy() {
+			activity.Background.EndCover()
+			continue
+		}
+
 		job, err := database.ClaimCoverJob(p.db)
 
 		if err != nil {
+			activity.Background.EndCover()
+
 			if !errors.Is(err, sql.ErrNoRows) {
 				log.Printf("Cover queue claim: %v", err)
 			}
@@ -111,6 +130,7 @@ func (p *Pool) worker(ctx context.Context) {
 		}
 
 		p.process(job)
+		activity.Background.EndCover()
 	}
 }
 

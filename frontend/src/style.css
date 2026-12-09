@@ -393,3 +393,107 @@ input[type="range"] {
   padding: 0;
   position: relative;
 }
+
+/* Reader navigation and shared Hermes branding. */
+
+.app .reader-navigation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.app button.reader-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+.app button.reader-brand {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.app .reader-brand .hermes-logo-mark {
+  color: #f5bd32;
+}
+
+.app .reader-brand:hover .hermes-logo-mark path,
+.app .reader-brand:focus-visible .hermes-logo-mark path {
+  fill: currentColor;
+  animation: hermes-lightning 380ms ease-out;
+}
+
+.app header .book-title {
+  min-width: 0;
+  border-left: 1px solid #353538;
+  padding-left: 16px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Reader scrollbar and native page slider. */
+
+.app .reader {
+  scrollbar-width: thin;
+  scrollbar-color: #686868 #151515;
+}
+
+.app .reader::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.app .reader::-webkit-scrollbar-track {
+  background: #151515;
+}
+
+.app .reader::-webkit-scrollbar-thumb {
+  background: #686868;
+  border-radius: 8px;
+}
+
+.app .reader::-webkit-scrollbar-thumb:hover {
+  background: #f5bd32;
+}
+
+.app.reader-immersive .reader {
+  scrollbar-width: none;
+}
+
+.app input[type="range"] {
+  accent-color: #f5bd32;
+  height: 6px;
+  border-radius: 8px;
+}
+
+/* Compact reader navigation on smaller screens. */
+
+@media (max-width: 600px) {
+  .app .reader-navigation {
+    gap: 4px;
+  }
+
+  .app .reader-brand .hermes-logo-wordmark {
+    display: none;
+  }
+
+  .app header .book-title {
+    padding-left: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app .reader-brand .hermes-logo-mark path {
+    animation: none !important;
+  }
+}

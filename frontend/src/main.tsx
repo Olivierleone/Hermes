@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { Activity, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import LibraryPage from "./pages/LibraryPage";
 import ReaderPage from "./pages/ReaderPage";
@@ -45,18 +45,19 @@ function App() {
 
   return (
     <>
-      <div style={{ display: selectedBook ? "none" : "block" }}>
+      <Activity mode={selectedBook ? "hidden" : "visible"}>
         <LibraryPage
           onOpen={openBook}
           refreshKey={refreshKey}
           onProgressChange={() => setRefreshKey(key => key + 1)}
         />
-      </div>
+      </Activity>
 
       {selectedBook && (
         <ReaderPage
           key={selectedBook.id}
           bookId={selectedBook.id}
+          entry={selectedBook.readerEntry}
           onBack={closeBook}
         />
       )}

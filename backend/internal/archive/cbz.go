@@ -50,6 +50,11 @@ func OpenCBZ(filename string) (*CBZ, error) {
 		switch ext {
 		case ".jpg", ".jpeg", ".png", ".webp",
 			".gif", ".avif", ".bmp":
+			if len(pages) >= MaxArchivePages {
+				reader.Close()
+				return nil, ErrArchivePageLimit
+			}
+
 			pages = append(pages, file)
 		}
 	}
@@ -83,7 +88,17 @@ func (c *CBZ) OpenPage(index int) (io.ReadCloser, error) {
 		return nil, fmt.Errorf("page out of range: %d", index)
 	}
 
-	return c.pages[index].Open()
+	if c.pages[index].UncompressedSize64 > uint64(MaxPageBytes) {
+		return nil, ErrPageSizeLimit
+	}
+
+	stream, err := c.pages[index].Open()
+
+	if err != nil {
+		return nil, err
+	}
+
+	return limitPageStream(stream), nil
 }
 
 // PageName returns the original archive entry name for a page.

@@ -1,0 +1,125 @@
+package metadata
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"hermes/internal/archive"
+	"hermes/internal/database"
+)
+
+// ExtractionResult combines descriptive metadata with
+// provisional series information and extraction warnings.
+//
+// Folder hints are kept separate until series resolution
+// can establish a reliable grouping identity.
+type ExtractionResult struct {
+	Metadata database.BookMetadata
+	Filename ParsedFilename
+	Folder   FolderContext
+	Warnings []string
+}
+
+// ExtractBookMetadata reads embedded metadata and combines
+// it with conservative filename-based fallback information.
+//
+// The original archive is never modified. Source identity
+// is retained for validation before database publication.
+func ExtractBookMetadata(
+	book database.BookRecord,
+) (ExtractionResult, error) {
+	filename := ParseFilename(book.RelativePath)
+
+	result := ExtractionResult{
+		Filename: filename,
+		Folder: ParseFolderContext(
+			book.RelativePath,
+		),
+		Warnings: make([]string, 0),
+	}
+
+	result.Metadata = database.BookMetadata{
+		BookID:         book.ID,
+		Title:          filename.Title,
+		Series:         filename.Series,
+		Number:         filename.Number,
+		Year:           filename.Year,
+		Source:         database.MetadataSourceFilename,
+		SourceModified: book.Modified,
+		SourceSize:     book.Size,
+	}
+
+	data, err := archive.ReadComicInfo(book.Path)
+
+	if errors.Is(err, archive.ErrComicInfoNotFound) {
+		return result, nil
+	}
+
+	if errors.Is(err, archive.ErrComicInfoTooLarge) ||
+		errors.Is(err, archive.ErrAmbiguousComicInfo) {
+
+		result.Warnings = append(
+			result.Warnings, err.Error(),
+		)
+
+		return result, nil
+	}
+
+	if err != nil {
+		return result, fmt.Errorf(
+			"read archive metadata: %w", err,
+		)
+	}
+
+	embedded, err := ParseComicInfo(data)
+
+	if err != nil {
+		result.Warnings = append(
+			result.Warnings, err.Error(),
+		)
+
+		return result, nil
+	}
+
+	result.Metadata = mergeEmbeddedMetadata(
+		result.Metadata,
+		embedded,
+	)
+
+	return result, nil
+}
+
+// mergeEmbeddedMetadata gives embedded descriptive fields
+// priority while retaining useful filename-derived values.
+//
+// Series run hints are intentionally not copied into
+// publication dates or ComicInfo volume fields.
+func mergeEmbeddedMetadata(
+	fallback database.BookMetadata,
+	embedded database.BookMetadata,
+) database.BookMetadata {
+	embedded.BookID = fallback.BookID
+	embedded.SourceModified = fallback.SourceModified
+	embedded.SourceSize = fallback.SourceSize
+
+	if strings.TrimSpace(embedded.Title) == "" {
+		embedded.Title = fallback.Title
+	}
+
+	if strings.TrimSpace(embedded.Series) == "" {
+		embedded.Series = fallback.Series
+	}
+
+	if strings.TrimSpace(embedded.Number) == "" {
+		embedded.Number = fallback.Number
+	}
+
+	if embedded.Year == nil {
+		embedded.Year = fallback.Year
+	}
+
+	embedded.Source = database.MetadataSourceComicInfo
+
+	return embedded
+}

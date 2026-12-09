@@ -1,0 +1,168 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"testing"
+
+	"hermes/internal/database"
+)
+
+// createSeriesAPIFixture prepares an isolated database
+// containing a series with three numbered issues.
+func createSeriesAPIFixture(t *testing.T) *http.ServeMux {
+	t.Helper()
+
+	db, err := database.Open(
+		filepath.Join(t.TempDir(), "hermes.db"),
+	)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { db.Close() })
+
+	series := database.SeriesRecord{
+		ID:        "test-series",
+		LibraryID: "default",
+		Name:      "Batman",
+		Publisher: "DC",
+	}
+
+	for _, number := range []string{"10", "1", "2"} {
+		id := "book-" + number
+
+		_, err := db.Exec(`
+INSERT INTO books (
+    id, title, path, relative_path,
+    format, size, modified, library_id
+)
+VALUES (?, ?, ?, ?, 'cbz', 100, 200, 'default')
+`, id, "Batman "+number, id+".cbz", id+".cbz")
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		metadata := database.BookMetadata{
+			BookID:         id,
+			Title:          "Batman " + number,
+			Series:         "Batman",
+			Number:         number,
+			Source:         database.MetadataSourceFilename,
+			SourceModified: 200,
+			SourceSize:     100,
+		}
+
+		context := database.BookSeriesContext{
+			BookID:     id,
+			NumberKind: "issue",
+		}
+
+		if err := database.SavePreparedMetadata(
+			db, metadata, context, &series,
+		); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	mux := http.NewServeMux()
+	New(db).Register(mux)
+
+	return mux
+}
+
+// TestSeriesListAPI verifies series browsing and filtering.
+func TestSeriesListAPI(t *testing.T) {
+	mux := createSeriesAPIFixture(t)
+
+	for _, test := range []struct {
+		url   string
+		total int
+	}{
+		{"/api/series", 1},
+		{"/api/series?search=Batman", 1},
+		{"/api/series?search=Superman", 0},
+		{"/api/series?libraryId=default", 1},
+		{"/api/series?libraryId=missing", 0},
+	} {
+		request := httptest.NewRequest("GET", test.url, nil)
+		response := httptest.NewRecorder()
+
+		mux.ServeHTTP(response, request)
+
+		if response.Code != 200 {
+			t.Fatalf("unexpected status: %d", response.Code)
+		}
+
+		var result database.SeriesListResult
+
+		if err := json.Unmarshal(
+			response.Body.Bytes(), &result,
+		); err != nil {
+			t.Fatal(err)
+		}
+
+		if result.Total != test.total {
+			t.Fatalf("incorrect result for %s", test.url)
+		}
+	}
+}
+
+// TestSeriesDetailAPI verifies natural reading order
+// and reader-compatible book records.
+func TestSeriesDetailAPI(t *testing.T) {
+	mux := createSeriesAPIFixture(t)
+
+	request := httptest.NewRequest(
+		"GET", "/api/series/test-series", nil,
+	)
+
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+
+	if response.Code != 200 {
+		t.Fatalf("unexpected status: %d", response.Code)
+	}
+
+	var result database.SeriesDetail
+
+	if err := json.Unmarshal(
+		response.Body.Bytes(), &result,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(result.Books) != 3 ||
+		result.BookCount != 3 ||
+		result.NextBookID != "book-1" {
+		t.Fatal("incorrect series detail")
+	}
+
+	expected := []string{"1", "2", "10"}
+
+	for i, number := range expected {
+		if result.Books[i].Number != number {
+			t.Fatal("incorrect reading order")
+		}
+	}
+}
+
+// TestSeriesMissingAPI verifies unknown series return 404.
+func TestSeriesMissingAPI(t *testing.T) {
+	mux := createSeriesAPIFixture(t)
+
+	request := httptest.NewRequest(
+		"GET", "/api/series/missing", nil,
+	)
+
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+
+	if response.Code != 404 {
+		t.Fatalf("expected 404, got %d", response.Code)
+	}
+}

@@ -1,0 +1,608 @@
+/* ==========================================================
+   Reading Universe - shared layout
+   ========================================================== */
+
+.cosmic-root {
+  --cosmic-text: #eef0ff;
+  --cosmic-muted: #a7b0c9;
+  --cosmic-accent: #b2a0ff;
+  --cosmic-border: rgba(154, 166, 216, .17);
+  min-width: 0;
+}
+
+.cosmic-dashboard,
+.cosmic-collection {
+  color: var(--cosmic-text);
+  min-width: 0;
+}
+
+.cosmic-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+
+.cosmic-tabs button,
+.cosmic-continuity-options button {
+  border: 1px solid var(--theme-border, #303849);
+  border-radius: 9px;
+  padding: 10px 16px;
+  background: var(--theme-surface, #151b2a);
+  color: var(--theme-text, #edf0ff);
+  cursor: pointer;
+}
+
+.cosmic-tabs button[aria-pressed="true"],
+.cosmic-continuity-options button[aria-pressed="true"] {
+  color: #eee8ff;
+  background: #342951;
+  border-color: #8c76d5;
+}
+
+/* ==========================================================
+   Cosmic atmosphere and dashboard hero
+   ========================================================== */
+
+.cosmic-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(24px, 5vw, 52px);
+  margin-bottom: 28px;
+  border: 1px solid var(--cosmic-border);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 78% 30%, #3c245b80, transparent 45%),
+    radial-gradient(ellipse at 14% 90%, #19385d80, transparent 55%),
+    #090d1c;
+}
+
+.cosmic-hero::before,
+.cosmic-chronology-empty::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .55;
+  background-image:
+    radial-gradient(circle, #d3daff 1px, transparent 1.5px),
+    radial-gradient(circle, #9299cf .6px, transparent 1px);
+  background-size: 89px 97px, 53px 61px;
+  background-position: 17px 30px, 4px 9px;
+}
+
+.cosmic-hero h1 {
+  position: relative;
+  margin: 10px 0;
+  font-size: clamp(32px, 5vw, 54px);
+  letter-spacing: -.045em;
+  line-height: 1.12;
+}
+
+.cosmic-hero p {
+  position: relative;
+  color: var(--cosmic-muted);
+  max-width: 620px;
+  line-height: 1.65;
+}
+
+.cosmic-kicker {
+  color: var(--cosmic-accent);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .17em;
+}
+
+.cosmic-hero-orbits {
+  position: absolute;
+  right: -90px;
+  top: -110px;
+  width: 440px;
+  height: 440px;
+  border: 1px solid #ae9bff25;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 35px #ae9bff08,
+    0 0 0 75px #ae9bff08,
+    inset 0 0 80px #9078ff17;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.cosmic-stats {
+  display: flex;
+  gap: 12px 32px;
+  flex-wrap: wrap;
+  margin-top: 26px;
+}
+
+.cosmic-stats > div {
+  display: grid;
+  gap: 5px;
+}
+
+.cosmic-stats strong {
+  font-size: 27px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cosmic-stats span {
+  color: var(--cosmic-muted);
+  font-size: 12px;
+}
+
+/* ==========================================================
+   Franchise discovery cards
+   ========================================================== */
+
+.cosmic-section-heading,
+.cosmic-collection-toolbar,
+.cosmic-unclassified {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 24px 0 18px;
+}
+
+.cosmic-section-heading h2 {
+  color: var(--theme-text, #eef0ff);
+  margin: 6px 0 0;
+}
+
+.cosmic-universe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
+  gap: 18px;
+}
+
+.cosmic-universe-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  color: var(--cosmic-text);
+  background: #101627;
+  border: 1px solid var(--cosmic-border);
+  border-radius: 15px;
+  cursor: pointer;
+  transition: transform .16s ease, border-color .16s ease;
+  min-width: 0;
+}
+
+.cosmic-universe-card:hover {
+  transform: translateY(-3px);
+  border-color: #a698dc !important;
+}
+
+.cosmic-card-art {
+  width: 100%;
+  height: 180px;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse, currentColor, transparent 130%),
+    #0b1020;
+}
+
+.cosmic-card-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+  position: absolute;
+  inset: 0;
+}
+
+.cosmic-card-initial {
+  font-size: 80px;
+  font-weight: 900;
+  color: #ffffffa0;
+}
+
+.cosmic-card-count {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  top: 12px;
+  background: #080d1edb;
+  color: #ffffff;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.cosmic-art-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(transparent 35%, #101627);
+}
+
+.cosmic-orbit {
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  border: 1px solid #ffffff30;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 20px #ffffff09,
+    0 0 0 42px #ffffff05;
+  pointer-events: none;
+}
+
+.cosmic-card-body {
+  padding: 18px;
+  display: grid;
+  gap: 9px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cosmic-card-body > strong {
+  font-size: 25px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.cosmic-card-meta {
+  font-size: 12px;
+  color: var(--cosmic-muted);
+}
+
+.cosmic-progress {
+  height: 4px;
+  margin-top: 5px;
+  background: #ffffff14;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.cosmic-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+/* ==========================================================
+   Universe collection and continuity selection
+   ========================================================== */
+
+.cosmic-back {
+  margin-bottom: 16px;
+}
+
+.cosmic-universe-hero h1 {
+  font-size: clamp(30px, 5vw, 48px);
+}
+
+.cosmic-collection-toolbar {
+  color: var(--theme-text, #eef0ff);
+}
+
+.cosmic-collection-toolbar input {
+  min-width: min(100%, 260px);
+  max-width: 100%;
+  padding: 11px 14px;
+  border-radius: 8px;
+  color: var(--theme-text, #eef0ff);
+  background: var(--theme-surface, #141a28);
+  border: 1px solid var(--theme-border, #303849);
+}
+
+.cosmic-book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr));
+  gap: 18px;
+}
+
+.cosmic-result-count {
+  color: var(--theme-muted, #a7b0c9);
+  font-size: 13px;
+}
+
+.cosmic-empty,
+.cosmic-unclassified,
+.cosmic-continuity-panel {
+  padding: 24px;
+  border: 1px solid var(--cosmic-border);
+  border-radius: 14px;
+  background: #101627;
+  color: var(--cosmic-text);
+}
+
+.cosmic-empty {
+  text-align: center;
+}
+
+.cosmic-empty p,
+.cosmic-unclassified p,
+.cosmic-continuity-panel p {
+  color: var(--cosmic-muted);
+  line-height: 1.6;
+}
+
+.cosmic-unclassified h3 {
+  margin: 0;
+}
+
+.cosmic-unclassified p {
+  margin-bottom: 0;
+}
+
+.cosmic-continuity-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0;
+}
+
+.cosmic-continuity-detail {
+  margin-top: 25px;
+}
+
+.cosmic-chronology-empty {
+  min-height: 250px;
+  padding: 24px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  border: 1px solid var(--cosmic-border);
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse, #4b2d6b60, transparent 70%),
+    #080b19;
+}
+
+.cosmic-chronology-empty strong,
+.cosmic-chronology-empty span,
+.cosmic-chronology-empty small {
+  position: relative;
+}
+
+.cosmic-chronology-empty span,
+.cosmic-chronology-empty small {
+  color: var(--cosmic-muted);
+}
+
+/* ==========================================================
+   Accessibility and responsive behavior
+   ========================================================== */
+
+.cosmic-root button:focus-visible,
+.cosmic-root input:focus-visible {
+  outline: 2px solid #aa98ff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .cosmic-card-art {
+    height: 150px;
+  }
+
+  .cosmic-stats {
+    gap: 16px 24px;
+  }
+
+  .cosmic-book-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmic-universe-card {
+    transition: none;
+  }
+
+  .cosmic-universe-card:hover {
+    transform: none;
+  }
+}
+
+/* ==========================================================
+   Reading Universe - hero layout correction
+   ========================================================== */
+
+.cosmic-root .cosmic-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  min-height: 0;
+  box-sizing: border-box;
+  text-align: left;
+  padding: clamp(24px, 4vw, 44px);
+}
+
+.cosmic-root .cosmic-hero > h1 {
+  margin: 0;
+  width: 100%;
+}
+
+.cosmic-root .cosmic-hero > p {
+  margin: 0;
+  width: 100%;
+  max-width: 680px;
+}
+
+.cosmic-root .cosmic-hero > .cosmic-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 760px;
+  margin-top: 18px;
+}
+
+.cosmic-root .cosmic-stats > div {
+  padding: 14px 16px;
+  background: #ffffff08;
+  border: 1px solid #ffffff12;
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.cosmic-root .cosmic-stats strong {
+  font-size: clamp(23px, 3vw, 30px);
+  line-height: 1.2;
+}
+
+@media (max-width: 600px) {
+  .cosmic-root .cosmic-hero > .cosmic-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+
+/* ==========================================================
+   Reading Universe - compact exploration workspace
+   ========================================================== */
+
+.cosmic-root:has(.cosmic-workspace) > .cosmic-tabs {
+  display: none;
+}
+
+.cosmic-workspace {
+  min-width: 0;
+  width: 100%;
+}
+
+.cosmic-workspace-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  padding: 8px 0 14px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--cosmic-border);
+}
+
+.cosmic-workspace-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cosmic-workspace-identity h1 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -.035em;
+}
+
+.cosmic-workspace-back {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+.cosmic-workspace-indicator {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.cosmic-workspace-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.cosmic-workspace-nav button {
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--theme-muted, #a7b0c9);
+  cursor: pointer;
+}
+
+.cosmic-workspace-nav button[aria-pressed="true"] {
+  color: var(--theme-text, #eef0ff);
+  border-bottom-color: var(--cosmic-accent);
+  background: transparent;
+}
+
+.cosmic-workspace-stats {
+  display: flex;
+  gap: 14px;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--cosmic-muted);
+}
+
+.cosmic-workspace .cosmic-continuity-panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.cosmic-workspace .cosmic-continuity-detail {
+  margin: 0;
+}
+
+.cosmic-continuity-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+
+.cosmic-continuity-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--cosmic-muted);
+}
+
+.cosmic-continuity-toolbar select {
+  padding: 9px 12px;
+  max-width: 100%;
+  background: #151a2b;
+  color: #e7e9ff;
+  border: 1px solid #8997d34d;
+  border-radius: 8px;
+}
+
+.cosmic-continuity-coverage {
+  font-size: 12px;
+  color: var(--cosmic-muted);
+}
+
+@media (max-width: 760px) {
+  .cosmic-workspace-nav {
+    order: 3;
+    width: 100%;
+  }
+
+  .cosmic-workspace-stats {
+    font-size: 11px;
+  }
+
+  .cosmic-workspace-toolbar {
+    gap: 8px 14px;
+  }
+}

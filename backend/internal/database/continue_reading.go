@@ -29,7 +29,7 @@ func ContinueReading(
 	rows, err := db.Query(`
 SELECT
 b.id,
-b.title,
+`+bookDisplayTitle("b")+` AS display_title,
 b.path,
 b.relative_path,
 b.format,

@@ -1,6 +1,9 @@
 package api
 
 import (
+	"database/sql"
+	"errors"
+	"hermes/internal/database"
 	"log"
 	"net/http"
 	"time"
@@ -47,6 +50,26 @@ func (a *API) serveThumbnail(
 		book.Modified,
 		book.Size,
 	)
+
+	// Manual artwork takes priority over generated covers.
+	// Original artwork remains accessible to the editor.
+	if r.URL.Query().Get("original") != "1" {
+		artwork, err := database.GetBookArtwork(a.db, book.ID)
+
+		if err == nil {
+			customPath, pathErr := thumbnail.CustomArtworkPath(
+				artwork.ArtworkKey,
+			)
+
+			if pathErr == nil && thumbnail.CoverExists(customPath) {
+				destination = customPath
+			}
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			log.Printf("Get custom artwork: %v", err)
+			writeError(w, 500, "Unable to retrieve artwork")
+			return
+		}
+	}
 
 	// Missing artwork is handled by the cover status endpoint.
 	if !thumbnail.CoverExists(destination) {

@@ -58,6 +58,30 @@ var workers = make(
 
 // Generate reads a bounded image source, checks dimensions before decoding, resizes with Lanczos filtering and composites transparent images onto white. Encodes JPEG to a temporary file in the destination directory before renaming it. Returns read, decode, validation or filesystem errors; caller owns source.
 func Generate(source io.Reader, destination string) error {
+	return generate(source, destination, nil)
+}
+
+// GenerateCropped creates a high-quality cover from a
+// normalized selection of the original full-resolution image.
+func GenerateCropped(
+	source io.Reader,
+	destination string,
+	crop CropRectangle,
+) error {
+	if err := crop.Validate(); err != nil {
+		return err
+	}
+
+	return generate(source, destination, &crop)
+}
+
+// generate shares the bounded decoding and encoding pipeline
+// between original and manually cropped cover artwork.
+func generate(
+	source io.Reader,
+	destination string,
+	crop *CropRectangle,
+) error {
 	workers <- struct{}{}
 	defer func() { <-workers }()
 
@@ -85,6 +109,15 @@ func Generate(source io.Reader, destination string) error {
 	img, err := decodeCover(data, config, format)
 	if err != nil {
 		return err
+	}
+
+	if crop != nil {
+		bounds, err := crop.PixelBounds(img.Bounds())
+		if err != nil {
+			return err
+		}
+
+		img = imaging.Crop(img, bounds)
 	}
 
 	width := img.Bounds().Dx()

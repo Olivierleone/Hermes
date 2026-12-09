@@ -1,0 +1,298 @@
+/* ==========================================================
+   Story encyclopedia inspector
+   ========================================================== */
+
+.chronology-viewer .story-inspector {
+    width: min(390px, calc(100% - 28px));
+    padding: 20px;
+}
+
+.story-inspector-header {
+    margin-bottom: 20px;
+}
+
+.story-inspector-header .cosmic-kicker {
+    display: block;
+    color: #bba7f3;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.story-inspector-header h3 {
+    font-size: 23px;
+    line-height: 1.25;
+    margin: 12px 0;
+}
+
+.story-inspector .story-inspector-issue {
+    color: #d7d5e7;
+    font-size: 13px;
+}
+
+.story-inspector .story-inspector-date {
+    color: #a9b4cd;
+    font-size: 12px;
+}
+
+.story-inspector section {
+    margin: 20px 0;
+}
+
+.story-inspector h4 {
+    margin: 0 0 10px;
+    color: #e6defb;
+    font-size: 15px;
+}
+
+.story-inspector .story-inspector-description {
+    font-size: 14px;
+    line-height: 1.75;
+    white-space: pre-line;
+}
+
+.story-inspector .story-inspector-muted {
+    color: #9da8c0;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* Local ownership and reading action */
+
+.story-inspector-availability {
+    padding: 13px;
+    border: 1px solid #70d5cb35;
+    border-radius: 9px;
+    background: #16322f40;
+    color: #9adbd2;
+    font-size: 12px;
+}
+
+.chronology-viewer
+.story-inspector
+button.story-inspector-read {
+    width: 100%;
+    padding: 13px;
+    font-weight: 650;
+    background: #30284d;
+    border-color: #a99be675;
+}
+
+/* On-demand local page previews */
+
+.story-inspector-preview figure {
+    margin: 12px 0;
+}
+
+.story-inspector-preview img {
+    display: block;
+    width: 100%;
+    max-height: 520px;
+    object-fit: contain;
+    border-radius: 6px;
+    background: #090d19;
+}
+
+.story-inspector-preview figcaption {
+    margin-top: 8px;
+    color: #9da8c0;
+    font-size: 11px;
+    text-align: center;
+}
+
+/* Connected stories */
+
+.story-inspector-related {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 9px;
+    padding: 10px;
+    border: 1px solid #9284be30;
+    border-radius: 7px;
+}
+
+.story-inspector-related small {
+    color: #a8abc0;
+}
+
+/* Technical information stays collapsed by default */
+
+.story-inspector-sources {
+    border-top: 1px solid #9284be40;
+    margin-top: 24px;
+    padding-top: 16px;
+}
+
+.story-inspector-sources summary {
+    cursor: pointer;
+    color: #b9b3d4;
+    font-size: 12px;
+}
+
+.story-inspector-sources p {
+    font-size: 11px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+/* Story inspector layout isolation */
+
+.chronology-viewer .story-inspector {
+    display: block;
+    box-sizing: border-box;
+    overflow-x: hidden;
+}
+
+.chronology-viewer
+.story-inspector
+header.story-inspector-header {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    padding: 0;
+    margin: 0 0 20px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.chronology-viewer
+.story-inspector
+.story-inspector-header > * {
+    display: block;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+    box-sizing: border-box;
+}
+
+.chronology-viewer
+.story-inspector
+.story-inspector-header h3 {
+    font-size: 23px;
+    line-height: 1.3;
+    letter-spacing: -.02em;
+}
+
+.chronology-viewer
+.story-inspector
+.story-inspector-header .cosmic-kicker {
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: .08em;
+}
+
+.chronology-viewer
+.story-inspector
+.story-inspector-header .story-inspector-issue,
+.chronology-viewer
+.story-inspector
+.story-inspector-header .story-inspector-date {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.story-inspector section {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+
+/* ==========================================================
+   Offline descriptions and publication information
+   ========================================================== */
+
+.story-inspector .story-inspector-release {
+    font-size: 12px;
+    color: #9da8c0;
+    line-height: 1.5;
+}
+
+.story-inspector-spoiler {
+    display: block;
+    margin-bottom: 12px;
+    font-size: 11px;
+    color: #b8a88d;
+}
+
+.story-inspector-story-title {
+    margin: 10px 0;
+    color: #dcd4f4;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.story-inspector-full-synopsis {
+    margin: 14px 0;
+    padding: 12px;
+    border: 1px solid #9284be35;
+    border-radius: 8px;
+    background: #111526;
+}
+
+.story-inspector-full-synopsis summary {
+    cursor: pointer;
+    color: #c4b5ed;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.story-inspector-full-synopsis article {
+    margin-top: 16px;
+}
+
+.story-inspector-full-synopsis h5 {
+    color: #e6defb;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 8px;
+}
+
+.story-inspector-full-synopsis p {
+    overflow-wrap: anywhere;
+}
+
+/* Original issue preview controls and local artwork. */
+
+.story-inspector-preview > button {
+    display: block;
+    margin-top: 10px;
+}
+
+.story-inspector-preview figure {
+    margin: 14px 0 0;
+    width: 100%;
+}
+
+.story-inspector-preview figure img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 600px;
+    object-fit: contain;
+    margin-inline: auto;
+    border-radius: 6px;
+}
+
+.story-inspector-preview figcaption {
+    margin-top: 8px;
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}

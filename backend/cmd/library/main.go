@@ -15,8 +15,13 @@ import (
 	"time"
 
 	"hermes/internal/api"
+	"hermes/internal/catalog"
 	"hermes/internal/coverqueue"
 	"hermes/internal/database"
+	"hermes/internal/lore"
+	"hermes/internal/metadata"
+	"hermes/internal/metadataqueue"
+	"hermes/internal/offline"
 )
 
 // listenAddress returns the configured HTTP listening address.
@@ -122,6 +127,17 @@ func run(ctx context.Context, filename string) error {
 		return fmt.Errorf("prune cover jobs: %w", err)
 	}
 
+	// Recover interrupted metadata extraction tasks.
+	if err := database.RecoverMetadataJobs(db); err != nil {
+		return fmt.Errorf("recover metadata jobs: %w", err)
+	}
+
+	if err := database.PruneMetadataJobs(
+		db, metadata.ParserVersion,
+	); err != nil {
+		return fmt.Errorf("prune metadata jobs: %w", err)
+	}
+
 	dispatcher := coverqueue.NewDispatcher(db)
 
 	handler := api.New(db)
@@ -130,6 +146,85 @@ func run(ctx context.Context, filename string) error {
 	// Recover scheduling requests interrupted by a previous shutdown.
 	if err := handler.RequestInitialCoverScheduling(); err != nil {
 		return fmt.Errorf("startup cover scheduling: %w", err)
+	}
+
+	// Start the sequential background metadata worker.
+	metadataWorker := metadataqueue.New(db)
+
+	// Offline metadata is optional and independent of
+	// the main library database and reader.
+	if metadataPath := strings.TrimSpace(
+		os.Getenv("HERMES_METADATA_DB"),
+	); metadataPath != "" {
+		provider, err := offline.Open(metadataPath)
+
+		if err != nil {
+			log.Printf("Offline metadata unavailable: %v", err)
+		} else {
+			defer provider.Close()
+
+			metadataWorker.SetOfflineProvider(provider)
+			handler.SetOfflineProvider(provider)
+
+			log.Printf(
+				"Offline metadata enabled: snapshot %s",
+				provider.Snapshot,
+			)
+		}
+	}
+
+	// Optional offline issue descriptions.
+	if synopsisPath := strings.TrimSpace(
+		os.Getenv("HERMES_SYNOPSIS_DB"),
+	); synopsisPath != "" {
+		provider, err := offline.OpenSynopsis(synopsisPath)
+
+		if err != nil {
+			log.Printf("Offline synopses unavailable: %v", err)
+		} else {
+			defer provider.Close()
+			handler.SetSynopsisProvider(provider)
+			log.Println("Offline comic synopses enabled")
+		}
+	}
+
+	if loreDir := strings.TrimSpace(
+		os.Getenv("HERMES_LORE_DIR"),
+	); loreDir != "" {
+		synchronizer, err := lore.NewSynchronizer(
+			db, loreDir,
+		)
+
+		if err != nil {
+			return fmt.Errorf(
+				"initialize lore synchronization: %w", err,
+			)
+		}
+
+		metadataWorker.SetLoreSynchronizer(synchronizer)
+
+		log.Printf("Local lore synchronization: %s", loreDir)
+	}
+
+	if catalogDir := strings.TrimSpace(
+		os.Getenv("HERMES_CATALOG_DIR"),
+	); catalogDir != "" {
+		synchronizer, err := catalog.NewSynchronizer(
+			db, catalogDir,
+		)
+
+		if err != nil {
+			return fmt.Errorf(
+				"initialize catalog synchronization: %w", err,
+			)
+		}
+
+		metadataWorker.SetCatalogSynchronizer(synchronizer)
+
+		log.Printf(
+			"External catalog synchronization: %s",
+			catalogDir,
+		)
 	}
 
 	workerContext, stopWorkers := context.WithCancel(ctx)
@@ -153,6 +248,13 @@ func run(ctx context.Context, filename string) error {
 		dispatcher.Run(workerContext)
 	}()
 
+	metadataDone := make(chan struct{})
+
+	go func() {
+		defer close(metadataDone)
+		metadataWorker.Run(workerContext)
+	}()
+
 	mux := http.NewServeMux()
 
 	handler.Register(mux)
@@ -170,6 +272,7 @@ func run(ctx context.Context, filename string) error {
 	log.Printf("Database: %s", dbPath)
 	log.Printf("Listening on %s", server.Addr)
 	log.Printf("Background cover workers: %d", count)
+	log.Printf("Metadata worker: enabled (parser v%d)", metadata.ParserVersion)
 
 	serverDone := make(chan error, 1)
 
@@ -202,6 +305,9 @@ func run(ctx context.Context, filename string) error {
 	// Active background cover jobs may finish before exit.
 	<-dispatcherDone
 	<-workersDone
+	<-metadataDone
+
+	log.Println("Background metadata worker stopped")
 
 	log.Println("Background cover workers stopped")
 
