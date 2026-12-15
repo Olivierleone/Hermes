@@ -5,6 +5,8 @@
 
 **Your collection. Infinite worlds.**
 
+[**v0.6.0 — The Multiverse Update**](RELEASE-v0.6.0.md)
+
 A fast, self-hosted comic and manga library built for your own hardware.
 
 ![Version](https://img.shields.io/badge/HERMES-v0.6.0-F5C344?style=for-the-badge&labelColor=17171B)
@@ -14,7 +16,7 @@ A fast, self-hosted comic and manga library built for your own hardware.
 
 ![Self hosted](https://img.shields.io/badge/Self--hosted-Local-F5C344?style=flat-square)
 ![Frontend tests](https://img.shields.io/badge/Frontend_tests-183%2F183-2EA043?style=flat-square)
-![HTTP benchmark](https://img.shields.io/badge/HTTP_benchmark-219%2F219-2EA043?style=flat-square)
+![v0.5.0 HTTP benchmark](https://img.shields.io/badge/v0.5.0_HTTP_benchmark-219%2F219-2EA043?style=flat-square)
 
 [Features](#features) · [Screenshots](#screenshots) · [Performance](#performance) · [Getting started](#getting-started) · [Configuration](#configuration) · [Release notes](RELEASE-v0.6.0.md)
 
@@ -31,6 +33,14 @@ Hermes started with a simple problem: opening a comic stored on a NAS should not
 Built with Go, SQLite, React and TypeScript, Hermes works with existing media directories and is designed with mechanical hard drives in mind.
 
 ## At a glance
+
+| Standalone Linux binary (RC4) | Server RSS (RC3) | Sampled page requests (RC3) | Frontend tests |
+| :---: | :---: | :---: | :---: |
+| **23.87 MiB** | **53.2 MiB** | **2.01–60.89 ms** | **183/183** |
+
+Short NAS session; excludes browser and separate OCR processes. These are observations, not minimum hardware requirements.
+
+### Historical v0.5.0 archive benchmarks
 
 | Small CBR opening | Large CBR opening | Startup RSS | Persistent RAR indexes |
 | :---: | :---: | :---: | :---: |
@@ -59,7 +69,7 @@ Explore alternate realities through an interactive planetary atlas, with decorat
 
 ### Interactive chronology
 
-Explore branching realities, expand connected timelines and inspect story placements. Jump into matched collected editions where available. Unverified issue locations remain explicitly unverified.
+Explore the redesigned cinematic timeline with expandable branches, a minimap, timeline backgrounds and story inspection. Jump into matched collected editions where available. Unverified issue locations remain explicitly unverified.
 
 ![Cinematic branching chronology](docs/screenshots/chronology.webp)
 
@@ -91,7 +101,7 @@ Screenshots show a development library. Comic artwork belongs to its respective 
 
 ## Features
 
-New in v0.6.0: standalone deployment, authenticated accounts, personal reading journeys, cinematic branching timelines, Multiverse Atlas, decoded image replacement for smoother page transitions, hardened archive access, and optional Metron integration with experimental omnibus recognition. See the [release notes](RELEASE-v0.6.0.md) for details.
+New in **The Multiverse Update (v0.6.0)**: standalone deployment, authenticated accounts, personal reading journeys, cinematic branching timelines, Multiverse Atlas, decoded image replacement for smoother page transitions, hardened archive access, and optional Metron integration with experimental omnibus recognition. The release also adds avatars, browser-local login mosaics, encrypted optional integration credentials, bounded ZIP/RAR processing, optional ZIP64 compatibility, resumable recognition, and architecture cleanup. See the [release notes](RELEASE-v0.6.0.md) for details.
 
 
 | 📚 Library & organization | 📖 Reading experience |
@@ -152,6 +162,17 @@ New in v0.6.0: standalone deployment, authenticated accounts, personal reading j
 RC3 measurements are from a short NAS session, exclude browser and OCR memory, and do not establish minimum hardware requirements. Historical benchmarks below are retained for comparison, not directly comparable workloads.
 
 
+### v0.6.0 — recognition and consolidation
+
+| Improvement | Observed result |
+| --- | ---: |
+| Native scan, 899-page CBZ, 1 vs. 8 workers | 71.487 → 14.013 s (5.10×) |
+| Synthetic native feature extraction, 100 pages | ~233 → 98.51 ms (2.37×) |
+| Synthetic feature allocation count | ~3.94 million → 4,658 (99.88% fewer) |
+| Decorative public assets during consolidation | 7.38 → 2.07 MiB (~71.95% reduction) |
+
+The scanning and feature benchmarks were measured on the development desktop, not the NAS; they do not measure end-to-end OCR or reader latency. One worker remains the default. Experimental recognition results, benchmark caveats and security changes are documented in [The Multiverse Update release notes](RELEASE-v0.6.0.md).
+
 ### v0.5.0 — archive engine
 
 | Operation | Observed latency |
@@ -205,6 +226,8 @@ Archive structure matters too. CBZ and non-solid CBR files generally allow more 
 
 ## Getting started
 
+See the [installation guide](INSTALL.md) for setup, configuration and backups. Fresh-install testing of the downloadable package is deferred.
+
 Hermes v0.6.0 supports a standalone executable with the production web interface embedded. Node.js is required to build the frontend, not to run the resulting server.
 
 Before starting, follow [Authentication and accounts](docs/AUTHENTICATION.md) to back up an existing database, create the first administrator locally and configure the exact public origin. HTTPS is the default; explicit private-network HTTP is available for trusted LANs only.
@@ -214,9 +237,11 @@ Before starting, follow [Authentication and accounts](docs/AUTHENTICATION.md) to
 ```sh
 (cd frontend && npm ci && npm run build)
 mkdir -p backend/cmd/library/webdist
-# Replace generated webdist contents with the fresh dist build.
+# Clear only generated webdist assets before copying the fresh build.
+find backend/cmd/library/webdist -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
 cp -a frontend/dist/. backend/cmd/library/webdist/
 (cd backend && CGO_ENABLED=0 go build -tags hermes_web -trimpath -o hermes-server ./cmd/library)
+(cd backend && CGO_ENABLED=0 go build -trimpath -o hermes-admin ./cmd/admin)
 ```
 
 Use a clean generated `webdist` directory and verify no user artwork is present in the frontend build. See the authentication guide for setup and startup configuration.
@@ -399,6 +424,8 @@ Hermes is a young project. The following are not implemented or not yet offered 
 - Automatic deletion of stale persistent indexes.
 - Official container installation or native mobile application.
 - Automatic library watching and server-side translation.
+- Dedicated low-end hardware and Linux OCR validation; fresh-install package testing.
+- Experimental omnibus recognition requires review; inferred issue boundaries are not guaranteed.
 
 ## Roadmap
 
