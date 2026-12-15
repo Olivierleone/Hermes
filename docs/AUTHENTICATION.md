@@ -65,8 +65,9 @@ does not reopen bootstrap, delete accounts, or modify reading progress.
 Set `HERMES_PUBLIC_ORIGIN` to the exact browser origin, including scheme and any
 non-default port, without a path. Production mode requires HTTPS. Terminate TLS
 at your independently configured reverse proxy and expose frontend and `/api`
-under that same origin. The backend does not serve the frontend bundle or terminate
-TLS itself. Forwarded client-IP/scheme headers are deliberately not trusted.
+under that same origin. Standalone builds compiled with the hermes_web build tag serve the
+embedded production frontend and API from the same executable.
+Hermes does not terminate TLS itself. Forwarded client-IP/scheme headers are deliberately not trusted.
 Rate limits use the direct connection IP, so proxy users share that limit.
 
 For local development only:
@@ -91,7 +92,7 @@ local scripts and styles. A production starting point is `default-src 'self';
 script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
 connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`.
 Vite development needs its own websocket allowances. Validate proxy behavior
-before deployment; no hosting or NAS configuration is changed by this work.
+before exposing Hermes through a reverse proxy.
 
 ## Session and permission behavior
 
@@ -190,3 +191,21 @@ through public port forwarding. Tailscale provides encrypted transport.
 Production web builds use the hermes_web build tag with the compiled
 frontend copied into backend/cmd/library/webdist before compilation.
 Backend-only builds continue to support the separate development frontend.
+
+
+## Production deployment validation
+
+The standalone v0.6.0 release candidate was deployed on a Linux x86-64 NAS.
+Backend health, embedded frontend delivery and Content Security Policy
+headers were verified.
+
+The embedded frontend does not require Node.js or Vite at runtime.
+The local administrator utility is still required for initial setup
+and account recovery.
+
+Keep consistent database backups and preserve the integration encryption
+key separately when encrypted Metron credentials are configured.
+
+Plain private-network HTTP remains an explicit opt-in.
+HTTPS is recommended, and public port forwarding of plain HTTP
+is not supported.

@@ -51,11 +51,23 @@ Explore franchises, connected stories and alternate realities across your collec
 
 ![Reading Universe dashboard](docs/screenshots/universes.webp)
 
+### Multiverse Atlas
+
+Explore alternate realities through an interactive planetary atlas, with decorative worlds, reality descriptions and associated characters. Planet positions are illustrative, not claims of canonical relationships.
+
+![Multiverse Atlas](docs/screenshots/multiverse.webp)
+
 ### Interactive chronology
 
-Explore story placements in fictional timelines, inspect story details and jump into matched collected editions. Unverified issue locations remain explicitly unverified.
+Explore branching realities, expand connected timelines and inspect story placements. Jump into matched collected editions where available. Unverified issue locations remain explicitly unverified.
 
-![Marvel 2099 chronology and story inspector](docs/screenshots/chronology.webp)
+![Cinematic branching chronology](docs/screenshots/chronology.webp)
+
+### Your private universe
+
+Administrator and reader accounts protect the library and keep progress and preferences separate. The optional login mosaic uses covers remembered on the current browser; disable and forget it on shared devices.
+
+![Hermes login screen](docs/screenshots/login.webp)
 
 ### Original-quality reading
 
@@ -78,6 +90,9 @@ Screenshots show a development library. Comic artwork belongs to its respective 
 ---
 
 ## Features
+
+New in v0.6.0: standalone deployment, authenticated accounts, personal reading journeys, cinematic branching timelines, Multiverse Atlas, decoded image replacement for smoother page transitions, hardened archive access, and optional Metron integration with experimental omnibus recognition. See the [release notes](RELEASE-v0.6.0.md) for details.
+
 
 | 📚 Library & organization | 📖 Reading experience |
 | :--- | :--- |
@@ -123,20 +138,18 @@ Screenshots show a development library. Comic artwork belongs to its respective 
 
 ## Performance
 
-### v0.6.0 - standalone production deployment
+### v0.6.0 — standalone release candidates
 
 | Measurement | Observed result |
 | --- | ---: |
-| Linux x86-64 executable with embedded frontend | 23.89 MiB |
-| Backend resident memory | 53.2 MiB |
-| Observed peak resident memory | 84.1 MiB |
-| Swap usage | 0 MiB |
-| Sampled successful page requests | 2.01-60.89 ms |
+| RC4 Linux x86-64 executable | 23.87 MiB |
+| RC3 resident memory snapshot | 53.2 MiB |
+| RC3 observed peak RSS | 84.1 MiB |
+| RC3 swap | 0 MiB |
+| RC3 sampled page delivery | 2.01–60.89 ms |
 | Frontend tests | 183/183 |
 
-These measurements were recorded during a short RC3 session on the development NAS.
-They exclude browser memory and separate OCR processes.
-They are not minimum hardware requirements or guaranteed cold-storage performance.
+RC3 measurements are from a short NAS session, exclude browser and OCR memory, and do not establish minimum hardware requirements. Historical benchmarks below are retained for comparison, not directly comparable workloads.
 
 
 ### v0.5.0 — archive engine
@@ -192,19 +205,25 @@ Archive structure matters too. CBZ and non-solid CBR files generally allow more 
 
 ## Getting started
 
-Hermes v0.6.0 requires administrator setup and authentication.
-Before starting this checkout, follow [Authentication and accounts](docs/AUTHENTICATION.md)
-to back up an existing database, create the first administrator locally, and set
-`HERMES_PUBLIC_ORIGIN`. Local HTTP development also requires `HERMES_DEV_HTTP=1`
-and a loopback listener. Historical v0.5.0 benchmarks below are unchanged.
+Hermes v0.6.0 supports a standalone executable with the production web interface embedded. Node.js is required to build the frontend, not to run the resulting server.
 
-Hermes supports a standalone executable containing both the backend and production web interface.
+Before starting, follow [Authentication and accounts](docs/AUTHENTICATION.md) to back up an existing database, create the first administrator locally and configure the exact public origin. HTTPS is the default; explicit private-network HTTP is available for trusted LANs only.
 
-For production packaging, build the frontend, copy the contents of `frontend/dist` into `backend/cmd/library/webdist`, and compile the backend with the `hermes_web` build tag.
+### Build the standalone server (Linux)
 
-The resulting executable does not require Node.js or a separate frontend server at runtime.
+```sh
+(cd frontend && npm ci && npm run build)
+mkdir -p backend/cmd/library/webdist
+# Replace generated webdist contents with the fresh dist build.
+cp -a frontend/dist/. backend/cmd/library/webdist/
+(cd backend && CGO_ENABLED=0 go build -tags hermes_web -trimpath -o hermes-server ./cmd/library)
+```
 
-Follow the authentication guide before starting the server. The separate backend and Vite instructions below remain available for development.
+Use a clean generated `webdist` directory and verify no user artwork is present in the frontend build. See the authentication guide for setup and startup configuration.
+
+### Separate development frontend
+
+The following instructions are for development, not public deployment. Configure authentication and the exact development origin before starting either process.
 
 ### Requirements
 
@@ -222,6 +241,7 @@ From the repository root, on Linux:
 ```sh
 cd backend
 go build -o hermes-server ./cmd/library
+export HERMES_PUBLIC_ORIGIN=http://127.0.0.1:5173 HERMES_DEV_HTTP=1
 mkdir -p ./data ./cache
 
 HERMES_ADDR=127.0.0.1:8099 \
@@ -230,7 +250,7 @@ HERMES_CACHE_DIR="$PWD/cache" \
 ./hermes-server "$PWD/data/hermes.db"
 ```
 
-Replace the example media paths with existing absolute directories on the machine running Hermes. The database is initialized automatically.
+Replace the example media paths with existing absolute directories on the machine running Hermes. The database schema is initialized automatically; first administrator setup is a separate required step.
 
 On Windows, using PowerShell:
 
@@ -239,6 +259,8 @@ cd backend
 go build -o hermes-server.exe ./cmd/library
 New-Item -ItemType Directory -Force data, cache | Out-Null
 
+$env:HERMES_PUBLIC_ORIGIN = "http://127.0.0.1:5173"
+$env:HERMES_DEV_HTTP = "1"
 $env:HERMES_ADDR = "127.0.0.1:8099"
 $env:HERMES_ALLOWED_ROOTS = "D:\Comics;D:\Manga"
 $env:HERMES_CACHE_DIR = "$PWD\cache"
@@ -304,7 +326,7 @@ For Turbo JPEG decoding, `djpeg` must be available on the backend machine's `PAT
 
 ## Security and storage
 
-**The v0.6.0 working tree requires authentication and supports administrator/reader accounts.** Follow [local administrator setup and HTTPS configuration](docs/AUTHENTICATION.md) before using it. Keep access restricted while browser, proxy and deployment validation remain pending. The v0.5.0 release had no built-in authentication. Explicitly configure the backend listen address and protect it behind the intended HTTPS boundary.
+**Hermes v0.6.0 requires authentication and supports administrator/reader accounts.** Follow [local administrator setup and HTTPS configuration](docs/AUTHENTICATION.md) before using it. Keep access restricted; HTTPS reverse-proxy configurations require independent validation. The v0.5.0 release had no built-in authentication. Explicitly configure the backend listen address and protect it behind the intended HTTPS boundary.
 
 Run the backend as an unprivileged user. Give it read access to your media and write access only to the database and cache locations it needs. Library root validation is an additional safeguard, not a substitute for operating-system permissions or trusted filesystem ownership.
 
@@ -380,7 +402,7 @@ Hermes is a young project. The following are not implemented or not yet offered 
 
 ## Roadmap
 
-Series grouping, metadata and universe organization have expanded in v0.5.0. Authentication and more complete deployment options remain important before Hermes can be recommended for wider access. Reader improvements, OPDS support, mobile web usability and optional translation are longer-term goals.
+Series grouping, metadata and universe organization have expanded in v0.5.0. Authentication and standalone deployment are now available; broader deployment validation remains a goal. Reader improvements, OPDS support, mobile web usability and optional translation are longer-term goals.
 
 The order may change as the project develops. The goal remains the same: a reader that is quick to open, comfortable to use and practical to host on ordinary hardware.
 
