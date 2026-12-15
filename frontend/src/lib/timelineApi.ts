@@ -1,3 +1,4 @@
+import { authFetch } from "./authSession";
 import type { Book } from "./api";
 
 /** Supported reading timeline categories. */
@@ -173,7 +174,7 @@ async function timelineResponse(
   url: string,
   options?: RequestInit
 ): Promise<Response> {
-  const response = await fetch(url, {
+  const response = await authFetch(url, {
     cache: "no-store",
     ...options,
   });

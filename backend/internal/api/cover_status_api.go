@@ -18,7 +18,7 @@ func (a *API) serveCoverStatus(
 ) {
 	w.Header().Set("Cache-Control", "no-store")
 
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}

@@ -410,6 +410,9 @@ function ChronologyViewerSession({
             </p>
           )}
 
+          {/* HERMES_TIMELINE_INSPECTOR_V2 */}
+          <div className={`timeline-workspace-body${selected && selectedPage ? " has-inspector" : ""}`}>
+            <div className="timeline-workspace-map">
           <ChronologyGraph
             key={`${continuityId}-${page}-${viewMode}`}
             viewMode={viewMode}
@@ -431,7 +434,9 @@ function ChronologyViewerSession({
             }}
           />
 
+          </div>
           {selected && selectedPage && (
+            <div className="timeline-inspector-dock">
             <ChronologyStoryInspector
               key={selected.id}
               node={selected}
@@ -443,7 +448,9 @@ function ChronologyViewerSession({
               onOpen={() => void openComic(selected)}
               onOpenIssue={() => void openComic(selected, true)}
             />
+            </div>
           )}
+          </div>
 
           <div className="chronology-pagination">
             <button

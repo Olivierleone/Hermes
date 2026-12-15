@@ -29,7 +29,7 @@ type LibraryResult struct {
 }
 
 // ListBooks returns available books ordered by case-insensitive title and ID. Search is a title substring, format is optional, and the first optional status selects unread, reading or completed. Defaults to 100 rows, caps at 500 and clamps negative offsets.
-func ListBooks(
+func ListBooksForUser(userID string,
 	db *sql.DB,
 	search string,
 	format string,
@@ -90,24 +90,26 @@ func ListBooks(
 		args = append(args, strings.ToLower(format))
 	}
 
+	progressJoin := " LEFT JOIN " + progressSource(userID) + " account_progress ON account_progress.book_id = books.id"
+	countJoin := ""
 	if len(status) > 0 {
 		switch strings.ToLower(status[0]) {
 		case "unread":
-			conditions = append(conditions,
-				"NOT EXISTS (SELECT 1 FROM reading_progress p WHERE p.book_id = books.id)")
+			conditions = append(conditions, "account_progress.book_id IS NULL")
+			countJoin = progressJoin
 		case "reading":
-			conditions = append(conditions,
-				"EXISTS (SELECT 1 FROM reading_progress p WHERE p.book_id = books.id AND p.completed = 0)")
+			conditions = append(conditions, "account_progress.completed = 0")
+			countJoin = progressJoin
 		case "completed":
-			conditions = append(conditions,
-				"EXISTS (SELECT 1 FROM reading_progress p WHERE p.book_id = books.id AND p.completed = 1)")
+			conditions = append(conditions, "account_progress.completed = 1")
+			countJoin = progressJoin
 		}
 	}
 
 	where := strings.Join(conditions, " AND ")
 
 	err := db.QueryRow(
-		"SELECT COUNT(*) FROM books WHERE "+where,
+		"SELECT COUNT(*) FROM books"+countJoin+" WHERE "+where,
 		args...,
 	).Scan(&result.Total)
 
@@ -134,11 +136,9 @@ id`
 	query := `
 SELECT id, ` + bookDisplayTitle("books") + ` AS display_title, path, relative_path,
        format, size, modified, page_count,
-       COALESCE((SELECT current_page FROM reading_progress
-                 WHERE book_id = books.id), 0),
-       COALESCE((SELECT completed FROM reading_progress
-                 WHERE book_id = books.id), 0)
-FROM books
+       COALESCE(account_progress.current_page, 0),
+       COALESCE(account_progress.completed, 0)
+FROM books` + progressJoin + `
 WHERE ` + where + `
 ORDER BY ` + orderBy + `
 LIMIT ? OFFSET ?
@@ -179,15 +179,15 @@ LIMIT ? OFFSET ?
 }
 
 // GetBook returns one available book by ID with progress fields, or sql.ErrNoRows if absent or unavailable.
-func GetBook(db *sql.DB, id string) (BookRecord, error) {
+func GetBookForUser(userID string, db *sql.DB, id string) (BookRecord, error) {
 	var book BookRecord
 
 	err := db.QueryRow(`
 SELECT id, `+bookDisplayTitle("books")+` AS display_title, path, relative_path,
        format, size, modified, page_count,
-       COALESCE((SELECT current_page FROM reading_progress
+       COALESCE((SELECT current_page FROM `+progressSource(userID)+`
                  WHERE book_id = books.id), 0),
-       COALESCE((SELECT completed FROM reading_progress
+       COALESCE((SELECT completed FROM `+progressSource(userID)+`
                  WHERE book_id = books.id), 0)
 FROM books
 WHERE id = ? AND available = 1
@@ -217,4 +217,10 @@ AND page_count != ?
 `, count, id, count)
 
 	return err
+}
+func ListBooks(db *sql.DB, search string, format string, limit int, offset int, status ...string) (LibraryResult, error) {
+	return ListBooksForUser("", db, search, format, limit, offset, status...)
+}
+func GetBook(db *sql.DB, id string) (BookRecord, error) {
+	return GetBookForUser("", db, id)
 }

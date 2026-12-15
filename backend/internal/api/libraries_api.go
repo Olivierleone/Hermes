@@ -59,6 +59,11 @@ func (a *API) listLibraries(
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
+	if identity(r).Role == "reader" {
+		for i := range libraries {
+			libraries[i].RootPath = ""
+		}
+	}
 	writeJSON(w, 200, libraries)
 }
 
@@ -83,6 +88,9 @@ func (a *API) getLibrary(
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
+	if identity(r).Role == "reader" {
+		library.RootPath = ""
+	}
 	writeJSON(w, 200, library)
 }
 

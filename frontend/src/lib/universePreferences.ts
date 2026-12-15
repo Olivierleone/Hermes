@@ -1,3 +1,4 @@
+import { preferenceStorage } from "./authSession";
 const PREFIX = "hermes.universe.";
 
 /** Reads a preference safely when browser storage is available. */
@@ -6,7 +7,7 @@ export function readUniversePreference(
   fallback = "",
 ): string {
   try {
-    return localStorage.getItem(PREFIX + key) ?? fallback;
+    return preferenceStorage.getItem(PREFIX + key) ?? fallback;
   } catch {
     return fallback;
   }
@@ -18,7 +19,7 @@ export function writeUniversePreference(
   value: string,
 ): void {
   try {
-    localStorage.setItem(PREFIX + key, value);
+    preferenceStorage.setItem(PREFIX + key, value);
   } catch {
     // Navigation remains functional without persistent storage.
   }

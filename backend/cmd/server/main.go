@@ -83,7 +83,7 @@ func main() {
 	})
 
 	server := &http.Server{
-		Addr:              "0.0.0.0:8099",
+		Addr:              "127.0.0.1:8099",
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
@@ -91,7 +91,7 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	log.Println("Hermes is running on port 8099")
+	log.Println("Legacy development server: loopback only, without authentication")
 
 	if err := server.ListenAndServe(); err != nil {
 		log.Fatal(err)

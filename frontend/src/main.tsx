@@ -1,7 +1,8 @@
-import React, { Activity, useEffect, useState } from "react";
+import { Activity, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import LibraryPage from "./pages/LibraryPage";
 import ReaderPage from "./pages/ReaderPage";
+import AuthGate from "./components/AuthGate";
 import type { Book } from "./lib/api";
 import "./style.css";
 import "./library.css";
@@ -55,7 +56,8 @@ function App() {
 
       {selectedBook && (
         <ReaderPage
-          key={selectedBook.id}
+          key={`${selectedBook.id}:${selectedBook.readerEntry?.journey?.stepId ?? ""}:${selectedBook.readerEntry?.page ?? ""}`}
+          onOpen={book => setSelectedBook(book)}
           bookId={selectedBook.id}
           entry={selectedBook.readerEntry}
           onBack={closeBook}
@@ -65,4 +67,4 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<AuthGate><App /></AuthGate>);

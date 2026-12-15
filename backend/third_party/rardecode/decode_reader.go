@@ -3,6 +3,7 @@ package rardecode
 import (
 	"errors"
 	"io"
+	"time"
 )
 
 const (
@@ -49,6 +50,10 @@ func (d invalidDecoder) fill(dr *decodeReader) error {
 
 // decodeReader implements io.Reader for decoding compressed data in RAR archives.
 type decodeReader struct {
+	hermesSolidRemaining int64
+	hermesSolidDeadline  time.Time
+	hermesSolidStarted   bool
+
 	archiveFile
 	tot    int64          // total bytes read from window
 	outbuf []byte         // buffered output
@@ -379,7 +384,17 @@ func (d *decodeReader) WriteTo(w io.Writer) (int64, error) {
 
 func (d *decodeReader) nextFile() (*fileBlockList, error) {
 	if d.solid {
-		_, err := io.Copy(io.Discard, d)
+		if !d.hermesSolidStarted {
+			d.hermesSolidRemaining = HermesSolidByteBudget
+			d.hermesSolidDeadline = time.Now().Add(HermesSolidTimeBudget)
+			d.hermesSolidStarted = true
+		}
+
+		err := discardHermesSolid(
+			d,
+			&d.hermesSolidRemaining,
+			d.hermesSolidDeadline,
+		)
 		if err != nil {
 			return nil, err
 		}

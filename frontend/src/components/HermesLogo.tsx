@@ -1,4 +1,3 @@
-import React from "react";
 
 /**
  * Properties controlling the Hermes brand layout.

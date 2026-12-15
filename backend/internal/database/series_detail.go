@@ -29,7 +29,7 @@ type SeriesDetail struct {
 // any source archives.
 //
 // Returns sql.ErrNoRows when no available series exists.
-func GetSeriesDetail(
+func GetSeriesDetailForUser(userID string,
 	db *sql.DB,
 	seriesID string,
 ) (SeriesDetail, error) {
@@ -61,7 +61,7 @@ SELECT
 ` + strings.Replace(
 		currentSeriesMembership,
 		"WHERE b.available = 1",
-		`LEFT JOIN reading_progress rp ON rp.book_id = b.id
+		`LEFT JOIN `+progressSource(userID)+` rp ON rp.book_id = b.id
 WHERE b.available = 1`,
 		1,
 	) + `
@@ -177,4 +177,7 @@ func seriesBookLess(a, b SeriesBook) bool {
 	}
 
 	return a.ID < b.ID
+}
+func GetSeriesDetail(db *sql.DB, seriesID string) (SeriesDetail, error) {
+	return GetSeriesDetailForUser("", db, seriesID)
 }

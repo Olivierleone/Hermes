@@ -10,12 +10,12 @@ import (
 
 // getProgress returns stored progress for an available book, defaulting to page one when no record exists.
 func (a *API) getProgress(w http.ResponseWriter, r *http.Request) {
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}
 
-	progress, err := database.GetProgress(a.db, book.ID)
+	progress, err := database.GetProgressForUser(userID(r), a.db, book.ID)
 
 	if err != nil {
 		log.Printf("Get progress: %v", err)
@@ -28,7 +28,7 @@ func (a *API) getProgress(w http.ResponseWriter, r *http.Request) {
 
 // saveProgress handles PUT progress with a 4096-byte body limit and unknown-field rejection. Requires a known page count and valid one-based page; automatically completes the last page. Returns updated progress.
 func (a *API) saveProgress(w http.ResponseWriter, r *http.Request) {
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}
@@ -66,7 +66,7 @@ func (a *API) saveProgress(w http.ResponseWriter, r *http.Request) {
 	completed := input.Completed ||
 		input.CurrentPage == book.PageCount
 
-	if err := database.SaveProgress(
+	if err := database.SaveProgressForUser(userID(r),
 		a.db,
 		book.ID,
 		input.CurrentPage,
@@ -82,12 +82,12 @@ func (a *API) saveProgress(w http.ResponseWriter, r *http.Request) {
 
 // completeBook marks an available book completed even when its page count is unknown, then returns its progress.
 func (a *API) completeBook(w http.ResponseWriter, r *http.Request) {
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}
 
-	if err := database.MarkCompleted(a.db, book.ID); err != nil {
+	if err := database.MarkCompletedForUser(userID(r), a.db, book.ID); err != nil {
 		log.Printf("Complete book: %v", err)
 		writeError(w, 500, "Unable to complete book")
 		return
@@ -98,12 +98,12 @@ func (a *API) completeBook(w http.ResponseWriter, r *http.Request) {
 
 // resetProgress deletes saved progress for an available book and returns the default progress representation.
 func (a *API) resetProgress(w http.ResponseWriter, r *http.Request) {
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}
 
-	if err := database.ResetProgress(a.db, book.ID); err != nil {
+	if err := database.ResetProgressForUser(userID(r), a.db, book.ID); err != nil {
 		log.Printf("Reset progress: %v", err)
 		writeError(w, 500, "Unable to reset progress")
 		return

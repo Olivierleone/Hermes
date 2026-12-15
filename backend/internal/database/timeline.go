@@ -217,7 +217,7 @@ DELETE FROM reading_timelines WHERE id = ?
 
 // ListReadingTimelines retrieves timeline summaries with
 // bounded pagination and current reading statistics.
-func ListReadingTimelines(
+func ListReadingTimelinesForUser(userID string,
 	db *sql.DB,
 	limit, offset int,
 ) ([]TimelineSummary, error) {
@@ -266,7 +266,7 @@ LEFT JOIN reading_timeline_entries e
 LEFT JOIN books b
     ON b.id = e.book_id
 
-LEFT JOIN reading_progress rp
+LEFT JOIN `+progressSource(userID)+` rp
     ON rp.book_id = b.id
 
 GROUP BY t.id
@@ -308,4 +308,7 @@ LIMIT ? OFFSET ?
 	}
 
 	return timelines, rows.Err()
+}
+func ListReadingTimelines(db *sql.DB, limit, offset int) ([]TimelineSummary, error) {
+	return ListReadingTimelinesForUser("", db, limit, offset)
 }

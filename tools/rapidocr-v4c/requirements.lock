@@ -1,0 +1,22 @@
+# Hermes RapidOCR Windows validation environment.
+# Python 3.11.
+# Linux AMD64 requires separate validation.
+colorama==0.4.6
+flatbuffers==26.12.11
+ImageHash==4.3.2
+numpy==2.4.6
+onnxruntime==1.32.0
+opencv-python==5.1.0.95
+packaging==26.4
+pillow==13.0.0
+pip==26.3.1
+protobuf==7.37.0
+pyclipper==1.4.0
+PyWavelets==1.9.0
+PyYAML==6.0.4
+rapidocr-onnxruntime==1.4.4
+scipy==1.17.1
+setuptools==84.2.1
+shapely==2.2.0
+six==1.17.0
+tqdm==4.70.1

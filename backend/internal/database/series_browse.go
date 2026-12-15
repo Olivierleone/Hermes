@@ -48,7 +48,7 @@ WHERE b.available = 1
 // progress, optional library filtering and title search.
 //
 // No source archives are opened during this operation.
-func ListSeries(
+func ListSeriesForUser(userID string,
 	db *sql.DB,
 	libraryID string,
 	search string,
@@ -158,7 +158,7 @@ SELECT
     END)
 FROM ranked_books rb
 JOIN series s ON s.id = rb.series_id
-LEFT JOIN reading_progress rp ON rp.book_id = rb.book_id
+LEFT JOIN ` + progressSource(userID) + ` rp ON rp.book_id = rb.book_id
 GROUP BY s.id
 ORDER BY
     s.name COLLATE NOCASE,
@@ -201,4 +201,7 @@ LIMIT ? OFFSET ?
 	}
 
 	return result, rows.Err()
+}
+func ListSeries(db *sql.DB, libraryID string, search string, limit int, offset int) (SeriesListResult, error) {
+	return ListSeriesForUser("", db, libraryID, search, limit, offset)
 }

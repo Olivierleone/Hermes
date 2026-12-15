@@ -29,6 +29,19 @@ type ExtractionResult struct {
 func ExtractBookMetadata(
 	book database.BookRecord,
 ) (ExtractionResult, error) {
+	return extractBookMetadataWithReader(
+		book,
+		func() ([]byte, error) {
+			return archive.ReadComicInfo(book.Path)
+		},
+	)
+}
+
+func extractBookMetadataWithReader(
+	book database.BookRecord,
+	readComicInfo func() ([]byte, error),
+) (ExtractionResult, error) {
+
 	filename := ParseFilename(book.RelativePath)
 
 	result := ExtractionResult{
@@ -50,7 +63,7 @@ func ExtractBookMetadata(
 		SourceSize:     book.Size,
 	}
 
-	data, err := archive.ReadComicInfo(book.Path)
+	data, err := readComicInfo()
 
 	if errors.Is(err, archive.ErrComicInfoNotFound) {
 		return result, nil

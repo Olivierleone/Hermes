@@ -3,7 +3,7 @@ package database
 import "database/sql"
 
 // RecentlyAdded returns available books in descending creation time with ID as a tie-breaker. Includes saved progress; limit defaults to 12 and is capped at 100.
-func RecentlyAdded(db *sql.DB, limit int) ([]BookRecord, error) {
+func RecentlyAddedForUser(userID string, db *sql.DB, limit int) ([]BookRecord, error) {
 	if limit < 1 {
 		limit = 12
 	}
@@ -17,9 +17,9 @@ func RecentlyAdded(db *sql.DB, limit int) ([]BookRecord, error) {
 	rows, err := db.Query(`
 SELECT id, `+bookDisplayTitle("books")+` AS display_title, path, relative_path,
        format, size, modified, page_count,
-       COALESCE((SELECT current_page FROM reading_progress
+       COALESCE((SELECT current_page FROM `+progressSource(userID)+`
                  WHERE book_id = books.id), 0),
-       COALESCE((SELECT completed FROM reading_progress
+       COALESCE((SELECT completed FROM `+progressSource(userID)+`
                  WHERE book_id = books.id), 0)
 FROM books
 WHERE available = 1

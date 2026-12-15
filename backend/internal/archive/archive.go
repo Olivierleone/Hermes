@@ -32,10 +32,15 @@ func DetectFormat(filename string) (string, error) {
 	}
 	defer file.Close()
 
+	return detectVerifiedFormat(file)
+}
+
+func detectVerifiedFormat(file *os.File) (string, error) {
 	var header [8]byte
 
-	n, err := io.ReadFull(file, header[:])
-	if err != nil && err != io.ErrUnexpectedEOF && err != io.EOF {
+	n, err := file.ReadAt(header[:], 0)
+
+	if err != nil && err != io.EOF {
 		return "", err
 	}
 

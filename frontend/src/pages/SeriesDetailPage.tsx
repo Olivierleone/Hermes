@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import BookCard from "../components/BookCard";
 import BatchArtworkEditor from "../components/BatchArtworkEditor";
 import { useCover } from "../hooks/useCover";

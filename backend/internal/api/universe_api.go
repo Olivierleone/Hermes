@@ -51,7 +51,7 @@ func (a *API) listUniverses(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	result, err := database.ListUniverses(a.db)
+	result, err := database.ListUniversesForUser(userID(r), a.db)
 
 	if err != nil {
 		universeFailure(w, "list", err)
@@ -101,7 +101,7 @@ func (a *API) listUniverseBooks(
 		return
 	}
 
-	result, err := database.ListUniverseBooks(
+	result, err := database.ListUniverseBooksForUser(userID(r),
 		a.db,
 		r.PathValue("id"),
 		search,

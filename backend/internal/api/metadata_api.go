@@ -23,7 +23,7 @@ type metadataResponse struct {
 // getMetadata returns extracted metadata and persistent
 // manual corrections for an available book.
 func (a *API) getMetadata(w http.ResponseWriter, r *http.Request) {
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}
@@ -62,7 +62,7 @@ func (a *API) getMetadata(w http.ResponseWriter, r *http.Request) {
 // saveMetadata validates and replaces manual corrections
 // without modifying extracted metadata or source archives.
 func (a *API) saveMetadata(w http.ResponseWriter, r *http.Request) {
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}
@@ -113,7 +113,7 @@ func (a *API) saveMetadata(w http.ResponseWriter, r *http.Request) {
 // resetMetadata removes manual corrections and restores
 // automatically extracted metadata without affecting progress.
 func (a *API) resetMetadata(w http.ResponseWriter, r *http.Request) {
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}

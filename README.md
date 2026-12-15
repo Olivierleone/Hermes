@@ -2,22 +2,21 @@
 
 # ⚡ H E R M E S
 
-**T H E &nbsp; O L Y M P U S &nbsp; S T A C K**
 
 **Your collection. Infinite worlds.**
 
 A fast, self-hosted comic and manga library built for your own hardware.
 
-![Version](https://img.shields.io/badge/HERMES-v0.5.0-F5C344?style=for-the-badge&labelColor=17171B)
+![Version](https://img.shields.io/badge/HERMES-v0.6.0-F5C344?style=for-the-badge&labelColor=17171B)
 ![Go](https://img.shields.io/badge/Go-Backend-00ADD8?style=for-the-badge&logo=go&logoColor=white&labelColor=17171B)
 ![React](https://img.shields.io/badge/React-Frontend-61DAFB?style=for-the-badge&logo=react&labelColor=17171B)
 ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=for-the-badge&logo=sqlite&logoColor=white&labelColor=17171B)
 
 ![Self hosted](https://img.shields.io/badge/Self--hosted-Local-F5C344?style=flat-square)
-![Frontend tests](https://img.shields.io/badge/Frontend_tests-153%2F153-2EA043?style=flat-square)
+![Frontend tests](https://img.shields.io/badge/Frontend_tests-183%2F183-2EA043?style=flat-square)
 ![HTTP benchmark](https://img.shields.io/badge/HTTP_benchmark-219%2F219-2EA043?style=flat-square)
 
-[Features](#features) · [Screenshots](#screenshots) · [Performance](#performance) · [Getting started](#getting-started) · [Configuration](#configuration) · [Release notes](RELEASE-v0.5.0.md)
+[Features](#features) · [Screenshots](#screenshots) · [Performance](#performance) · [Getting started](#getting-started) · [Configuration](#configuration) · [Release notes](RELEASE-v0.6.0.md)
 
 <img src="docs/screenshots/library.webp" alt="Hermes black-and-gold library with comic covers and search filters" width="100%">
 
@@ -124,6 +123,22 @@ Screenshots show a development library. Comic artwork belongs to its respective 
 
 ## Performance
 
+### v0.6.0 - standalone production deployment
+
+| Measurement | Observed result |
+| --- | ---: |
+| Linux x86-64 executable with embedded frontend | 23.89 MiB |
+| Backend resident memory | 53.2 MiB |
+| Observed peak resident memory | 84.1 MiB |
+| Swap usage | 0 MiB |
+| Sampled successful page requests | 2.01-60.89 ms |
+| Frontend tests | 183/183 |
+
+These measurements were recorded during a short RC3 session on the development NAS.
+They exclude browser memory and separate OCR processes.
+They are not minimum hardware requirements or guaranteed cold-storage performance.
+
+
 ### v0.5.0 — archive engine
 
 | Operation | Observed latency |
@@ -177,7 +192,19 @@ Archive structure matters too. CBZ and non-solid CBR files generally allow more 
 
 ## Getting started
 
-Hermes is currently in early development. The following setup runs the backend and frontend separately from a local checkout of the repository. It is a development setup, not an internet-facing production deployment.
+Hermes v0.6.0 requires administrator setup and authentication.
+Before starting this checkout, follow [Authentication and accounts](docs/AUTHENTICATION.md)
+to back up an existing database, create the first administrator locally, and set
+`HERMES_PUBLIC_ORIGIN`. Local HTTP development also requires `HERMES_DEV_HTTP=1`
+and a loopback listener. Historical v0.5.0 benchmarks below are unchanged.
+
+Hermes supports a standalone executable containing both the backend and production web interface.
+
+For production packaging, build the frontend, copy the contents of `frontend/dist` into `backend/cmd/library/webdist`, and compile the backend with the `hermes_web` build tag.
+
+The resulting executable does not require Node.js or a separate frontend server at runtime.
+
+Follow the authentication guide before starting the server. The separate backend and Vite instructions below remain available for development.
 
 ### Requirements
 
@@ -277,7 +304,7 @@ For Turbo JPEG decoding, `djpeg` must be available on the backend machine's `PAT
 
 ## Security and storage
 
-**Hermes does not currently implement authentication or multi-user access control.** Run it on a trusted private network or behind appropriate external access controls. Do not forward its port to the public internet. The default listen address binds to all interfaces, so explicitly configure it when starting the server.
+**The v0.6.0 working tree requires authentication and supports administrator/reader accounts.** Follow [local administrator setup and HTTPS configuration](docs/AUTHENTICATION.md) before using it. Keep access restricted while browser, proxy and deployment validation remain pending. The v0.5.0 release had no built-in authentication. Explicitly configure the backend listen address and protect it behind the intended HTTPS boundary.
 
 Run the backend as an unprivileged user. Give it read access to your media and write access only to the database and cache locations it needs. Library root validation is an additional safeguard, not a substitute for operating-system permissions or trusted filesystem ownership.
 
@@ -344,12 +371,11 @@ Changes should preserve reading progress, archive integrity and responsive page 
 
 Hermes is a young project. The following are not implemented or not yet offered as supported release features:
 
-- Built-in authentication and separate user accounts.
 - PDF reading (PDF files may be discovered by the scanner); EPUB reading.
 - Complete ComicInfo.xml metadata integration and exhaustive chronology coverage.
 - Persistent indexing for all RAR variants (solid, encrypted and multivolume archives may require fallback).
 - Automatic deletion of stale persistent indexes.
-- A packaged production frontend, official container installation or native mobile application.
+- Official container installation or native mobile application.
 - Automatic library watching and server-side translation.
 
 ## Roadmap
@@ -375,6 +401,6 @@ Hermes includes a modified local copy of [rardecode v2.4.5](https://github.com/n
 
 Built for speed. Designed for readers.
 
-Part of **The Olympus Stack**
+Independent. Free. Self-hosted.
 
 </div>

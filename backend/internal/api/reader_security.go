@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 
+	"hermes/internal/archive"
 	"hermes/internal/database"
 	"hermes/internal/librarysecurity"
 )
@@ -16,7 +17,7 @@ import (
 func (a *API) authorizeReaderArchive(
 	w http.ResponseWriter,
 	book database.BookRecord,
-) (string, bool) {
+) (archive.AuthorizedSource, bool) {
 	authorized, err := librarysecurity.AuthorizeArchive(
 		a.db, book,
 	)
@@ -31,7 +32,7 @@ func (a *API) authorizeReaderArchive(
 			"Archive source unavailable or unauthorized",
 		)
 
-		return "", false
+		return archive.AuthorizedSource{}, false
 	}
 
 	if err := librarysecurity.ValidateArchiveSource(
@@ -48,8 +49,12 @@ func (a *API) authorizeReaderArchive(
 			"Archive source changed; rescan the library",
 		)
 
-		return "", false
+		return archive.AuthorizedSource{}, false
 	}
 
-	return authorized.Path, true
+	return archive.AuthorizedSource{
+		Path:      authorized.Path,
+		RootPath:  authorized.RootPath,
+		LibraryID: authorized.LibraryID,
+	}, true
 }

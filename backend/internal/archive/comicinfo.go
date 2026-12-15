@@ -1,10 +1,10 @@
 package archive
 
 import (
-	"archive/zip"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"path"
 	"strings"
 
@@ -140,12 +140,19 @@ func readBoundedComicInfo(reader io.Reader) ([]byte, error) {
 // readCBZComicInfo locates and decompresses only the selected
 // XML entry from a ZIP-based comic archive.
 func readCBZComicInfo(filename string) ([]byte, error) {
-	reader, err := zip.OpenReader(filename)
+	reader, err := openBoundedZIP(filename)
 	if err != nil {
 		return nil, err
 	}
 
 	defer reader.Close()
+
+	return readCBZComicInfoReader(reader)
+}
+
+func readCBZComicInfoReader(
+	reader *boundedZIPReader,
+) ([]byte, error) {
 
 	names := make([]string, len(reader.File))
 
@@ -181,7 +188,16 @@ func readCBZComicInfo(filename string) ([]byte, error) {
 // Non-solid entries support direct access. Solid entries
 // require sequential traversal to reach the selected entry.
 func readCBRComicInfo(filename string) ([]byte, error) {
-	files, err := listCBRFiles(filename)
+	return readCBRComicInfoFilesystem(filename, nil)
+}
+
+func readCBRComicInfoFilesystem(
+	filename string,
+	filesystem fs.FS,
+) ([]byte, error) {
+	files, err := listCBRFilesWithFilesystem(
+		filename, nil, filesystem,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -212,7 +228,23 @@ func readCBRComicInfo(filename string) ([]byte, error) {
 		return readBoundedComicInfo(stream)
 	}
 
-	reader, err := rardecode.OpenReader(filename)
+	release, err := acquireSolidRAR()
+	if err != nil {
+		return nil, err
+	}
+
+	defer release()
+
+	var opts []rardecode.Option
+
+	if filesystem != nil {
+		opts = append(
+			opts,
+			rardecode.FileSystem(filesystem),
+		)
+	}
+
+	reader, err := rardecode.OpenReader(filename, opts...)
 	if err != nil {
 		return nil, err
 	}

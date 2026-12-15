@@ -1,0 +1,108 @@
+package api
+
+import (
+	"context"
+	"net/http"
+	"time"
+)
+
+type metronIntegrationStatus struct {
+	CredentialEntryAllowed bool   `json:"credentialEntryAllowed"`
+	Enabled                bool   `json:"enabled"`
+	Configured             bool   `json:"configured"`
+	ArtworkEnabled         bool   `json:"artworkEnabled"`
+	CredentialSource       string `json:"credentialSource"`
+	CachedCollections      int    `json:"cachedCollections"`
+	CachedReferences       int    `json:"cachedReferences"`
+	Website                string `json:"website"`
+}
+
+func (a *API) metronIntegration(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	if identity(r).Role != "admin" {
+		writeError(w, 403, "Administrator required")
+		return
+	}
+
+	configuration, configured, err :=
+		a.metronRuntime.snapshot(r.Context(), a.db)
+
+	if err != nil {
+		writeError(w, 503, "Integration configuration unavailable")
+		return
+	}
+
+	result := metronIntegrationStatus{
+		CredentialEntryAllowed: metronCredentialTransportAllowed(r),
+		Enabled:                configuration.Enabled,
+		Configured:             configured,
+		ArtworkEnabled:         configuration.ArtworkEnabled,
+		CredentialSource:       configuration.CredentialSource,
+		Website:                "https://metron.cloud/",
+	}
+
+	err = a.db.QueryRowContext(r.Context(), `
+        SELECT COUNT(*),
+            COALESCE(SUM(
+                CASE WHEN json_valid(reference_json)
+                THEN json_array_length(reference_json)
+                ELSE 0 END
+            ), 0)
+        FROM omnibus_artwork_cache
+    `).Scan(
+		&result.CachedCollections,
+		&result.CachedReferences,
+	)
+
+	if err != nil {
+		writeError(w, 503, "Integration statistics unavailable")
+		return
+	}
+
+	writeJSON(w, 200, result)
+}
+
+func (a *API) testMetronIntegration(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	if identity(r).Role != "admin" {
+		writeError(w, 403, "Administrator required")
+		return
+	}
+
+	select {
+	case artworkResolutionGate <- struct{}{}:
+		defer func() { <-artworkResolutionGate }()
+	default:
+		writeError(w, 409, "Another Metron request is active")
+		return
+	}
+
+	provider, err := a.metronRuntime.provider(r.Context(), a.db)
+
+	if err != nil {
+		writeError(w, 409, "Metron is disabled or not configured")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(
+		r.Context(), 20*time.Second,
+	)
+
+	defer cancel()
+
+	started := time.Now()
+
+	if err := provider.TestConnectivity(ctx); err != nil {
+		writeError(w, 502, "Connection failed. Check credentials and network access.")
+		return
+	}
+
+	writeJSON(w, 200, map[string]any{
+		"status":    "connected",
+		"latencyMs": time.Since(started).Milliseconds(),
+	})
+}

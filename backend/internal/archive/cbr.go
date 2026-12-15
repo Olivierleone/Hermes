@@ -3,6 +3,7 @@ package archive
 import (
 	"fmt"
 	"io"
+	"io/fs"
 	"path"
 	"sort"
 	"strings"
@@ -16,6 +17,8 @@ import (
 // Non-solid entries support direct access. Solid entries may
 // require sequential decompression from the archive beginning.
 type CBR struct {
+	filesystem fs.FS
+
 	filename string
 	pages    []*rardecode.File
 	solid    bool
@@ -27,13 +30,26 @@ type CBR struct {
 // hidden files and macOS metadata entries are excluded.
 // Returns an error if listing fails or no images are found.
 func OpenCBR(filename string) (*CBR, error) {
-	files, err := listCBRFiles(filename)
+	return OpenCBRWithFilesystem(filename, nil)
+}
+
+// OpenCBRWithFilesystem preserves restricted access during
+// archive indexing and subsequent page extraction.
+// The caller owns the supplied filesystem lifetime.
+func OpenCBRWithFilesystem(
+	filename string,
+	filesystem fs.FS,
+) (*CBR, error) {
+	files, err := listCBRFilesWithFilesystem(
+		filename, nil, filesystem,
+	)
 	if err != nil {
 		return nil, err
 	}
 
 	book := &CBR{
-		filename: filename,
+		filename:   filename,
+		filesystem: filesystem,
 	}
 
 	for _, file := range files {
@@ -124,7 +140,28 @@ func (c *CBR) OpenPage(index int) (io.ReadCloser, error) {
 		return limitPageStream(stream), nil
 	}
 
-	reader, err := rardecode.OpenReader(c.filename)
+	release, err := acquireSolidRAR()
+	if err != nil {
+		return nil, err
+	}
+
+	transferred := false
+	defer func() {
+		if !transferred {
+			release()
+		}
+	}()
+
+	var opts []rardecode.Option
+
+	if c.filesystem != nil {
+		opts = append(
+			opts,
+			rardecode.FileSystem(c.filesystem),
+		)
+	}
+
+	reader, err := rardecode.OpenReader(c.filename, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +179,11 @@ func (c *CBR) OpenPage(index int) (io.ReadCloser, error) {
 		}
 
 		if !header.IsDir && header.Name == file.Name {
-			return limitPageStream(reader), nil
+			transferred = true
+			return &solidRARStream{
+				ReadCloser: limitPageStream(reader),
+				release:    release,
+			}, nil
 		}
 	}
 }

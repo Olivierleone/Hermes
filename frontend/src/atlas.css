@@ -1,0 +1,801 @@
+.planetary-atlas { color:var(--theme-text); background:var(--theme-bg); border:1px solid var(--theme-border); border-radius:16px; overflow:hidden; }
+.atlas-franchise-art { position:absolute; inset:0; opacity:.14; pointer-events:none; overflow:hidden; }
+.atlas-franchise-art img { width:100%; height:100%; object-fit:cover; }
+.planetary-atlas:fullscreen { overflow:auto; padding:24px; }
+.atlas-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:14px; padding:24px; background:linear-gradient(110deg,var(--theme-selected),transparent); border-bottom:1px solid var(--theme-border); }
+.atlas-toolbar>div { margin-right:auto; }.atlas-toolbar h2 { font:600 30px Georgia,serif; margin:7px 0; }.atlas-toolbar small,.atlas-inspector>small { color:var(--theme-accent); letter-spacing:.15em; font-size:10px; }
+.atlas-workspace { display:grid; grid-template-columns:minmax(0,1fr) 290px; }
+.atlas-space { position:relative; min-width:0; background:radial-gradient(ellipse at 50% 65%,color-mix(in srgb,var(--theme-accent) 13%,transparent),transparent 60%),radial-gradient(ellipse at 10% 20%,var(--theme-selected),transparent 65%),var(--theme-bg); }
+.atlas-space::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.25; background-image:radial-gradient(circle,var(--theme-text) .7px,transparent 1px),radial-gradient(circle,var(--theme-accent) 1px,transparent 1.5px); background-size:53px 67px,127px 149px; background-position:9px 19px,40px 55px; }
+.atlas-space svg { display:block; width:100%; min-height:460px; position:relative; touch-action:none; cursor:grab; }
+.atlas-orbits { fill:none; stroke:var(--theme-accent); stroke-width:1; opacity:.3; }.atlas-hub circle { stroke:var(--theme-accent); stroke-width:2; }.atlas-hub text { fill:var(--theme-accent); font-size:17px; letter-spacing:.3em; }
+.atlas-planet { cursor:pointer; outline:none; }.atlas-planet .atlas-halo { fill:none; stroke:var(--theme-accent); stroke-width:1; opacity:.35; }.atlas-planet:hover .atlas-halo,.atlas-planet:focus-visible .atlas-halo,.atlas-planet.is-selected .atlas-halo { opacity:1; stroke-width:4; }
+.atlas-planet rect { fill:var(--theme-surface); stroke:var(--theme-border); }.atlas-planet.is-selected rect { stroke:var(--theme-accent); }.atlas-planet text { fill:var(--theme-text); font-size:13px; font-weight:650; }.atlas-planet .atlas-count { fill:var(--theme-muted); font-size:10px; font-weight:400; }.atlas-clouds { fill:none; stroke:var(--theme-accent); opacity:.3; stroke-width:5; }
+.atlas-controls { position:absolute; bottom:14px; left:16px; display:flex; align-items:center; gap:10px; padding:8px; background:var(--theme-surface); border:1px solid var(--theme-border); border-radius:10px; }
+.atlas-inspector { border-left:1px solid var(--theme-border); padding:25px; background:linear-gradient(160deg,var(--theme-selected),var(--theme-surface) 40%); }.atlas-inspector h3 { font:600 26px Georgia,serif; color:var(--theme-accent); }.atlas-inspector p { line-height:1.6; color:var(--theme-muted); font-size:13px; }.atlas-inspector button { display:block; margin:14px 0; width:100%; }
+.atlas-stat { display:flex; flex-direction:column; gap:8px; border-block:1px solid var(--theme-border); padding:20px 0; }.atlas-stat strong { font-size:36px; }.atlas-disclaimer { margin-top:30px; }.planetary-atlas footer { padding:16px 24px; color:var(--theme-muted); font-size:12px; border-top:1px solid var(--theme-border); }
+.atlas-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; padding:20px; max-height:650px; overflow:auto; }.atlas-list button { text-align:left; }.atlas-list span,.atlas-list small { display:block; margin-top:10px; }
+@media(max-width:1100px) { .atlas-workspace { grid-template-columns:1fr; }.atlas-inspector { border-left:0; border-top:1px solid var(--theme-border); }.atlas-space svg { min-height:300px; } }
+
+
+/* HERMES_TEXTURED_ATLAS_V1 */
+
+.planetary-atlas {
+    border-radius: 14px;
+    font-family: inherit;
+}
+
+.planetary-atlas .atlas-toolbar {
+    padding: 18px 22px;
+    gap: 12px;
+}
+
+.planetary-atlas .atlas-toolbar h2 {
+    font-family: inherit;
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -.035em;
+}
+
+.planetary-atlas .atlas-space {
+    background:
+        linear-gradient(#05091328, #05091358),
+        url("/multiverse/background.webp") center / cover no-repeat,
+        #050913;
+    min-height: 500px;
+    overflow: hidden;
+}
+
+.planetary-atlas .atlas-space::before {
+    display: none;
+}
+
+.planetary-atlas .atlas-franchise-art {
+    opacity: .035;
+}
+
+.planetary-atlas .atlas-space svg {
+    min-height: 500px;
+}
+
+.planetary-atlas .atlas-orbits {
+    stroke: #aabbd5;
+    opacity: .22;
+    stroke-dasharray: 5 9;
+}
+
+.planetary-atlas .atlas-planet-art {
+    pointer-events: none;
+}
+
+.planetary-atlas .atlas-planet .atlas-halo {
+    stroke: #a8d5f5;
+    opacity: .24;
+}
+
+.planetary-atlas .atlas-planet:hover .atlas-halo,
+.planetary-atlas .atlas-planet:focus-visible .atlas-halo,
+.planetary-atlas .atlas-planet.is-selected .atlas-halo {
+    stroke: var(--theme-accent);
+    stroke-width: 3;
+    opacity: 1;
+}
+
+.planetary-atlas .atlas-planet rect {
+    fill: #0b1221;
+    fill-opacity: .94;
+    stroke: #52617c;
+}
+
+.planetary-atlas .atlas-planet text {
+    fill: #f1f5ff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.planetary-atlas .atlas-planet .atlas-count {
+    fill: #b0bed5;
+    font-size: 10px;
+    font-weight: 400;
+}
+
+.planetary-atlas .atlas-planet.is-selected rect {
+    stroke: var(--theme-accent);
+    stroke-width: 2;
+}
+
+.planetary-atlas .atlas-hub text {
+    fill: #e3e9fc;
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: .18em;
+    paint-order: stroke;
+    stroke: #050913;
+    stroke-width: 3px;
+}
+
+.planetary-atlas .atlas-controls {
+    z-index: 2;
+    background: var(--theme-surface);
+    border-radius: 9px;
+    padding: 8px 10px;
+}
+
+.planetary-atlas .atlas-inspector {
+    padding: 20px;
+}
+
+.atlas-inspector-art {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 170px;
+    margin-bottom: 15px;
+    border-radius: 12px;
+    background:
+        radial-gradient(
+            ellipse at center,
+            #27385880,
+            #070d19 75%
+        );
+}
+
+.atlas-inspector-art img {
+    width: min(100%, 210px);
+    height: 190px;
+    object-fit: contain;
+}
+
+.planetary-atlas .atlas-inspector h3 {
+    font-family: inherit;
+    font-size: 23px;
+    font-weight: 650;
+    letter-spacing: -.03em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.planetary-atlas .atlas-disclaimer {
+    font-size: 11px;
+    opacity: .85;
+}
+
+.planetary-atlas .atlas-stat {
+    padding: 15px 0;
+}
+
+.planetary-atlas .atlas-stat strong {
+    font-size: 30px;
+    font-variant-numeric: tabular-nums;
+}
+
+.reality-explorer .reality-header h2 {
+    font-family: inherit;
+    font-weight: 700;
+    letter-spacing: -.025em;
+}
+
+.planetary-atlas:fullscreen .atlas-space svg {
+    min-height: 70vh;
+}
+
+@media (max-width: 1100px) {
+    .planetary-atlas .atlas-space,
+    .planetary-atlas .atlas-space svg {
+        min-height: 380px;
+    }
+
+    .atlas-inspector-art img {
+        height: 150px;
+    }
+}
+
+@media (max-width: 600px) {
+    .planetary-atlas .atlas-toolbar {
+        padding: 12px;
+    }
+
+    .planetary-atlas .atlas-space,
+    .planetary-atlas .atlas-space svg {
+        min-height: 330px;
+    }
+
+    .planetary-atlas .atlas-controls {
+        gap: 6px;
+        left: 8px;
+        bottom: 8px;
+    }
+}
+
+
+/* HERMES_ATLAS_INTERACTION_V2 */
+
+.planetary-atlas .atlas-planet .atlas-hit-target {
+    fill: transparent;
+    stroke: none;
+    pointer-events: all;
+}
+
+.planetary-atlas .atlas-planet.is-selected .atlas-hit-target {
+    fill: transparent;
+    stroke: none;
+}
+
+.planetary-atlas .atlas-planet image,
+.planetary-atlas .atlas-planet text,
+.planetary-atlas .atlas-planet .atlas-halo {
+    pointer-events: none;
+}
+
+.planetary-atlas .atlas-planet {
+    cursor: pointer;
+}
+
+.planetary-atlas .atlas-toolbar input[type="search"] {
+    min-height: 38px;
+    width: min(100%, 260px);
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid var(--theme-border);
+    border-radius: 8px;
+    background: var(--theme-bg);
+    color: var(--theme-text);
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.planetary-atlas .atlas-toolbar input[type="search"]:focus {
+    outline: 1px solid var(--theme-accent);
+}
+
+.planetary-atlas .atlas-space svg {
+    aspect-ratio: 1700 / 1200;
+    min-height: 0;
+}
+
+.planetary-atlas .atlas-space {
+    min-height: 0;
+}
+
+.planetary-atlas .atlas-controls button {
+    min-height: 34px;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.planetary-atlas:fullscreen .atlas-space svg {
+    min-height: 70vh;
+}
+
+
+/* HERMES_ATLAS_TOOLBAR_V3 */
+
+.reality-explorer {
+    padding: 0;
+    background: transparent;
+    border: 0;
+}
+
+.planetary-atlas .atlas-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 18px 20px;
+    background: var(--theme-surface);
+}
+
+.planetary-atlas .atlas-toolbar > div {
+    margin-right: 0;
+}
+
+.planetary-atlas .atlas-heading {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    flex-shrink: 0;
+}
+
+.atlas-heading-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    color: var(--theme-accent);
+    background: var(--theme-selected);
+    border: 1px solid var(--theme-border);
+}
+
+.planetary-atlas .atlas-heading h2 {
+    font-family: inherit;
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -.035em;
+    margin: 0;
+}
+
+.atlas-heading p {
+    color: var(--theme-muted);
+    font-size: 12px;
+    margin: 5px 0 0;
+}
+
+.atlas-toolbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 9px;
+    flex: 1;
+    min-width: 0;
+}
+
+.planetary-atlas .atlas-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 40px;
+    padding: 0 12px;
+    width: min(100%, 270px);
+    box-sizing: border-box;
+    background: var(--theme-bg);
+    color: var(--theme-muted);
+    border: 1px solid var(--theme-border);
+    border-radius: 9px;
+}
+
+.planetary-atlas .atlas-search:focus-within {
+    border-color: var(--theme-accent);
+}
+
+.planetary-atlas .atlas-search input[type="search"] {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    outline: none;
+    box-shadow: none;
+    background: transparent;
+    color: var(--theme-text);
+    font: inherit;
+    font-size: 13px;
+}
+
+.atlas-search input::placeholder {
+    color: var(--theme-muted);
+}
+
+.atlas-view-switch {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--theme-border);
+    background: var(--theme-bg);
+    border-radius: 9px;
+}
+
+.planetary-atlas .atlas-view-switch button {
+    min-height: 32px;
+    padding: 7px 14px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 550;
+    background: transparent;
+    color: var(--theme-muted);
+    border: 1px solid transparent;
+    border-radius: 6px;
+}
+
+.planetary-atlas .atlas-view-switch button[aria-pressed="true"] {
+    background: var(--theme-selected);
+    color: var(--theme-accent);
+    border-color: var(--theme-border);
+}
+
+.planetary-atlas .atlas-icon-button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 9px;
+    background: var(--theme-bg);
+    border: 1px solid var(--theme-border);
+    color: var(--theme-text);
+}
+
+.planetary-atlas .atlas-icon-button:hover {
+    color: var(--theme-accent);
+    border-color: var(--theme-accent);
+}
+
+.atlas-source-information {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--theme-muted);
+}
+
+.atlas-source-information summary {
+    cursor: pointer;
+}
+
+.atlas-source-information p {
+    max-width: 700px;
+    line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+    .planetary-atlas .atlas-toolbar {
+        align-items: flex-start;
+    }
+
+    .atlas-toolbar-actions {
+        flex-basis: 100%;
+        justify-content: flex-start;
+    }
+
+    .planetary-atlas .atlas-search {
+        flex: 1;
+    }
+}
+
+@media (max-width: 600px) {
+    .planetary-atlas .atlas-toolbar {
+        padding: 12px;
+        gap: 12px;
+    }
+
+    .planetary-atlas .atlas-search {
+        flex-basis: 100%;
+        width: 100%;
+    }
+
+    .planetary-atlas .atlas-heading h2 {
+        font-size: 20px;
+    }
+}
+
+
+/* HERMES_ATLAS_TOOLBAR_POLISH_V4 */
+
+.planetary-atlas .atlas-search {
+    height: 40px;
+    min-height: 40px;
+    box-sizing: border-box;
+    border: 1px solid var(--theme-border);
+    transition: border-color .15s ease,
+                background-color .15s ease;
+}
+
+.planetary-atlas .atlas-search:hover {
+    border-color: var(--theme-muted);
+}
+
+.planetary-atlas .atlas-search:focus-within {
+    border-color: var(--theme-accent);
+    outline: none;
+    box-shadow: none;
+}
+
+.planetary-atlas .atlas-search input[type="search"],
+.planetary-atlas .atlas-search input[type="search"]:hover,
+.planetary-atlas .atlas-search input[type="search"]:focus,
+.planetary-atlas .atlas-search input[type="search"]:focus-visible {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    border-radius: 0;
+    height: 100%;
+    min-height: 0;
+    padding: 0 !important;
+    margin: 0;
+    color: var(--theme-text);
+}
+
+.planetary-atlas .atlas-search svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+}
+
+.planetary-atlas .atlas-view-switch {
+    height: 40px;
+    box-sizing: border-box;
+    align-items: stretch;
+}
+
+.planetary-atlas .atlas-view-switch button {
+    min-height: 0;
+    padding: 0 15px;
+    line-height: 1;
+}
+
+.planetary-atlas .atlas-icon-button {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: background-color .15s ease,
+                border-color .15s ease,
+                color .15s ease;
+}
+
+.planetary-atlas .atlas-icon-button svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.planetary-atlas .atlas-icon-button:hover {
+    background: var(--theme-selected);
+    border-color: var(--theme-accent);
+    color: var(--theme-accent);
+}
+
+.planetary-atlas .atlas-icon-button:focus-visible,
+.planetary-atlas .atlas-view-switch button:focus-visible {
+    outline: 2px solid var(--theme-accent);
+    outline-offset: 2px;
+}
+
+
+/* Seamless Atlas refresh */
+
+.planetary-atlas .atlas-icon-button[aria-busy="true"] svg {
+    animation: hermes-atlas-refresh .85s linear infinite;
+}
+
+.planetary-atlas .atlas-icon-button[aria-busy="true"] {
+    color: var(--theme-accent);
+    opacity: .8;
+    cursor: wait;
+}
+
+@keyframes hermes-atlas-refresh {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .planetary-atlas .atlas-icon-button[aria-busy="true"] svg {
+        animation: none;
+    }
+}
+
+
+/* HERMES_REALITY_ENCYCLOPEDIA_V1 */
+
+.atlas-reality-name {
+    color: var(--theme-accent) !important;
+    font-size: 14px !important;
+    font-weight: 600;
+    margin: 6px 0 15px;
+}
+
+.atlas-lore-description {
+    color: var(--theme-text) !important;
+    font-size: 13px;
+    line-height: 1.75 !important;
+}
+
+.atlas-lore-section {
+    margin: 20px 0;
+}
+
+.atlas-lore-section h4 {
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--theme-muted);
+    margin: 0 0 10px;
+}
+
+.atlas-character-grid {
+    display: grid;
+    gap: 8px;
+}
+
+.atlas-character {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px;
+    border: 1px solid var(--theme-border);
+    background: var(--theme-bg);
+    border-radius: 9px;
+}
+
+.atlas-character-symbol {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    color: var(--theme-accent);
+    background: var(--theme-selected);
+    font-weight: 700;
+}
+
+.atlas-character strong {
+    font-size: 12px;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+}
+
+.atlas-lore-source {
+    color: var(--theme-muted);
+    font-size: 11px;
+    line-height: 1.6;
+    margin: 14px 0;
+}
+
+.atlas-lore-source summary {
+    cursor: pointer;
+    margin-bottom: 8px;
+}
+
+.atlas-lore-source a {
+    color: var(--theme-accent);
+    overflow-wrap: anywhere;
+}
+
+.atlas-lore-unavailable {
+    border-left: 2px solid var(--theme-border);
+    padding-left: 10px;
+    font-size: 12px !important;
+}
+
+
+/* HERMES_DIMENSIONAL_NEXUS_V1 */
+
+.planetary-atlas .atlas-hub {
+    pointer-events: none;
+}
+
+.planetary-atlas .atlas-hub .atlas-nexus-subtitle {
+    font-family: inherit;
+    font-size: 9px;
+    letter-spacing: .17em;
+    font-weight: 500;
+    fill: #b9a7df;
+    stroke-width: 2px;
+}
+
+.planetary-atlas .atlas-planet .atlas-count {
+    font-size: 11px;
+    font-weight: 500;
+    fill: #c7cfe0;
+}
+
+.planetary-atlas .atlas-planet.is-selected .atlas-count {
+    fill: #ffffff;
+}
+
+.planetary-atlas .atlas-inspector {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* HERMES_CHARACTER_PREVIEW_V2 */
+
+.atlas-character-preview {
+    margin: 18px 0 8px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(150,170,220,.18);
+}
+
+.atlas-character-preview h4 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.atlas-character-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(85px,1fr));
+    gap: 12px;
+}
+
+.atlas-character-portrait {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    text-align: center;
+    max-width: 110px;
+}
+
+.atlas-character-portrait img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid rgba(166,181,220,.28);
+}
+
+.atlas-character-portrait strong {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.atlas-character-portrait span {
+    font-size: 10px;
+    opacity: .65;
+}
+
+/* HERMES_DIMENSIONAL_VORTEX_V1 */
+
+.atlas-dimensional-vortex {
+    pointer-events: none;
+}
+
+.atlas-hub .atlas-vortex-subtitle {
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: .18em;
+    fill: #c4b5fd;
+}
+
+/* HERMES_ATLAS_LABEL_SELECTION_V1 */
+
+/* Invisible interaction area must remain invisible. */
+.atlas-planet .atlas-hit-target,
+.atlas-planet:hover .atlas-hit-target,
+.atlas-planet.is-selected .atlas-hit-target,
+.atlas-planet:focus-visible .atlas-hit-target {
+    fill: transparent !important;
+    stroke: none !important;
+    stroke-width: 0 !important;
+    outline: none !important;
+    filter: none !important;
+    pointer-events: all;
+}
+
+/* Do not outline the entire SVG planet group. */
+.atlas-planet,
+.atlas-planet.is-selected,
+.atlas-planet:focus,
+.atlas-planet:focus-visible {
+    outline: none;
+}
+
+/* Keep selection emphasis on the name card. */
+.atlas-planet.is-selected .atlas-planet-label {
+    stroke: var(--theme-accent, #eabf55);
+    stroke-width: 2;
+}
+
+/* Preserve a visible keyboard focus indicator. */
+.atlas-planet:focus-visible .atlas-planet-label {
+    stroke: var(--theme-accent, #eabf55);
+    stroke-width: 2.5;
+    stroke-dasharray: 4 3;
+}
+
+/* No selection border over the artwork itself. */
+.atlas-planet.is-selected .atlas-planet-art,
+.atlas-planet:focus-visible .atlas-planet-art {
+    outline: none;
+    stroke: none;
+}

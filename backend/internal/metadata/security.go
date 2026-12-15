@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 
+	"hermes/internal/archive"
 	"hermes/internal/database"
 	"hermes/internal/librarysecurity"
 )
@@ -38,9 +39,27 @@ func PrepareAuthorizedMetadata(
 	resolvedBook := book
 	resolvedBook.Path = authorized.Path
 
-	prepared, err := PrepareBookMetadata(
-		authorized.LibraryID,
+	extracted, err := extractBookMetadataWithReader(
 		resolvedBook,
+		func() ([]byte, error) {
+			return archive.ReadAuthorizedComicInfo(
+				archive.AuthorizedSource{
+					Path:      authorized.Path,
+					RootPath:  authorized.RootPath,
+					LibraryID: authorized.LibraryID,
+				},
+				book.Size, book.Modified,
+			)
+		},
+	)
+	if err != nil {
+		return PreparedMetadata{}, err
+	}
+
+	prepared, err := PrepareSeriesAssignment(
+		authorized.LibraryID,
+		resolvedBook.RelativePath,
+		extracted,
 	)
 
 	if err != nil {

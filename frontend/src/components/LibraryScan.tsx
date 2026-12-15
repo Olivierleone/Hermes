@@ -1,4 +1,3 @@
-import React from "react";
 import type { Library } from "../lib/api";
 import type { LibraryScanState } from "../lib/useLibraryScans";
 

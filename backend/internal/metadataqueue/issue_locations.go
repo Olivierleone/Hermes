@@ -249,7 +249,14 @@ func (w *Worker) inspectCollectedLocations(
 		return 0, fmt.Errorf("reader active")
 	}
 
-	indexed, err := archive.Open(authorized.Path)
+	indexed, err := archive.OpenAuthorized(
+		archive.AuthorizedSource{
+			Path:      authorized.Path,
+			RootPath:  authorized.RootPath,
+			LibraryID: authorized.LibraryID,
+		},
+		book.Size, book.Modified,
+	)
 
 	if err != nil {
 		return 0, err
@@ -275,19 +282,15 @@ func (w *Worker) inspectCollectedLocations(
 	// corroborate explicit folder evidence.
 	//
 	// Do not traverse solid RAR archives for optional XML.
-	if _, isCBZ := indexed.(*archive.CBZ); isCBZ &&
+	if archive.IsCBZ(indexed) &&
 		len(folders) > 0 &&
 		!activity.Reader.Busy() &&
 		ctx.Err() == nil {
 
-		data, readErr := archive.ReadComicInfo(
-			authorized.Path,
-		)
+		data, readErr := archive.ReadOpenedComicInfo(indexed)
 
 		if readErr == nil {
-			order, orderErr := archive.VerifyArchivePageOrder(
-				ctx, authorized.Path, indexed,
-			)
+			order, orderErr := archive.VerifyOpenedPageOrder(ctx, indexed)
 
 			if orderErr != nil {
 				return 0, orderErr

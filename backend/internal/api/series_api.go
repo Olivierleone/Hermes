@@ -21,7 +21,7 @@ func (a *API) listSeries(
 	limit, _ := strconv.Atoi(query.Get("limit"))
 	offset, _ := strconv.Atoi(query.Get("offset"))
 
-	result, err := database.ListSeries(
+	result, err := database.ListSeriesForUser(userID(r),
 		a.db,
 		query.Get("libraryId"),
 		query.Get("search"),
@@ -44,7 +44,7 @@ func (a *API) getSeries(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	result, err := database.GetSeriesDetail(
+	result, err := database.GetSeriesDetailForUser(userID(r),
 		a.db,
 		r.PathValue("id"),
 	)

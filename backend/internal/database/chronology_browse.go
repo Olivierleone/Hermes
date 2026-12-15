@@ -17,6 +17,7 @@ type ContinuitySummary struct {
 // ChronologyNode describes a sourced fictional placement,
 // independently of its publication date and local ownership.
 type ChronologyNode struct {
+	IssueID            string  `json:"issueId,omitempty"`
 	ID                 string  `json:"id"`
 	Title              string  `json:"title"`
 	SeriesName         string  `json:"seriesName"`
@@ -166,29 +167,25 @@ ORDER BY c.name COLLATE NOCASE, c.id
 //
 // Publication dates are never used as fictional dates.
 // Display order is not a verified reading sequence.
-func GetContinuityChronology(
+func GetContinuityChronologyForUser(userID string,
 	db *sql.DB,
 	continuityID string,
 	limit, offset int,
 ) (ChronologyResult, error) {
-	return GetAnchoredChronology(
-		db, continuityID, limit, offset, "",
-	)
+	return GetAnchoredChronologyForUser(userID, db, continuityID, limit, offset, "")
 }
 
 // GetAnchoredChronology retrieves the bounded page
 // containing a requested fictional story placement.
 //
 // Anchor resolution and page retrieval share a transaction.
-func GetAnchoredChronology(
+func GetAnchoredChronologyForUser(userID string,
 	db *sql.DB,
 	continuityID string,
 	limit, offset int,
 	anchorID string,
 ) (ChronologyResult, error) {
-	return GetChronologyByMode(
-		db, continuityID, limit, offset, anchorID, "",
-	)
+	return GetChronologyByModeForUser(userID, db, continuityID, limit, offset, anchorID, "")
 }
 
 // chronologyModePredicate returns a fixed SQL predicate
@@ -221,7 +218,7 @@ AND state.dirty = 0`, nil
 
 // GetChronologyByMode filters placements before counting
 // and pagination while preserving legacy anchor requests.
-func GetChronologyByMode(
+func GetChronologyByModeForUser(userID string,
 	db *sql.DB,
 	continuityID string,
 	limit, offset int,
@@ -446,7 +443,7 @@ LEFT JOIN books b
 LEFT JOIN chronology_collected_matches cm
     ON cm.placement_id = p.id
 
-LEFT JOIN reading_progress rp
+LEFT JOIN `+progressSource(userID)+` rp
     ON rp.book_id = b.id
     AND cm.placement_id IS NULL
 
@@ -541,6 +538,9 @@ LIMIT ? OFFSET ?
 	if err != nil {
 		return result, err
 	}
+	if err = attachChronologyIssueState(tx, userID, result.Nodes); err != nil {
+		return result, err
+	}
 
 	result.Branches, result.BranchesTruncated, err =
 		listChronologyBranches(tx, continuityID, result.Nodes)
@@ -550,4 +550,13 @@ LIMIT ? OFFSET ?
 	}
 
 	return result, tx.Commit()
+}
+func GetContinuityChronology(db *sql.DB, continuityID string, limit, offset int) (ChronologyResult, error) {
+	return GetContinuityChronologyForUser("", db, continuityID, limit, offset)
+}
+func GetAnchoredChronology(db *sql.DB, continuityID string, limit, offset int, anchorID string) (ChronologyResult, error) {
+	return GetAnchoredChronologyForUser("", db, continuityID, limit, offset, anchorID)
+}
+func GetChronologyByMode(db *sql.DB, continuityID string, limit, offset int, anchorID, mode string) (ChronologyResult, error) {
+	return GetChronologyByModeForUser("", db, continuityID, limit, offset, anchorID, mode)
 }

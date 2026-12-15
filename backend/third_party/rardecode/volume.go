@@ -22,8 +22,8 @@ var (
 )
 
 const (
-	DefaultMaxDictionarySize = 4 << 30 // default max dictionary size of 4GB
-	DefaultMaxReadFileSize   = 4 << 30 // default max file size readable by fs.ReadFile() of 4GB
+	DefaultMaxDictionarySize = 256 << 20 // Hermes: 256 MiB dictionary limit
+	DefaultMaxReadFileSize   = 4 << 30   // default max file size readable by fs.ReadFile() of 4GB
 )
 
 type osFS struct{}

@@ -21,17 +21,9 @@ type EnrichmentResult struct {
 	SkippedLinks int
 }
 
-// EnrichCollectedEdition identifies and optionally saves
-// original issue associations for one local archive.
-//
-// Uncertain identities are never automatically persisted.
-// Source archives and reading progress remain untouched.
-func (p *Provider) EnrichCollectedEdition(
-	ctx context.Context,
-	db *sql.DB,
-	bookID string,
-	apply bool,
-) (EnrichmentResult, error) {
+// IdentifyCollectedEdition resolves identity independently of reprint coverage.
+// It reads indexed metadata only and never persists associations.
+func (p *Provider) IdentifyCollectedEdition(ctx context.Context, db *sql.DB, bookID string) (EnrichmentResult, error) {
 	result := EnrichmentResult{
 		BookID: bookID,
 		Status: "uncertain",
@@ -107,6 +99,30 @@ func (p *Provider) EnrichCollectedEdition(
 
 	edition := resolution.Edition
 	result.EditionID = edition.ID
+
+	return result, nil
+}
+
+// EnrichCollectedEdition identifies and optionally saves
+// original issue associations for one local archive.
+//
+// Uncertain identities are never automatically persisted.
+// Source archives and reading progress remain untouched.
+func (p *Provider) EnrichCollectedEdition(
+	ctx context.Context,
+	db *sql.DB,
+	bookID string,
+	apply bool,
+) (EnrichmentResult, error) {
+	result, err := p.IdentifyCollectedEdition(ctx, db, bookID)
+	if err != nil || result.Status != "matched" || result.EditionID < 1 {
+		return result, err
+	}
+	edition := &Edition{ID: result.EditionID}
+	metadata, err := database.GetBookMetadata(db, bookID)
+	if err != nil {
+		return result, err
+	}
 
 	links, err := p.ListReprints(ctx, edition.ID)
 

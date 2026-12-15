@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -47,40 +48,68 @@ func listCBRFilesWithOutcome(
 	filename string,
 	outcome *error,
 ) ([]*rardecode.File, error) {
+	return listCBRFilesWithFilesystem(filename, outcome, nil)
+}
+
+func listCBRFilesWithFilesystem(
+	filename string,
+	outcome *error,
+	filesystem fs.FS,
+) ([]*rardecode.File, error) {
+	var opts []rardecode.Option
+
+	if filesystem != nil {
+		opts = append(opts, rardecode.FileSystem(filesystem))
+	}
+
+	statSource := func(name string) (os.FileInfo, error) {
+		if filesystem == nil {
+			return os.Stat(name)
+		}
+
+		file, err := filesystem.Open(name)
+		if err != nil {
+			return nil, err
+		}
+		defer file.Close()
+
+		return file.Stat()
+	}
+
 	directory := os.Getenv("HERMES_RAR_INDEX_DIR")
 
 	if directory == "" {
-		return rardecode.List(filename)
+		return rardecode.List(filename, opts...)
 	}
 
 	absolute, err := filepath.Abs(filename)
 	if err != nil {
-		return rardecode.List(filename)
+		return rardecode.List(filename, opts...)
 	}
 
-	before, err := os.Stat(absolute)
+	before, err := statSource(absolute)
 	if err != nil || !before.Mode().IsRegular() {
-		return rardecode.List(filename)
+		return rardecode.List(filename, opts...)
 	}
 
 	if err := os.MkdirAll(directory, 0700); err != nil {
-		return rardecode.List(filename)
+		return rardecode.List(filename, opts...)
 	}
 
 	info, err := os.Lstat(directory)
 	if err != nil || !info.IsDir() ||
 		info.Mode()&os.ModeSymlink != 0 ||
 		!privateRARIndexDirectory(info) {
-		return rardecode.List(filename)
+		return rardecode.List(filename, opts...)
 	}
 
 	indexPath := persistentRARIndexPath(directory, absolute, before)
 
 	if data, err := readRARIndex(indexPath); err == nil {
 		if files, err := rardecode.RestoreHermesIndex(
-			absolute, data,
+			absolute, data, opts...,
 		); err == nil {
-			after, statErr := os.Stat(absolute)
+			after, statErr := statSource(absolute)
 
 			if statErr == nil &&
 				os.SameFile(before, after) &&
@@ -93,12 +122,12 @@ func listCBRFilesWithOutcome(
 	}
 
 	// Scan exactly once on a cache miss.
-	files, err := rardecode.List(absolute)
+	files, err := rardecode.List(absolute, opts...)
 	if err != nil {
 		return nil, err
 	}
 
-	after, err := os.Stat(absolute)
+	after, err := statSource(absolute)
 	if err != nil ||
 		!os.SameFile(before, after) ||
 		before.Size() != after.Size() ||
@@ -108,7 +137,7 @@ func listCBRFilesWithOutcome(
 	}
 
 	data, err := rardecode.EncodeHermesIndex(
-		absolute, files,
+		absolute, files, opts...,
 	)
 
 	if err != nil {
@@ -118,7 +147,7 @@ func listCBRFilesWithOutcome(
 		return files, nil
 	}
 
-	final, err := os.Stat(absolute)
+	final, err := statSource(absolute)
 	if err != nil ||
 		!os.SameFile(before, final) ||
 		before.Size() != final.Size() ||

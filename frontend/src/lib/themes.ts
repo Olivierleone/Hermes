@@ -1,3 +1,4 @@
+import { preferenceStorage } from "./authSession";
 /**
  * Supported Hermes application theme identifiers.
  */
@@ -232,7 +233,7 @@ export function resolveTheme(value: unknown): ThemeId {
 export function loadTheme(): ThemeId {
   try {
     return resolveTheme(
-      localStorage.getItem(THEME_STORAGE_KEY)
+      preferenceStorage.getItem(THEME_STORAGE_KEY)
     );
   } catch {
     return DEFAULT_THEME;
@@ -248,7 +249,7 @@ export function loadTheme(): ThemeId {
  */
 export function saveTheme(theme: ThemeId): void {
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    preferenceStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
     // Appearance remains usable without persistent storage.
   }

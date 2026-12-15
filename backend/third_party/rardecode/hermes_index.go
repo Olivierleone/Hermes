@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 )
@@ -68,13 +69,13 @@ func BuildHermesIndex(filename string) ([]byte, error) {
 
 // EncodeHermesIndex serializes an existing archive listing.
 // Callers must validate archive identity around the scan.
-func EncodeHermesIndex(filename string, files []*File) ([]byte, error) {
+func EncodeHermesIndex(filename string, files []*File, opts ...Option) ([]byte, error) {
 	filename, err := filepath.Abs(filename)
 	if err != nil {
 		return nil, err
 	}
 
-	before, err := os.Stat(filename)
+	before, err := hermesStatSource(filename, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -197,7 +198,7 @@ func EncodeHermesIndex(filename string, files []*File) ([]byte, error) {
 		index.Entries = append(index.Entries, entry)
 	}
 
-	after, err := os.Stat(filename)
+	after, err := hermesStatSource(filename, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -277,6 +278,7 @@ func validHermesEntry(e hermesIndexEntry, size int64) bool {
 func RestoreHermesIndex(
 	filename string,
 	data []byte,
+	opts ...Option,
 ) ([]*File, error) {
 	if len(data) <= sha256.Size ||
 		len(data) > hermesMaxIndexBytes {
@@ -309,7 +311,7 @@ func RestoreHermesIndex(
 		return nil, err
 	}
 
-	stat, err := os.Stat(filename)
+	stat, err := hermesStatSource(filename, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -329,7 +331,7 @@ func RestoreHermesIndex(
 	vm := &volumeManager{
 		dir:   dir,
 		files: []string{name},
-		opt:   getOptions(nil),
+		opt:   getOptions(opts),
 	}
 
 	files := make([]*File, 0, len(index.Entries))
@@ -379,4 +381,21 @@ func RestoreHermesIndex(
 	}
 
 	return files, nil
+}
+
+// hermesStatSource validates the actual source through the
+// same filesystem used by the archive decoder.
+func hermesStatSource(
+	filename string,
+	opts []Option,
+) (fs.FileInfo, error) {
+	options := getOptions(opts)
+
+	file, err := options.fs.Open(filename)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+
+	return file.Stat()
 }

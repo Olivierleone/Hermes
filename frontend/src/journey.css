@@ -1,0 +1,41 @@
+.guided-journey { color:var(--theme-text); container-type:inline-size; }
+.collection-issue-navigator { margin:24px 0; }
+.collection-issue-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; margin-top:20px; }
+.collection-issue-grid article { padding:20px; background:var(--theme-surface); border:1px solid var(--theme-border); border-radius:12px; }
+.collection-issue-grid .journey-issue-cover { width:100px; }
+.collection-issue-grid small,.collection-issue-grid button { display:block; margin:10px 0; }
+.chronology-node-cover>.journey-issue-cover { width:100%; height:100%; border:0; }
+.journey-banner { display:flex; flex-wrap:wrap; align-items:center; gap:24px; padding:24px; border:1px solid var(--theme-border); border-radius:14px; background:linear-gradient(115deg,var(--theme-selected),var(--theme-surface)); }
+.journey-banner h2 { margin:6px 0; font:600 26px Georgia,serif; }
+.journey-banner small { color:var(--theme-accent); letter-spacing:.16em; }
+.journey-banner p,.journey-edition p { margin:6px 0; }
+.journey-banner progress { display:block; width:100%; accent-color:var(--theme-accent); margin-top:10px; }
+.journey-primary { background:var(--theme-accent)!important; color:var(--theme-accent-text)!important; font-weight:650; padding:12px 18px!important; border-radius:8px; }
+.journey-filters { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:20px 0; }
+.journey-filters small,.journey-edition small { color:var(--theme-muted); }
+.journey-workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(270px,350px); gap:20px; align-items:start; }
+.journey-sequence { list-style:none; padding:0; margin:0; position:relative; }
+.journey-sequence::before { content:""; position:absolute; top:30px; bottom:30px; left:27px; width:2px; background:var(--theme-accent); opacity:.45; }
+.journey-sequence li { position:relative; margin-bottom:8px; border:1px solid var(--theme-border); border-radius:10px; background:var(--theme-surface); }
+.journey-sequence li.is-selected { border-color:var(--theme-accent); background:var(--theme-selected); box-shadow:0 0 18px color-mix(in srgb,var(--theme-accent) 12%,transparent); }
+.journey-sequence li>button { display:flex; gap:14px; align-items:center; width:100%; text-align:left; padding:12px; background:transparent; border:0; color:inherit; }
+.journey-sequence strong,.journey-sequence small { display:block; }
+.journey-sequence small { margin-top:6px; color:var(--theme-muted); }
+.journey-number { flex:none; display:grid; place-items:center; border-radius:50%; width:30px; height:30px; background:var(--theme-accent); color:var(--theme-accent-text); }
+.journey-status { margin-left:auto; font-size:12px; max-width:130px; }
+.journey-issue-cover { width:54px; aspect-ratio:2/3; display:grid; place-items:center; flex:none; overflow:hidden; border-radius:5px; border:1px solid var(--theme-border); background:var(--theme-bg); color:var(--theme-muted); font-size:9px; text-align:center; }
+.journey-issue-cover img { width:100%; height:100%; object-fit:cover; }
+.journey-inspector { position:sticky; top:16px; max-height:85vh; overflow:auto; padding:20px; background:var(--theme-surface); border:1px solid var(--theme-border); border-radius:14px; }
+.journey-inspector>.journey-issue-cover { width:140px; margin:auto; }
+.journey-edition { border-top:1px solid var(--theme-border); padding:16px 0; }
+.journey-edition button { display:block; margin-top:12px; }
+.journey-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.issue-mapping-editor { margin-top:20px; border-top:1px solid var(--theme-border); padding-top:14px; }
+.issue-mapping-editor label { display:block; margin:10px 0; }
+.issue-mapping-editor input:not([type=checkbox]) { max-width:100%; width:100%; box-sizing:border-box; }
+.issue-page-picker img { display:block; width:100%; height:auto; }
+.journey-mobile-close { display:none; }
+.journey-reader-bar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:10px 20px; background:var(--theme-surface,#171717); color:var(--theme-text,#eee); border-bottom:1px solid var(--theme-border,#444); }
+.journey-reader-bar [role=alert] { flex-basis:100%; }
+.app.reader-immersive>.journey-reader-bar { display:none; }
+@container(max-width:800px) { .journey-workspace { grid-template-columns:1fr; } .journey-inspector { position:fixed; z-index:100; inset:12vh 12px 12px; max-height:none; box-shadow:0 0 0 100vmax #0009; } .journey-mobile-close { display:block; margin-left:auto; } .journey-status { max-width:85px; } }

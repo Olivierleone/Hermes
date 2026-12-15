@@ -114,7 +114,60 @@ func (a *API) listRealities(
 		return
 	}
 
-	writeJSON(w, 200, result)
+	lore, err := database.ListRealityLore(
+		r.Context(), a.db, franchise,
+	)
+	if err != nil {
+		realityFailure(w, err)
+		return
+	}
+
+	designations := make([]string, 0, len(result))
+	for _, reality := range result {
+		designations = append(
+			designations, reality.Designation,
+		)
+	}
+
+	artwork, err := database.EnsureRealityArtwork(
+		r.Context(), a.db, franchise, designations,
+	)
+	if err != nil {
+		realityFailure(w, err)
+		return
+	}
+
+	type enrichedReality struct {
+		ArtworkKey string `json:"artworkKey,omitempty"`
+		offline.Reality
+		Lore *database.RealityLore `json:"lore,omitempty"`
+	}
+
+	enriched := make([]enrichedReality, 0, len(result))
+
+	for _, reality := range result {
+		entry := enrichedReality{
+			Reality: reality,
+			ArtworkKey: artwork[strings.ToLower(
+				strings.TrimSpace(reality.Designation),
+			)],
+		}
+
+		for designation, item := range lore {
+			if strings.EqualFold(
+				strings.TrimSpace(reality.Designation),
+				designation,
+			) {
+				copy := item
+				entry.Lore = &copy
+				break
+			}
+		}
+
+		enriched = append(enriched, entry)
+	}
+
+	writeJSON(w, 200, enriched)
 }
 
 // RealityIssueEntry combines documented comic identity
@@ -207,7 +260,7 @@ func (a *API) listRealityIssues(
 		}
 	}
 
-	ownership, err := database.MatchRealityReferences(
+	ownership, err := database.MatchRealityReferencesForUser(userID(r),
 		r.Context(), a.db, references,
 	)
 

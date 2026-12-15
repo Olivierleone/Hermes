@@ -1,5 +1,5 @@
 import { useArtworkUrl } from "../hooks/useArtworkRevision";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArtworkEditor } from "./ArtworkEditor";
 import {
 

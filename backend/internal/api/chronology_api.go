@@ -82,7 +82,7 @@ func (a *API) getChronology(
 		return
 	}
 
-	result, err := database.GetChronologyByMode(
+	result, err := database.GetChronologyByModeForUser(userID(r),
 		a.db, r.PathValue("id"), limit, offset, anchor, mode,
 	)
 
@@ -111,7 +111,7 @@ func (a *API) getAutomaticReadingOrders(
 		return
 	}
 
-	events, err := database.DiscoverAutomaticReadingOrders(
+	events, err := database.DiscoverAutomaticReadingOrdersForUser(userID(r),
 		a.db, id,
 	)
 
@@ -120,7 +120,7 @@ func (a *API) getAutomaticReadingOrders(
 		return
 	}
 
-	series, err := database.DiscoverAutomaticSeriesOrders(
+	series, err := database.DiscoverAutomaticSeriesOrdersForUser(userID(r),
 		a.db, id,
 	)
 

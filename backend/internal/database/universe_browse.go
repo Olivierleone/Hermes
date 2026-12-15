@@ -74,7 +74,7 @@ WHERE b.available = 1 AND EXISTS (SELECT 1 FROM libraries l WHERE l.id = b.libra
 //
 // Books may belong to multiple universes, so universe counts
 // must not be summed as a unique library-wide total.
-func ListUniverses(db *sql.DB) ([]UniverseSummary, error) {
+func ListUniversesForUser(userID string, db *sql.DB) ([]UniverseSummary, error) {
 	rows, err := db.Query(`
 WITH effective AS (
 `+effectiveUniverseMembership+`
@@ -157,7 +157,7 @@ ranked AS (
 
     JOIN books b ON b.id = m.book_id
 
-    LEFT JOIN reading_progress rp
+    LEFT JOIN `+progressSource(userID)+` rp
         ON rp.book_id = b.id
 )
 SELECT
@@ -260,7 +260,7 @@ ORDER BY
 //
 // The unclassified collection includes comic-library books
 // without an effective universe membership.
-func ListUniverseBooks(
+func ListUniverseBooksForUser(userID string,
 	db *sql.DB,
 	universeID, search string,
 	limit, offset int,
@@ -380,7 +380,7 @@ SELECT
     ` + source + `,
     ` + evidence +
 		from + `
-LEFT JOIN reading_progress rp
+LEFT JOIN ` + progressSource(userID) + ` rp
     ON rp.book_id = b.id
 ` + filter + `
 ORDER BY

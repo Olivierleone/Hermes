@@ -141,20 +141,27 @@ func (p *Pool) process(job database.CoverJob) {
 	resolved, err := authorizeJob(p.db, originalJob)
 
 	if err == nil {
-		job.Path = resolved
+		job.Path = resolved.Path
 
-		err = generateChecked(job, func() error {
-			current, err := authorizeJob(p.db, originalJob)
-			if err != nil {
-				return err
-			}
+		err = generateAuthorizedChecked(
+			job,
+			archive.AuthorizedSource{
+				Path:      resolved.Path,
+				RootPath:  resolved.RootPath,
+				LibraryID: resolved.LibraryID,
+			},
+			func() error {
+				current, err := authorizeJob(p.db, originalJob)
+				if err != nil {
+					return err
+				}
 
-			if current != resolved {
-				return fmt.Errorf("authorized archive path changed")
-			}
+				if current != resolved {
+					return fmt.Errorf("authorized archive path changed")
+				}
 
-			return nil
-		})
+				return nil
+			})
 	}
 
 	if err != nil {
@@ -197,6 +204,17 @@ func generateChecked(
 	job database.CoverJob,
 	beforePublish func() error,
 ) error {
+	return generateAuthorizedChecked(
+		job, archive.AuthorizedSource{}, beforePublish,
+	)
+}
+
+func generateAuthorizedChecked(
+	job database.CoverJob,
+	source archive.AuthorizedSource,
+	beforePublish func() error,
+) error {
+
 	destination := thumbnail.CoverPath(
 		job.BookID,
 		job.Modified,
@@ -214,7 +232,20 @@ func generateChecked(
 		return err
 	}
 
-	book, err := archive.Open(job.Path)
+	var book archive.Book
+	var err error
+
+	if source.RootPath != "" {
+		book, err = archive.OpenAuthorized(
+			source, job.Size, job.Modified,
+		)
+	} else {
+		if beforePublish != nil {
+			return fmt.Errorf("missing archive authorization")
+		}
+
+		book, err = archive.Open(job.Path)
+	}
 	if err != nil {
 		return err
 	}

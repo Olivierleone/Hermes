@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import JourneyView from "./JourneyView";
 
 import { getBook, type Book } from "../lib/api";
 
@@ -372,6 +373,8 @@ export default function CuratedOrdersPanel({
         )
       ) : detail && order ? (
         <div className="reading-order-detail curated-detail">
+          <JourneyView key={selectedId!} orderId={selectedId!} onOpen={onOpen} refreshKey={refreshKey} />
+          <details><summary>Original catalog coverage and source details</summary>
           <h3>{order.name}</h3>
 
           {order.description && <p>{order.description}</p>}
@@ -464,6 +467,7 @@ export default function CuratedOrdersPanel({
             total={detail.total}
             onChange={setEntryPage}
           />
+          </details>
         </div>
       ) : null}
     </section>

@@ -12,6 +12,7 @@ import (
 // entry stores an indexed archive, file identity,
 // last-use timestamp and active borrower count.
 type entry struct {
+	source   archive.AuthorizedSource
 	book     archive.Book
 	path     string
 	size     int64
@@ -26,6 +27,7 @@ type entry struct {
 // Waiters reserve their borrower references before the
 // operation completes, preventing premature eviction.
 type pendingOpen struct {
+	source   archive.AuthorizedSource
 	path     string
 	size     int64
 	modified int64
@@ -77,10 +79,43 @@ func (c *ArchiveCache) Acquire(
 	size int64,
 	modified int64,
 ) (archive.Book, func(), error) {
+	return c.acquire(
+		id, path, size, modified,
+		archive.AuthorizedSource{},
+	)
+}
+
+// AcquireAuthorized retains the approved library identity
+// throughout cache lookup and archive opening.
+func (c *ArchiveCache) AcquireAuthorized(
+	id string,
+	source archive.AuthorizedSource,
+	size int64,
+	modified int64,
+) (archive.Book, func(), error) {
+	if source.Path == "" ||
+		source.RootPath == "" ||
+		source.LibraryID == "" {
+		return nil, nil, fmt.Errorf("incomplete archive authorization")
+	}
+
+	return c.acquire(
+		id, source.Path, size, modified, source,
+	)
+}
+
+func (c *ArchiveCache) acquire(
+	id string,
+	path string,
+	size int64,
+	modified int64,
+	source archive.AuthorizedSource,
+) (archive.Book, func(), error) {
+
 	c.mu.Lock()
 
 	if existing, ok := c.entries[id]; ok {
-		if existing.path == path &&
+		if existing.source == source && existing.path == path &&
 			existing.size == size &&
 			existing.modified == modified {
 
@@ -89,7 +124,7 @@ func (c *ArchiveCache) Acquire(
 
 			c.mu.Unlock()
 
-			return existing.book, c.releaseFunc(existing), nil
+			return c.validateBorrow(existing)
 		}
 
 		if existing.users > 0 {
@@ -102,7 +137,7 @@ func (c *ArchiveCache) Acquire(
 	}
 
 	if operation, ok := c.pending[id]; ok {
-		if operation.path != path ||
+		if operation.source != source || operation.path != path ||
 			operation.size != size ||
 			operation.modified != modified {
 
@@ -120,8 +155,7 @@ func (c *ArchiveCache) Acquire(
 			return nil, nil, operation.err
 		}
 
-		return operation.item.book,
-			c.releaseFunc(operation.item), nil
+		return c.validateBorrow(operation.item)
 	}
 
 	// Pending opens consume cache capacity.
@@ -133,6 +167,7 @@ func (c *ArchiveCache) Acquire(
 	}
 
 	operation := &pendingOpen{
+		source:   source,
 		path:     path,
 		size:     size,
 		modified: modified,
@@ -145,7 +180,16 @@ func (c *ArchiveCache) Acquire(
 	// Archive indexing must never hold the global mutex.
 	c.mu.Unlock()
 
-	book, err := c.open(path)
+	var book archive.Book
+	var err error
+
+	if source.RootPath != "" {
+		book, err = archive.OpenAuthorized(
+			source, size, modified,
+		)
+	} else {
+		book, err = c.open(path)
+	}
 
 	c.mu.Lock()
 
@@ -160,6 +204,7 @@ func (c *ArchiveCache) Acquire(
 	}
 
 	item := &entry{
+		source:   source,
 		book:     book,
 		path:     path,
 		size:     size,
@@ -175,7 +220,7 @@ func (c *ArchiveCache) Acquire(
 	close(operation.done)
 	c.mu.Unlock()
 
-	return book, c.releaseFunc(item), nil
+	return c.validateBorrow(item)
 }
 
 // releaseFunc creates a once-only callback that decrements
@@ -228,4 +273,23 @@ func (c *ArchiveCache) Count() int {
 	defer c.mu.Unlock()
 
 	return len(c.entries)
+}
+
+// validateBorrow runs filesystem validation outside the
+// cache mutex while the borrower protects archive lifetime.
+func (c *ArchiveCache) validateBorrow(
+	item *entry,
+) (archive.Book, func(), error) {
+	release := c.releaseFunc(item)
+
+	if item.source.RootPath != "" {
+		if err := archive.ValidateCachedIdentity(
+			item.book,
+		); err != nil {
+			release()
+			return nil, nil, err
+		}
+	}
+
+	return item.book, release, nil
 }

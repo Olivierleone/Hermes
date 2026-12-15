@@ -12,7 +12,7 @@ import (
 func authorizeJob(
 	db *sql.DB,
 	job database.CoverJob,
-) (string, error) {
+) (librarysecurity.AuthorizedArchive, error) {
 	authorized, err := librarysecurity.AuthorizeArchive(
 		db,
 		database.BookRecord{
@@ -23,7 +23,7 @@ func authorizeJob(
 		},
 	)
 
-	return authorized.Path, err
+	return authorized, err
 }
 
 // AuthorizeBookCover verifies that the current book belongs

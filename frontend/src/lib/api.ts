@@ -1,3 +1,4 @@
+import { authFetch } from "./authSession";
 import {
   coverRequestLimiter,
   COVER_REQUEST_TIMEOUT,
@@ -8,6 +9,7 @@ import {
  */
 /** Session-only original issue entry target. */
 export type ReaderEntry = {
+  journey?: import("./journeyApi").JourneyContext;
   page: number;
   sourceModified: number;
   sourceSize: number;
@@ -49,7 +51,7 @@ async function request<T>(
   url: string,
   signal?: AbortSignal
 ): Promise<T> {
-  const response = await fetch(url, { signal });
+  const response = await authFetch(url, { signal });
 
   if (!response.ok) {
     throw new Error(`Request failed: ${response.status}`);
@@ -180,7 +182,7 @@ export async function saveProgress(
   currentPage: number,
   completed = false
 ): Promise<ReadingProgress> {
-  const response = await fetch(
+  const response = await authFetch(
     `/api/books/${encodeURIComponent(id)}/progress`,
     {
       method: "PUT",
@@ -232,7 +234,7 @@ export function getContinueReading(
  * @throws On failed request.
  */
 export async function markAsRead(id: string): Promise<ReadingProgress> {
-  const response = await fetch(
+  const response = await authFetch(
     `/api/books/${encodeURIComponent(id)}/complete`,
     { method: "POST" }
   );
@@ -251,7 +253,7 @@ export async function markAsRead(id: string): Promise<ReadingProgress> {
  * @throws On failed request.
  */
 export async function markAsUnread(id: string): Promise<ReadingProgress> {
-  const response = await fetch(
+  const response = await authFetch(
     `/api/books/${encodeURIComponent(id)}/progress`,
     { method: "DELETE" }
   );
@@ -337,7 +339,7 @@ async function libraryRequest<T>(
   url: string,
   options?: RequestInit
 ): Promise<T> {
-  const response = await fetch(url, options);
+  const response = await authFetch(url, options);
 
   if (!response.ok) {
     const body = await response.text();
@@ -479,7 +481,7 @@ async function fetchCoverStatus(
   id: string,
   signal?: AbortSignal
 ): Promise<CoverStatusResult> {
-  const response = await fetch(
+  const response = await authFetch(
     `/api/books/${encodeURIComponent(id)}/cover/status`,
     {
       method: "POST",
@@ -927,7 +929,7 @@ export async function prepareArchive(
   id: string,
   signal?: AbortSignal
 ): Promise<void> {
-  const response = await fetch(
+  const response = await authFetch(
     `/api/books/${encodeURIComponent(id)}/prepare`,
     {
       method: "POST",

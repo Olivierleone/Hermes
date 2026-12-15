@@ -1,5 +1,5 @@
 import { ReactiveCoverImage } from "./ReactiveCoverImage";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Book,
   ContinueReadingBook,

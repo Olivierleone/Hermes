@@ -11,7 +11,7 @@ type ContinueReadingBook struct {
 }
 
 // ContinueReading returns available, incomplete books with known page counts, newest progress first. Limit defaults to 12 and is capped at 100; returns query or scan errors.
-func ContinueReading(
+func ContinueReadingForUser(userID string,
 	db *sql.DB,
 	limit int,
 ) ([]ContinueReadingBook, error) {
@@ -39,7 +39,7 @@ b.page_count,
 p.current_page,
 p.completed,
 p.updated_at
-FROM reading_progress p
+FROM `+progressSource(userID)+` p
 JOIN books b ON b.id = p.book_id
 WHERE b.available = 1
 AND p.completed = 0
@@ -79,4 +79,7 @@ LIMIT ?
 	}
 
 	return result, rows.Err()
+}
+func ContinueReading(db *sql.DB, limit int) ([]ContinueReadingBook, error) {
+	return ContinueReadingForUser("", db, limit)
 }

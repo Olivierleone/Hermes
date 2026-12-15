@@ -1,7 +1,6 @@
 package archive
 
 import (
-	"archive/zip"
 	"context"
 	"fmt"
 	"path"
@@ -154,7 +153,7 @@ func VerifyArchivePageOrder(
 
 	switch format {
 	case "cbz":
-		reader, err := zip.OpenReader(filename)
+		reader, err := openBoundedZIP(filename)
 
 		if err != nil {
 			return PageOrderEvidence{}, err

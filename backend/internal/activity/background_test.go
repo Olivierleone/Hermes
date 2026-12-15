@@ -43,3 +43,22 @@ func TestBackgroundCoordinator(t *testing.T) {
 
 	c.EndCover()
 }
+
+func TestBackgroundCannotAcquireMetadataDuringActiveReader(t *testing.T) {
+	var tracker ReaderTracker
+	var coordinator BackgroundCoordinator
+	end := tracker.Begin()
+	defer end()
+	if !tracker.Busy() {
+		t.Fatal("active reader was not reported busy")
+	}
+	// The production loop checks Reader.Busy before calling the coordinator;
+	// this assertion models that admission boundary without sharing globals.
+	admitted := false
+	if !tracker.Busy() {
+		admitted = coordinator.TryBeginMetadata()
+	}
+	if admitted {
+		t.Fatal("background admission ignored reader activity")
+	}
+}

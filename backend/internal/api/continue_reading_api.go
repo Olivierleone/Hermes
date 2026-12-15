@@ -17,7 +17,7 @@ func (a *API) continueReading(
 		r.URL.Query().Get("limit"),
 	)
 
-	books, err := database.ContinueReading(
+	books, err := database.ContinueReadingForUser(userID(r),
 		a.db,
 		limit,
 	)

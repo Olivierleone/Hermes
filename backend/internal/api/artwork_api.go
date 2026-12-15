@@ -35,7 +35,7 @@ func acquireArtworkSlot(r *http.Request) bool {
 
 // getArtwork returns persistent artwork preferences.
 func (a *API) getArtwork(w http.ResponseWriter, r *http.Request) {
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}
@@ -61,7 +61,7 @@ func (a *API) getArtwork(w http.ResponseWriter, r *http.Request) {
 // saveArtwork generates and publishes a manually selected
 // crop using the original full-resolution archive image.
 func (a *API) saveArtwork(w http.ResponseWriter, r *http.Request) {
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}
@@ -235,7 +235,7 @@ func (a *API) saveArtwork(w http.ResponseWriter, r *http.Request) {
 // resetArtwork removes manual customization and restores
 // normal automatic cover selection.
 func (a *API) resetArtwork(w http.ResponseWriter, r *http.Request) {
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}

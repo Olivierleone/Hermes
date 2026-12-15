@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { getBook, type Book } from "../lib/api";
 import { useCover } from "../hooks/useCover";
+import PlanetaryAtlas from "./PlanetaryAtlas";
 import {
   getRealities,
   getRealityIssues,
@@ -23,6 +24,9 @@ type Props = {
   franchise: string;
   refreshKey: number;
   onOpen: (book: Book) => void;
+  onTimeline?: () => void;
+  onOrders?: () => void;
+  artwork?: {coverBookId:string;coverModified:number;coverSize:number};
 };
 
 const PAGE_SIZE = 48;
@@ -130,6 +134,9 @@ function RealityComicCard({
  * of fictional chronology and divergence relationships.
  */
 export default function RealityExplorer({
+  artwork,
+  onTimeline,
+  onOrders,
   ref,
   onDepthChange,
   franchise,
@@ -336,7 +343,7 @@ export default function RealityExplorer({
 
   return (
     <section ref={explorerRoot} className="reality-explorer">
-      <header className="reality-header">
+      {selected && <header className="reality-header">
         <div>
           <span className="cosmic-kicker">
             OFFLINE MULTIVERSE ATLAS
@@ -362,12 +369,12 @@ export default function RealityExplorer({
             Refresh
           </button>
         </div>
-      </header>
+      </header>}
 
-      <p className="reality-provenance">
-        Grand Comics Database. Reality membership is not a
-        fictional date, reading sequence or divergence event.
-      </p>
+      {selected && <details className="reality-provenance">
+  <summary>Catalog information</summary>
+  <p>Grand Comics Database. Reality membership does not establish fictional dates, reading sequences or divergence events.</p>
+</details>}
 
       {actionError && <p role="alert">{actionError}</p>}
 
@@ -378,7 +385,7 @@ export default function RealityExplorer({
             Retry
           </button>
         </div>
-      ) : loading ? (
+      ) : loading && (selected || realities.length === 0) ? (
         <div className="cosmic-empty" role="status">
           {selected ? "Matching local comics..." : "Discovering realities..."}
         </div>
@@ -389,27 +396,7 @@ export default function RealityExplorer({
               No additional realities on this page.
             </div>
           ) : (
-            <div className="reality-map">
-              {realities.map(reality => (
-                <button
-                  key={reality.id}
-                  type="button"
-                  className="reality-world"
-                  onClick={() => selectReality(reality)}
-                >
-                  <span className="reality-orbit" aria-hidden="true">
-                    <span className="reality-planet" />
-                  </span>
-
-                  <strong>{realityLabel(reality)}</strong>
-                  <small>{reality.name}</small>
-
-                  <span className="reality-world-count">
-                    {reality.issueCount.toLocaleString()} comics
-                  </span>
-                </button>
-              ))}
-            </div>
+            <PlanetaryAtlas refreshing={loading} onRefresh={()=>setRevision(v=>v+1)} realities={realities} artwork={artwork} onExplore={selectReality} onTimeline={onTimeline} onOrders={onOrders} />
           )}
 
           <div className="pagination">

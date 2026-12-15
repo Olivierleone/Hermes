@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"hermes/internal/archive"
 	"hermes/internal/database"
 	"hermes/internal/thumbnail"
 )
@@ -16,6 +17,7 @@ func TestCoverPublicationAuthorization(t *testing.T) {
 	root := t.TempDir()
 
 	t.Setenv("HERMES_CACHE_DIR", root)
+	t.Setenv("HERMES_ALLOWED_ROOTS", root)
 	t.Setenv("HERMES_COVER_DECODER", "native")
 
 	path := filepath.Join(root, "comic.cbz")
@@ -36,10 +38,17 @@ func TestCoverPublicationAuthorization(t *testing.T) {
 	rejected := errors.New("authorization revoked")
 	checks := 0
 
-	err = generateChecked(job, func() error {
-		checks++
-		return rejected
-	})
+	err = generateAuthorizedChecked(
+		job,
+		archive.AuthorizedSource{
+			Path:      path,
+			RootPath:  root,
+			LibraryID: "test-library",
+		},
+		func() error {
+			checks++
+			return rejected
+		})
 
 	if !errors.Is(err, rejected) {
 		t.Fatalf("expected authorization rejection; got %v", err)
@@ -76,6 +85,7 @@ func TestAuthorizedCoverPublication(t *testing.T) {
 	root := t.TempDir()
 
 	t.Setenv("HERMES_CACHE_DIR", root)
+	t.Setenv("HERMES_ALLOWED_ROOTS", root)
 	t.Setenv("HERMES_COVER_DECODER", "native")
 
 	path := filepath.Join(root, "comic.cbz")
@@ -95,10 +105,17 @@ func TestAuthorizedCoverPublication(t *testing.T) {
 
 	checks := 0
 
-	err = generateChecked(job, func() error {
-		checks++
-		return nil
-	})
+	err = generateAuthorizedChecked(
+		job,
+		archive.AuthorizedSource{
+			Path:      path,
+			RootPath:  root,
+			LibraryID: "test-library",
+		},
+		func() error {
+			checks++
+			return nil
+		})
 
 	if err != nil {
 		t.Fatal(err)

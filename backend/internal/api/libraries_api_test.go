@@ -29,7 +29,7 @@ func newLibraryTestServer(t *testing.T) *http.ServeMux {
 	})
 
 	mux := http.NewServeMux()
-	New(db).Register(mux)
+	New(db).registerPrivate(mux)
 
 	return mux
 }

@@ -1,4 +1,3 @@
-import React from "react";
 import { useCover } from "../hooks/useCover";
 import type { SeriesSummary } from "../lib/api";
 

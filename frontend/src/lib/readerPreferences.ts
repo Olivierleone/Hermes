@@ -1,3 +1,4 @@
+import { preferenceStorage } from "./authSession";
 /**
  * Supported single-page, double-page and continuous vertical layouts.
  */
@@ -48,7 +49,7 @@ export const defaultPreferences: ReaderPreferences = {
  */
 export function loadReaderPreferences(): ReaderPreferences {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = preferenceStorage.getItem(STORAGE_KEY);
 
     if (!raw) return { ...defaultPreferences };
 
@@ -88,7 +89,7 @@ export function saveReaderPreferences(
   preferences: ReaderPreferences
 ) {
   try {
-    localStorage.setItem(
+    preferenceStorage.setItem(
       STORAGE_KEY,
       JSON.stringify(preferences)
     );

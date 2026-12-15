@@ -1,7 +1,10 @@
+import { authFetch, sessionEpoch } from "../lib/authSession";
 import HermesLogo from "../components/HermesLogo";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getBook, pageUrl, getProgress, saveProgress } from "../lib/api";
 import ReaderSettings from "../components/ReaderSettings";
+import JourneyReaderBar from "../components/JourneyReaderBar";
+import { saveJourneyResume } from "../lib/journeyApi";
 import VerticalReader from "../components/VerticalReader";
 import {
   loadReaderPreferences,
@@ -39,10 +42,12 @@ export default function ReaderPage({
   bookId,
   onBack,
   entry,
+  onOpen,
 }: {
   bookId: string;
   onBack: () => void;
   entry?: ReaderEntry;
+  onOpen?: (book: import("../lib/api").Book) => void;
 }) {
   const [book, setBook] = useState<Book | null>(null);
   const [page, setPage] = useState(1);
@@ -138,7 +143,7 @@ export default function ReaderPage({
 
   const cache = useRef(new Map<number, string>());
   const dimensions = useRef(new Map<number, PageDimensions>());
-  const [dimensionVersion, setDimensionVersion] = useState(0);
+  const [, setDimensionVersion] = useState(0);
   const spreadHistory = useRef(new Map<number, number>());
 
   const adaptive =
@@ -168,6 +173,21 @@ export default function ReaderPage({
   const spreadKey = spread.join("-");
   const lastPage = spread[spread.length - 1] || page;
   const firstPage = spread[0] || page;
+
+  const [slowTransition, setSlowTransition] = useState(false);
+
+  useEffect(() => {
+    setSlowTransition(false);
+
+    if (vertical || !image.pages.length ||
+        (dimensionsReady && image.key === spreadKey)) return;
+
+    const timer = window.setTimeout(() => {
+      setSlowTransition(true);
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [vertical, image.key, spreadKey, dimensionsReady, page]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -213,6 +233,7 @@ export default function ReaderPage({
   const [displayedPage, setDisplayedPage] = useState(0);
   const displayedStart = useRef(0);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const readingSession = useRef(sessionEpoch());
 
   /**
    * Serializes progress writes through the promise queue.
@@ -223,7 +244,12 @@ export default function ReaderPage({
     const task = saveQueue.current
       .catch(() => {})
       .then(async () => {
-        await saveProgress(bookId, target, completed);
+        if (readingSession.current !== sessionEpoch()) return;
+        await saveProgress(bookId, target, entry?.journey ? false : completed);
+        const journey = entry?.journey;
+        if (journey && target >= journey.start && (journey.end === null || target <= journey.end)) {
+          await saveJourneyResume(journey.id,journey.stepId,bookId,target,entry!.sourceModified,entry!.sourceSize);
+        }
       });
 
     saveQueue.current = task;
@@ -404,10 +430,10 @@ export default function ReaderPage({
       ])
     ].filter(p => p >= 1 && p <= book.pages);
 
-    setLoadedPages([]);
+    const displayedURLs = new Set(image.pages.map(item => item.url));
 
     for (const [key, url] of cache.current) {
-      if (!wanted.includes(key)) {
+      if (!wanted.includes(key) && !displayedURLs.has(url)) {
         URL.revokeObjectURL(url);
         cache.current.delete(key);
       }
@@ -433,7 +459,7 @@ export default function ReaderPage({
         return existing;
       }
 
-      const response = await fetch(pageUrl(bookId, target), { signal });
+      const response = await authFetch(pageUrl(bookId, target), { signal });
 
       if (!response.ok) {
         throw new Error(`Unable to load page ${target}`);
@@ -476,9 +502,27 @@ export default function ReaderPage({
 
         if (signal.aborted) return;
 
-        setImage({ key: spreadKey, pages: images });
-        setCached(hit);
-        setMilliseconds(performance.now() - start);
+        if (dimensionsReady) {
+          const decoded = images.map(item => {
+            const next = new Image();
+            next.src = item.url;
+            return next;
+          });
+
+          await Promise.all(decoded.map(next => next.decode()));
+
+          if (signal.aborted || readingSession.current !== sessionEpoch()) {
+            return;
+          }
+
+          if (image.key !== spreadKey) {
+            setLoadedPages([]);
+          }
+
+          setImage({ key: spreadKey, pages: images });
+          setCached(hit);
+          setMilliseconds(performance.now() - start);
+        }
 
         const queue = wanted.filter(p => !spread.includes(p));
 
@@ -508,7 +552,28 @@ export default function ReaderPage({
     void prepare();
 
     return () => controller.abort();
-  }, [book, spreadKey, adaptive, vertical]);
+  }, [book, page, spreadKey, adaptive, dimensionsReady, vertical]);
+
+  useEffect(() => {
+    if (!book || vertical || image.key !== spreadKey || !dimensionsReady) return;
+
+    const retained = new Set([
+      ...spread,
+      lastPage + 1,
+      lastPage + 2,
+      lastPage + 3,
+      lastPage + 4,
+      firstPage - 1,
+      firstPage - 2,
+    ]);
+
+    for (const [number, url] of cache.current) {
+      if (!retained.has(number)) {
+        URL.revokeObjectURL(url);
+        cache.current.delete(number);
+      }
+    }
+  }, [image, book, spreadKey, dimensionsReady, vertical]);
 
   useEffect(() => {
     /**
@@ -561,6 +626,7 @@ export default function ReaderPage({
 
   return (
     <div className={`app ${immersive && !settingsOpen ? "reader-immersive" : ""}`}>
+      {entry?.journey && onOpen && <JourneyReaderBar context={entry.journey} displayedPage={displayedPage} onOpen={onOpen} beforeSwitch={async () => {if (displayedPage > 0) await queueProgress(displayedPage, false);}} />}
       <header>
         <div className="reader-navigation">
           <button
@@ -657,7 +723,7 @@ export default function ReaderPage({
               setDisplayedPage(visible);
             }}
           />
-        ) : !dimensionsReady || image.key !== spreadKey || !image.pages.length ? (
+        ) : !image.pages.length ? (
           <div className="loading">Loading page {page}...</div>
         ) : (
           <div
@@ -667,14 +733,14 @@ export default function ReaderPage({
               height: fit === "height" ? `${zoom}cqh` : undefined,
             }}
           >
-            {visualOrder(spread, preferences).map(number => {
+            {visualOrder(image.pages.map(item => item.page), preferences).map(number => {
               const item = image.pages.find(p => p.page === number);
 
               if (!item) return null;
 
               return (
                 <img
-                  key={`${spreadKey}-${number}`}
+                  key={`${image.key}-${number}`}
                   src={item.url}
                   alt={`Page ${number}`}
                   className="spread-image"
@@ -734,7 +800,9 @@ export default function ReaderPage({
 
         <div className="status">
           <span className="dot" />
-          {cached ? "Cache hit" : "Direct streaming"}
+          {slowTransition
+            ? `Loading page ${page}...`
+            : cached ? "Cache hit" : "Direct streaming"}
           {" | "}
           {milliseconds.toFixed(2)} ms image data ready | {saveStatus}
         </div>

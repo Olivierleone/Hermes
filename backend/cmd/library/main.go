@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"hermes/internal/api"
+	"hermes/internal/auth"
 	"hermes/internal/catalog"
 	"hermes/internal/coverqueue"
 	"hermes/internal/database"
@@ -30,6 +32,9 @@ func listenAddress() string {
 	address := strings.TrimSpace(os.Getenv("HERMES_ADDR"))
 
 	if address == "" {
+		if os.Getenv("HERMES_DEV_HTTP") == "1" {
+			return "127.0.0.1:8099"
+		}
 		return "0.0.0.0:8099"
 	}
 
@@ -99,7 +104,39 @@ func canonicalDatabasePath(filename string) (string, error) {
 
 // run opens the library database, acquires exclusive queue
 // ownership and manages HTTP and background worker lifecycles.
+func waitForBackgroundStartup(
+	ctx context.Context,
+	delay time.Duration,
+) bool {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return ctx.Err() == nil
+	}
+}
+
 func run(ctx context.Context, filename string) error {
+	if os.Getenv("HERMES_DEV_HTTP") == "1" {
+		host, _, err := net.SplitHostPort(listenAddress())
+		if err != nil || (host != "localhost" && !net.ParseIP(host).IsLoopback()) {
+			return fmt.Errorf("HTTP development mode requires a loopback listener")
+		}
+	}
+	var privateOrigins map[string]struct{}
+
+	if auth.PrivateHTTPEnabled() {
+		var err error
+		privateOrigins, err = auth.PrivateHTTPOrigins()
+		if err != nil {
+			return err
+		}
+		log.Println("Private HTTP enabled; use trusted networks only")
+	}
+
 	dbPath, err := canonicalDatabasePath(filename)
 	if err != nil {
 		return err
@@ -236,7 +273,12 @@ func run(ctx context.Context, filename string) error {
 
 	go func() {
 		defer close(workersDone)
-		pool.Run(workerContext)
+		if waitForBackgroundStartup(
+			workerContext, 10*time.Second,
+		) {
+			log.Println("Cover generation startup grace completed")
+			pool.Run(workerContext)
+		}
 	}()
 
 	// Start asynchronous cover scheduling.
@@ -245,23 +287,52 @@ func run(ctx context.Context, filename string) error {
 
 	go func() {
 		defer close(dispatcherDone)
-		dispatcher.Run(workerContext)
+		if waitForBackgroundStartup(
+			workerContext, 5*time.Second,
+		) {
+			log.Println("Cover scheduling startup grace completed")
+			dispatcher.Run(workerContext)
+		}
 	}()
 
 	metadataDone := make(chan struct{})
+	analysisDone := make(chan struct{})
+	go func() {
+		defer close(analysisDone)
+		if waitForBackgroundStartup(
+			workerContext, 20*time.Second,
+		) {
+			log.Println("Omnibus analysis startup grace completed")
+			handler.RunOmnibusAnalysis(workerContext)
+		}
+	}()
 
 	go func() {
 		defer close(metadataDone)
-		metadataWorker.Run(workerContext)
+		if waitForBackgroundStartup(
+			workerContext, 15*time.Second,
+		) {
+			log.Println("Metadata worker startup grace completed")
+			metadataWorker.Run(workerContext)
+		}
 	}()
 
 	mux := http.NewServeMux()
 
 	handler.Register(mux)
 
+	httpHandler := withWebFrontend(mux)
+
+	if privateOrigins != nil {
+		httpHandler = auth.GuardPrivateHTTP(
+			httpHandler,
+			privateOrigins,
+		)
+	}
+
 	server := &http.Server{
 		Addr:              listenAddress(),
-		Handler:           mux,
+		Handler:           httpHandler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      60 * time.Second,
@@ -306,6 +377,7 @@ func run(ctx context.Context, filename string) error {
 	<-dispatcherDone
 	<-workersDone
 	<-metadataDone
+	<-analysisDone
 
 	log.Println("Background metadata worker stopped")
 
@@ -322,8 +394,8 @@ func run(ctx context.Context, filename string) error {
 // main validates arguments and handles operating-system
 // shutdown signals.
 //
-// Hermes currently has no authentication and must remain
-// on a trusted private network.
+// Authentication requires an explicitly configured browser origin;
+// see docs/AUTHENTICATION.md for local setup and HTTPS configuration.
 func main() {
 	if len(os.Args) != 2 {
 		log.Fatal("Usage: hermes-library <database-file>")

@@ -39,7 +39,14 @@ func (a *API) loadArchiveArtwork(
 		return thumbnail.ArtworkSource{}, err
 	}
 
-	reader, err := archive.Open(authorized.Path)
+	reader, err := archive.OpenAuthorized(
+		archive.AuthorizedSource{
+			Path:      authorized.Path,
+			RootPath:  authorized.RootPath,
+			LibraryID: authorized.LibraryID,
+		},
+		book.Size, book.Modified,
+	)
 	if err != nil {
 		return thumbnail.ArtworkSource{}, err
 	}

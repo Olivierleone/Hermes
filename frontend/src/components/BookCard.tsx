@@ -1,6 +1,7 @@
 import MetadataEditor from "./MetadataEditor";
+import { isAdministrator } from "../lib/authSession";
 import { useArchivePreparation } from "../hooks/useArchivePreparation";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCover } from "../hooks/useCover";
 import { useDropdownPosition } from "../hooks/useDropdownPosition";
 import {
@@ -256,6 +257,7 @@ export default function BookCard({
 
               <button
                 type="button"
+                hidden={!isAdministrator()}
                 disabled={busy}
                 onClick={() => {
                   setMenuOpen(false);

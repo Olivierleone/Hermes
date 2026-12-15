@@ -63,7 +63,7 @@ func (a *API) listCuratedOrders(
 		return
 	}
 
-	result, err := database.ListCuratedOrders(
+	result, err := database.ListCuratedOrdersForUser(userID(r),
 		a.db,
 		r.PathValue("id"),
 		search,
@@ -76,6 +76,11 @@ func (a *API) listCuratedOrders(
 		return
 	}
 
+	if identity(r).Role == "reader" {
+		for i := range result.Orders {
+			result.Orders[i].SourcePath = ""
+		}
+	}
 	writeJSON(w, 200, result)
 }
 
@@ -99,7 +104,7 @@ func (a *API) getCuratedOrder(
 		return
 	}
 
-	result, err := database.GetCuratedOrder(
+	result, err := database.GetCuratedOrderForUser(userID(r),
 		a.db, id, limit, offset,
 	)
 
@@ -114,5 +119,8 @@ func (a *API) getCuratedOrder(
 		return
 	}
 
+	if identity(r).Role == "reader" {
+		result.Order.SourcePath = ""
+	}
 	writeJSON(w, 200, result)
 }

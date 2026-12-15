@@ -14,6 +14,9 @@ import {
 } from "react";
 
 import { useCover } from "../hooks/useCover";
+import TimelineMinimap from "./TimelineMinimap";
+import IssueCover from "./IssueCover";
+import "../journey.css";
 
 import {
   buildChronologyLayout,
@@ -33,6 +36,8 @@ import type {
 } from "../hooks/useChronologyBranches";
 import "../chronology.css";
 import "../chronology-map.css";
+import "../timeline-cinematic.css";
+import { calculateBranchOffsets } from "../lib/timelineBranchLayout";
 
 /** Interactive chronology graph properties. */
 type Props = {
@@ -80,10 +85,10 @@ function ChronologyCard({
     node.bookId || "",
     node.coverModified,
     node.coverSize,
-    Boolean(node.bookId) && showArtwork,
+    Boolean(node.bookId) && showArtwork && !node.collectedEdition,
   );
 
-  const status = node.bookId && node.collectedEdition
+  const status = node.issueId && node.completed ? "Completed" : node.bookId && node.collectedEdition
     ? "In omnibus"
     : node.completed
     ? "Completed"
@@ -118,7 +123,7 @@ function ChronologyCard({
         className="chronology-node-cover"
         ref={cover.containerRef}
       >
-        {showArtwork && node.bookId && cover.state === "image" ? (
+        {showArtwork && node.collectedEdition ? <IssueCover chronology={!node.issueId} issueId={node.issueId || node.id} /> : showArtwork && node.bookId && cover.state === "image" ? (
           <img
             src={cover.url}
             alt=""
@@ -141,22 +146,23 @@ function ChronologyCard({
           </span>
         )}
 
-        {node.bookId && node.collectedEdition && cover.state === "image" && (
-          <span className="map-collection-cover-label">
-            Collection cover
-          </span>
-        )}
-
         <span className="chronology-node-status">
           {status}
         </span>
       </div>
 
-      <strong>{node.title}</strong>
+      <div className="timeline-story-copy">
+        <span className="timeline-story-kind">
+          {node.issueNumber
+            ? `${node.seriesName || "Issue"} #${node.issueNumber}`
+            : "Story event"}
+        </span>
+        <strong>{node.title}</strong>
 
       <small>
         {formatPlacementDate(node, calendar)}
       </small>
+      </div>
     </button>
   );
 }
@@ -215,39 +221,93 @@ export default function ChronologyGraph({
     [nodes, expanded],
   );
 
-  /** Selects placements belonging to the current graph mode. */
-  function visiblePlacements(
-    entries: ChronologyNode[],
-    links: ChronologyBranch[],
-  ): ChronologyNode[] {
-    const anchors = new Set(
-      links.map(branch => branch.anchorPlacementId),
-    );
 
-    return entries.filter(node => {
-      if (viewMode === "collection") {
-        return Boolean(node.bookId);
+  // HERMES_TIMELINE_LAYOUT_CACHE_V1
+  const laneLayouts = useMemo(() => {
+    const layouts = new Map<
+      string,
+      {
+        visibleNodes: ChronologyNode[];
+        laneLayout: ReturnType<typeof buildChronologyLayout>;
       }
+    >();
 
-      const catalogMembership =
-        node.sourceId === "gcd-reality-issue-sequence-v1" ||
-        node.sourceId === "gcd-owned-reality-memberships-v1";
+    function addLane(
+      id: string,
+      entries: ChronologyNode[],
+      links: ChronologyBranch[],
+    ) {
+      const anchors = new Set(
+        links.map(branch => branch.anchorPlacementId),
+      );
 
-      return viewMode === "chronology"
-        ? !catalogMembership || anchors.has(node.id)
-        : catalogMembership;
-    });
-  }
+      const visibleNodes = entries.filter(node => {
+        if (viewMode === "collection") {
+          return Boolean(node.bookId);
+        }
 
-  const visibleCount =
-    visiblePlacements(nodes, branches).length +
-    expanded.reduce(
-      (total, item) => total + visiblePlacements(
+        const membership =
+          node.sourceId === "gcd-reality-issue-sequence-v1" ||
+          node.sourceId === "gcd-owned-reality-memberships-v1";
+
+        return viewMode === "chronology"
+          ? !membership || anchors.has(node.id)
+          : membership;
+      });
+
+      layouts.set(id, {
+        visibleNodes,
+        laneLayout: buildChronologyLayout(visibleNodes),
+      });
+    }
+
+    addLane(continuityId, nodes, branches);
+
+    for (const item of expanded) {
+      addLane(
+        item.result.continuity.id,
         item.result.nodes,
         item.result.branches ?? [],
-      ).length,
-      0,
+      );
+    }
+
+    return layouts;
+  }, [continuityId, nodes, branches, expanded, viewMode]);
+
+  // HERMES_BRANCH_LAYOUT_V1
+  const branchOffsets = useMemo(() => {
+    function orderedIds(id: string): string[] {
+      const lane = laneLayouts.get(id);
+
+      if (!lane) return [];
+
+      return [
+        ...lane.laneLayout.columns.flatMap(
+          column => column.nodes,
+        ),
+        ...lane.laneLayout.undated,
+      ].map(node => node.id);
+    }
+
+    return calculateBranchOffsets(
+      continuityId,
+      orderedIds(continuityId),
+      expanded.map(item => ({
+        id: item.result.continuity.id,
+        parentId: item.parentContinuityId,
+        anchorId: item.branch.anchorPlacementId,
+        nodeIds: orderedIds(item.result.continuity.id),
+      })),
     );
+  }, [continuityId, expanded, laneLayouts]);
+
+  const visibleCount = useMemo(
+    () => Array.from(laneLayouts.values()).reduce(
+      (total, lane) => total + lane.visibleNodes.length,
+      0,
+    ),
+    [laneLayouts],
+  );
 
   /** Groups expanded realities by their actual parent. */
   function orderedBranches(): ExpandedChronologyBranch[] {
@@ -273,6 +333,11 @@ export default function ChronologyGraph({
     visit(continuityId);
     return result;
   }
+
+  const minimapRevision = useMemo(
+    () => allNodes.map(node => node.id).join(","),
+    [allNodes],
+  );
 
   const realityByPlacement = useMemo(() => {
     const result = new Map<string, string>();
@@ -410,71 +475,35 @@ export default function ChronologyGraph({
   }, [zoom, continuityId, orientation, viewMode]);
 
   /**
-   * Smooth cursor-centered wheel zoom.
-   * Animation runs only while magnification is changing.
+   * HERMES_TIMELINE_WHEEL_V4
+   * One committed zoom value.
+   * No delayed commits or competing DOM mutations.
    */
   useEffect(() => {
     const element = viewport.current;
-    const content = canvas.current;
 
-    if (!element || !content) return;
+    if (!element || viewMode !== "chronology") return;
 
     let frame = 0;
-    let target = 1;
-    let current = 1;
-    let anchorX = 0;
-    let anchorY = 0;
-    let worldX = 0;
-    let worldY = 0;
+    let pendingDelta = 0;
 
-    /** Applies an interpolated zoom around the pointer. */
-    function animate() {
-      const difference = target - current;
+    function applyZoom() {
+      frame = 0;
 
-      current =
-        Math.abs(difference) < 0.001
-          ? target
-          : current + difference * 0.24;
+      const delta = pendingDelta;
+      pendingDelta = 0;
 
-      content!.style.zoom = String(current);
+      if (!delta) return;
 
-      element!.scrollLeft =
-        worldX * current - anchorX;
+      setZoom(previous => {
+        const next = previous * Math.exp(-delta * 0.0012);
 
-      element!.scrollTop =
-        worldY * current - anchorY;
-
-      if (current !== target) {
-        frame = requestAnimationFrame(animate);
-      } else {
-        frame = 0;
-        setZoom(current * 100);
-      }
+        return Math.max(25, Math.min(200, next));
+      });
     }
 
-    /** Converts wheel movement into exponential magnification. */
     function wheelZoom(event: WheelEvent) {
-      if (viewMode !== "chronology") return;
       event.preventDefault();
-
-      if (!frame) {
-        current = Number(content!.style.zoom) || 1;
-        target = current;
-      }
-
-      const bounds = element!.getBoundingClientRect();
-
-      anchorX =
-        event.clientX - bounds.left - element!.clientLeft;
-
-      anchorY =
-        event.clientY - bounds.top - element!.clientTop;
-
-      worldX =
-        (element!.scrollLeft + anchorX) / current;
-
-      worldY =
-        (element!.scrollTop + anchorY) / current;
 
       const delta =
         event.deltaMode === 1
@@ -483,16 +512,10 @@ export default function ChronologyGraph({
             ? event.deltaY * element!.clientHeight
             : event.deltaY;
 
-      target = Math.min(
-        2,
-        Math.max(
-          0.25,
-          target * Math.exp(-delta * 0.0018),
-        ),
-      );
+      pendingDelta += Math.max(-120, Math.min(120, delta));
 
       if (!frame) {
-        frame = requestAnimationFrame(animate);
+        frame = requestAnimationFrame(applyZoom);
       }
     }
 
@@ -504,7 +527,7 @@ export default function ChronologyGraph({
       element.removeEventListener("wheel", wheelZoom);
       cancelAnimationFrame(frame);
     };
-  }, [zoom, viewMode, orientation]);
+  }, [viewMode]);
 
 
 
@@ -593,16 +616,15 @@ export default function ChronologyGraph({
     realityId: string,
     realityName: string,
     realityCalendar: string,
-    realityNodes: ChronologyNode[],
+    _realityNodes: ChronologyNode[],
     realityBranches: ChronologyBranch[],
     item?: ExpandedChronologyBranch,
   ) {
-    const visibleNodes = visiblePlacements(
-      realityNodes,
-      realityBranches,
-    );
+    const cachedLayout = laneLayouts.get(realityId);
 
-    const laneLayout = buildChronologyLayout(visibleNodes);
+    if (!cachedLayout) return null;
+
+    const { visibleNodes, laneLayout } = cachedLayout;
 
     const overview = viewMode === "chronology" &&
       detailLevel === "overview";
@@ -620,6 +642,17 @@ export default function ChronologyGraph({
         key={realityId}
         className={`map-reality-lane ${item ? "map-alternate-lane" : "map-main-lane"}`}
         data-reality={realityId}
+        style={
+          item &&
+          viewMode === "chronology" &&
+          orientation === "horizontal" &&
+          detailLevel !== "overview"
+            ? {
+                marginLeft:
+                  branchOffsets.get(realityId) ?? 0,
+              }
+            : undefined
+        }
 
       >
         <header
@@ -1037,6 +1070,7 @@ export default function ChronologyGraph({
         </div>
       </div>
 
+      <TimelineMinimap viewport={viewport} canvas={canvas} connections={allConnections} revision={`${zoom}:${orientation}:${viewMode}:${detailLevel}:${minimapRevision}`} />
       <footer className="chronology-legend">
         <span>Drag empty space to pan, or scroll</span>
         <span>Fictional dates only | spacing is not proportional</span>

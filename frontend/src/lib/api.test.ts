@@ -1,3 +1,6 @@
+import { beforeEach } from "vitest";
+import { startSession, clearSession } from "./authSession";
+beforeEach(() => startSession({ id: "fixture", username: "fixture", role: "admin" }, "fixture-csrf", {}));
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -34,7 +37,7 @@ function mockResponse(body: unknown, status = 200) {
   return fetchMock;
 }
 
-afterEach(() => {
+afterEach(() => { clearSession();
   vi.unstubAllGlobals();
 });
 
@@ -184,8 +187,10 @@ describe("Library API", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/libraries",
       expect.objectContaining({
-        signal: controller.signal,
+        signal: expect.any(AbortSignal),
       })
     );
+    controller.abort();
+    expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
   });
 });

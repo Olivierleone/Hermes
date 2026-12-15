@@ -29,7 +29,7 @@ func (a *API) prepareArchive(
 		return
 	}
 
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}
@@ -75,7 +75,7 @@ func (a *API) prepareArchive(
 	finish := activity.Reader.Begin()
 	defer finish()
 
-	_, release, err := a.cache.Acquire(
+	_, release, err := a.cache.AcquireAuthorized(
 		book.ID,
 		authorizedPath,
 		book.Size,

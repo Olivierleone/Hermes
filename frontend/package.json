@@ -1,6 +1,6 @@
 {
   "name": "frontend",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "main": "index.js",
   "scripts": {
     "test": "vitest run",
@@ -13,7 +13,7 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "Hermes - Olympus Stack comic and manga reader",
+  "description": "Hermes - Self-hosted comic and manga reader",
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

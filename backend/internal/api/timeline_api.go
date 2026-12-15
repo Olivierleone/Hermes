@@ -126,7 +126,7 @@ func (a *API) listTimelines(
 		offset = parsed
 	}
 
-	result, err := database.ListReadingTimelines(a.db, limit, offset)
+	result, err := database.ListReadingTimelinesForUser(userID(r), a.db, limit, offset)
 	if err != nil {
 		timelineFailure(w, "list", err)
 		return
@@ -165,7 +165,7 @@ func (a *API) getTimeline(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	result, err := database.GetTimelineDetail(
+	result, err := database.GetTimelineDetailForUser(userID(r),
 		a.db, r.PathValue("id"),
 	)
 

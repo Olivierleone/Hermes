@@ -23,7 +23,7 @@ type RealityOwnership struct {
 //
 // Standalone issues take priority over collected editions.
 // Individual issue progress is not inferred from omnibus progress.
-func MatchRealityReferences(
+func MatchRealityReferencesForUser(userID string,
 	ctx context.Context,
 	db *sql.DB,
 	references []ComicReference,
@@ -111,7 +111,7 @@ SELECT
     COALESCE(rp.completed, 0),
     COALESCE(rp.current_page, 0)
 FROM books b
-LEFT JOIN reading_progress rp
+LEFT JOIN `+progressSource(userID)+` rp
     ON rp.book_id = b.id
 WHERE b.id = ?
   AND b.available = 1

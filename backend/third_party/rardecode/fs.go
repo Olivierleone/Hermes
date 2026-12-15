@@ -348,6 +348,10 @@ func listFileBlocks(name string, opts []Option) (*volumeManager, []*fileBlockLis
 			}
 			return nil, nil, err
 		}
+		if err := checkHermesEntryLimit(len(fileBlocks)); err != nil {
+			return nil, nil, err
+		}
+
 		fileBlocks = append(fileBlocks, blocks)
 		if options.openCheck && blocks.hasFileHash() {
 			f, err := pr.newArchiveFile(blocks)

@@ -38,7 +38,7 @@ func newCoverStatusTestServer(
 	})
 
 	mux := http.NewServeMux()
-	New(db).Register(mux)
+	New(db).registerPrivate(mux)
 
 	configureTestLibrary(t, mux, root)
 

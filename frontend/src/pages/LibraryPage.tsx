@@ -4,12 +4,13 @@ import {
   type ReactNode as UniverseReactNode,
 } from "react";
 
-import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import BookCard from "../components/BookCard";
 import HermesLogo from "../components/HermesLogo";
 import ContinueReading from "../components/ContinueReading";
 import RecentlyAdded from "../components/RecentlyAdded";
 import LibrarySidebar from "../components/LibrarySidebar";
+import SidebarAccount from "../components/SidebarAccount";
 import SettingsPage from "./SettingsPage";
 import SeriesPage from "./SeriesPage";
 import SeriesDetailPage from "./SeriesDetailPage";
@@ -80,6 +81,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
   const previousSearch = useRef("");
   const [theme, setTheme] = useState<ThemeId>(loadTheme);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [accountNavigation, setAccountNavigation] = useState(0);
   const mobileMenuRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const [libraries, setLibraries] = useState<Library[]>([]);
@@ -641,7 +643,8 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
         )}
 
         <div className="sidebar-bottom">
-          Hermes v0.5.0
+          <SidebarAccount onOpen={() => { setAccountNavigation(value => value + 1); goSettings(); }} />
+          Hermes v0.6.0
         </div>
       </aside>
 
@@ -658,6 +661,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
 </PersistentUniverse>
         {view === "settings" && (
           <SettingsPage
+            key={accountNavigation}
             libraries={libraries}
             theme={theme}
             onThemeChange={changeTheme}

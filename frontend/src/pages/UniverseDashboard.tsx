@@ -1,3 +1,4 @@
+import "../collection-edition.css";
 import {
   readUniversePreference,
   writeUniversePreference,
@@ -7,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Book } from "../lib/api";
 import { useCover } from "../hooks/useCover";
 import BookCard from "../components/BookCard";
+import CollectionIssueNavigator from "../components/CollectionIssueNavigator";
 import ChronologyViewer from "../components/ChronologyViewer";
 import RealityExplorer, { type RealityExplorerHandle } from "../components/RealityExplorer";
 
@@ -272,10 +274,22 @@ function UniverseCollection({
   const [view, setView] = useState<"books" | "chronology" | "orders" | "realities">(universe.id === "unclassified" ? "books" : "chronology");
 
   const realityExplorer = useRef<RealityExplorerHandle>(null);
+  const headerCover = useCover(
+    universe.coverBookId,
+    universe.coverModified,
+    universe.coverSize,
+    Boolean(universe.coverBookId),
+  );
+
+  const [editionDetails, setEditionDetails] = useState<Book | null>(null);
   const [insideReality, setInsideReality] = useState(false);
 
   /** Returns to the nearest parent workspace. */
   function goBack() {
+    if (view === "books" && editionDetails) {
+      setEditionDetails(null);
+      return;
+    }
     if (view === "realities" && realityExplorer.current?.goBack()) {
       return;
     }
@@ -287,6 +301,14 @@ function UniverseCollection({
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<UniverseBooksResult | null>(null);
+
+  // HERMES_COLLECTION_CACHE_V1
+  // Retain one successfully loaded collection page.
+  // Refresh, pagination, search and progress invalidate it.
+  const loadedCollectionKey = useRef<string | null>(null);
+  const collectionKey = JSON.stringify([
+    universe.id, query, page, revision, refreshKey
+  ]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -303,6 +325,12 @@ function UniverseCollection({
 
   useEffect(() => {
     if (view !== "books") return;
+
+    if (loadedCollectionKey.current === collectionKey) {
+      setLoading(false);
+      setError("");
+      return;
+    }
 
     const controller = new AbortController();
 
@@ -322,6 +350,7 @@ function UniverseCollection({
         if (data.books.length === 0 && page > 0) {
           setPage(previous => previous - 1);
         } else {
+          loadedCollectionKey.current = collectionKey;
           setResult(data);
         }
       })
@@ -337,13 +366,25 @@ function UniverseCollection({
       });
 
     return () => controller.abort();
-  }, [universe.id, query, page, revision, refreshKey, view]);
+  }, [universe.id, query, page, revision, refreshKey, view, collectionKey]);
 
   return (
     <section className={`cosmic-collection cosmic-workspace ${
       view === "chronology" ? "cosmic-workspace-timeline" : ""
     }`}>
-      <header className="cosmic-workspace-toolbar">
+      <header className="cosmic-workspace-toolbar cinematic-universe-header"
+        data-franchise={universe.id}
+        style={{"--universe-accent": color} as React.CSSProperties}>
+        {/* HERMES_CINEMATIC_HEADER_V1 */}
+        <div className="cinematic-header-art"
+          ref={headerCover.containerRef}
+          aria-hidden="true">
+          {headerCover.state === "image" && (
+            <img src={headerCover.url} alt=""
+              decoding="async"
+              onError={headerCover.onImageError}/>
+          )}
+        </div>
         <div className="cosmic-workspace-identity">
           <button
             type="button"
@@ -365,7 +406,12 @@ function UniverseCollection({
             aria-hidden="true"
           />
 
-          <h1>{universe.name}</h1>
+          <div className="cinematic-universe-brand">
+            <span className="cinematic-universe-eyebrow">
+              READING UNIVERSE
+            </span>
+            <h1>{universe.name}</h1>
+          </div>
         </div>
 
         <nav
@@ -377,7 +423,7 @@ function UniverseCollection({
             aria-pressed={view === "chronology"}
             onClick={() => setView("chronology")}
           >
-            Timeline
+            <svg className="universe-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Timeline</span>
           </button>
 
           {(universe.id === "marvel" || universe.id === "dc") && (
@@ -386,7 +432,7 @@ function UniverseCollection({
               aria-pressed={view === "realities"}
               onClick={() => setView("realities")}
             >
-              Multiverse
+              <svg className="universe-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="11" ry="6" transform="rotate(-35 12 12)"/></svg><span>Multiverse</span>
             </button>
           )}
 
@@ -395,7 +441,7 @@ function UniverseCollection({
             aria-pressed={view === "books"}
             onClick={() => setView("books")}
           >
-            Collection
+            <svg className="universe-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="9" y="4" width="4" height="16" rx="1"/><path d="m16 5 4-1 3 15-4 1z"/></svg><span>Collection</span>
           </button>
 
           <button
@@ -403,7 +449,7 @@ function UniverseCollection({
             aria-pressed={view === "orders"}
             onClick={() => setView("orders")}
           >
-            Reading orders
+            <svg className="universe-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h2M3 12h2M3 18h2"/></svg><span>Reading orders</span>
           </button>
         </nav>
 
@@ -415,6 +461,9 @@ function UniverseCollection({
 
 {view === "realities" ? (
         <RealityExplorer
+          artwork={universe}
+          onTimeline={() => setView("chronology")}
+          onOrders={() => setView("orders")}
           ref={realityExplorer}
           onDepthChange={setInsideReality}
           key={universe.id}
@@ -438,6 +487,16 @@ function UniverseCollection({
         />
       ) : (
         <>
+          {/* HERMES_COLLECTION_POLISH_V1 */}
+          {editionDetails ? (
+            <CollectionIssueNavigator
+              key={editionDetails.id}
+              book={editionDetails}
+              onOpen={onOpen}
+              onClose={() => setEditionDetails(null)}
+            />
+          ) : (
+          <>
           <div className="cosmic-collection-toolbar">
             <h2>Collection</h2>
             <input
@@ -469,6 +528,7 @@ function UniverseCollection({
 
               <div className="cosmic-book-grid">
                 {result.books.map(book => (
+                  <div key={book.id}>
                   <BookCard
                     key={book.id}
                     book={book}
@@ -477,10 +537,26 @@ function UniverseCollection({
                       setRevision(value => value + 1);
                     }}
                   />
+                  <button
+                    type="button"
+                    className="collection-view-edition"
+                    onClick={() => setEditionDetails(book)}
+                    aria-label={`View edition: ${book.title}`}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24"
+                      fill="none" stroke="currentColor" strokeWidth="1.7"
+                      aria-hidden="true">
+                      <rect x="4" y="3" width="16" height="18" rx="2"/>
+                      <path d="M8 3v18M12 8h4M12 12h4"/>
+                    </svg>
+                    <span>View edition</span>
+                  </button>
+                  </div>
                 ))}
               </div>
 
-              <div className="pagination">
+
+<div className="pagination">
                 <button
                   disabled={page === 0}
                   onClick={() => setPage(value => value - 1)}
@@ -506,7 +582,7 @@ function UniverseCollection({
             <div className="cosmic-empty">
               No matching comics.
             </div>
-          )}
+          )}</>)}
         </>
       )}
     </section>

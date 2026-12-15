@@ -20,6 +20,7 @@ import (
 	"hermes/internal/cache"
 	"hermes/internal/coverqueue"
 	"hermes/internal/database"
+	"hermes/internal/omnibus"
 )
 
 // readerPageSlots bounds simultaneous page decompression
@@ -28,11 +29,14 @@ var readerPageSlots = make(chan struct{}, 8)
 
 // API owns the library database reference and shared archive cache used by HTTP handlers.
 type API struct {
+	metronRuntime    metronSettingsRuntime
+	issueThumbnails  issueThumbnailCache
 	synopsisProvider *offline.SynopsisProvider
 	offlineProvider  *offline.Provider
 	db               *sql.DB
 	cache            *cache.ArchiveCache
 	coverDispatcher  *coverqueue.Dispatcher
+	ocr              omnibus.OCRProvider
 }
 
 // New constructs an API for db with a cache of up to 16 indexed archives. The caller owns db.
@@ -40,13 +44,22 @@ func New(db *sql.DB) *API {
 	return &API{
 		db:    db,
 		cache: cache.NewArchiveCache(16),
+		ocr:   omnibus.NewConfiguredOCR(),
 	}
 }
 
+// SetOCRProvider replaces the optional OCR worker for tests or a configured
+// local worker. A nil provider keeps normal analysis and reading functional.
+func (a *API) SetOCRProvider(provider omnibus.OCRProvider) { a.ocr = provider }
+
 // Register registers method-specific health, library, cover, page and reading progress routes on mux.
-func (a *API) Register(mux *http.ServeMux) {
+func (a *API) registerPrivate(mux *http.ServeMux) {
+	a.registerJourneyRoutes(mux)
 	a.registerTimelineRoutes(mux)
 	a.registerUniverseRoutes(mux)
+	mux.HandleFunc("GET /api/settings/integrations/metron", a.metronIntegration)
+	mux.HandleFunc("PUT /api/settings/integrations/metron", a.updateMetronIntegration)
+	mux.HandleFunc("POST /api/settings/integrations/metron/test", a.testMetronIntegration)
 	mux.HandleFunc("GET /api/libraries", a.listLibraries)
 	mux.HandleFunc("GET /api/libraries/{id}", a.getLibrary)
 	mux.HandleFunc("POST /api/libraries", a.createLibrary)
@@ -87,6 +100,7 @@ func (a *API) Register(mux *http.ServeMux) {
 
 // writeJSON writes a JSON response with the supplied status and nosniff header. Encoding errors are not returned.
 func writeJSON(w http.ResponseWriter, status int, data any) {
+	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(status)
@@ -109,7 +123,7 @@ func (a *API) health(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, 200, map[string]any{
 		"status":       "ok",
-		"version":      "0.5.0",
+		"version":      "0.6.0",
 		"openArchives": a.cache.Count(),
 	})
 }
@@ -121,7 +135,7 @@ func (a *API) listBooks(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(query.Get("limit"))
 	offset, _ := strconv.Atoi(query.Get("offset"))
 
-	result, err := database.ListBooks(
+	result, err := database.ListBooksForUser(userID(r),
 		a.db,
 		query.Get("search"),
 		query.Get("format"),
@@ -141,8 +155,8 @@ func (a *API) listBooks(w http.ResponseWriter, r *http.Request) {
 }
 
 // findBook looks up an available book by id. Returns false after writing a 404 or 500 response on failure.
-func (a *API) findBook(w http.ResponseWriter, id string) (database.BookRecord, bool) {
-	book, err := database.GetBook(a.db, id)
+func (a *API) findBook(w http.ResponseWriter, r *http.Request, id string) (database.BookRecord, bool) {
+	book, err := database.GetBookForUser(userID(r), a.db, id)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, 404, "Book not found")
@@ -160,12 +174,12 @@ func (a *API) findBook(w http.ResponseWriter, id string) (database.BookRecord, b
 
 // getBook returns book metadata, lazily indexing supported archives when their page count is unknown. Releases the cache reference after use.
 func (a *API) getBook(w http.ResponseWriter, r *http.Request) {
-	book, ok := a.findBook(w, r.PathValue("id"))
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}
 
-	authorizedPath := ""
+	var authorizedPath archive.AuthorizedSource
 
 	if archive.IsSupported(book.Format) {
 		var authorized bool
@@ -181,7 +195,7 @@ func (a *API) getBook(w http.ResponseWriter, r *http.Request) {
 	if archive.IsSupported(book.Format) && book.PageCount == 0 {
 		finish := activity.Reader.Begin()
 		defer finish()
-		reader, release, err := a.cache.Acquire(
+		reader, release, err := a.cache.AcquireAuthorized(
 			book.ID, authorizedPath, book.Size, book.Modified,
 		)
 
@@ -228,6 +242,36 @@ func (a *API) servePage(
 	r *http.Request,
 	index int,
 ) {
+	requestStarted := time.Now()
+	lastStage := requestStarted
+	stage := "reader_slot"
+	timings := make([]string, 0, 8)
+
+	markStage := func(next string) {
+		now := time.Now()
+		timings = append(timings,
+			stage+"="+now.Sub(lastStage).String())
+		stage = next
+		lastStage = now
+	}
+
+	defer func() {
+		elapsed := time.Since(requestStarted)
+
+		if elapsed >= 250*time.Millisecond {
+			timings = append(timings,
+				stage+"="+time.Since(lastStage).String())
+
+			log.Printf(
+				"SLOW_READER | Book %.8s | Page %d | Total=%s | %s",
+				r.PathValue("id"),
+				index,
+				elapsed,
+				strings.Join(timings, " | "),
+			)
+		}
+	}()
+
 	select {
 	case readerPageSlots <- struct{}{}:
 		defer func() { <-readerPageSlots }()
@@ -238,12 +282,14 @@ func (a *API) servePage(
 	if r.Context().Err() != nil {
 		return
 	}
+	markStage("reader_activity")
 	finish := activity.Reader.Begin()
 	defer finish()
 
 	start := time.Now()
 
-	book, ok := a.findBook(w, r.PathValue("id"))
+	markStage("database_lookup")
+	book, ok := a.findBook(w, r, r.PathValue("id"))
 	if !ok {
 		return
 	}
@@ -253,6 +299,7 @@ func (a *API) servePage(
 		return
 	}
 
+	markStage("archive_authorization")
 	authorizedPath, authorized :=
 		a.authorizeReaderArchive(w, book)
 
@@ -260,7 +307,8 @@ func (a *API) servePage(
 		return
 	}
 
-	reader, release, err := a.cache.Acquire(
+	markStage("archive_acquire")
+	reader, release, err := a.cache.AcquireAuthorized(
 		book.ID, authorizedPath, book.Size, book.Modified,
 	)
 
@@ -272,6 +320,7 @@ func (a *API) servePage(
 
 	defer release()
 
+	markStage("page_lookup")
 	if index > reader.PageCount() {
 		writeError(w, 404, "Page not found")
 		return
@@ -283,7 +332,15 @@ func (a *API) servePage(
 		return
 	}
 
+	markStage("page_open")
 	page, err := reader.OpenPage(index - 1)
+
+	if errors.Is(err, archive.ErrSolidRARBusy) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Retry-After", "1")
+		writeError(w, 503, "Archive temporarily busy")
+		return
+	}
 
 	if errors.Is(err, archive.ErrPageSizeLimit) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -310,6 +367,7 @@ func (a *API) servePage(
 	w.Header().Set("Cache-Control", "private, no-cache")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 
+	markStage("http_streaming")
 	size, err := io.Copy(w, page)
 
 	if err != nil {

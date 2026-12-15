@@ -12,7 +12,7 @@ import (
 func (a *API) recentlyAdded(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 
-	books, err := database.RecentlyAdded(a.db, limit)
+	books, err := database.RecentlyAddedForUser(userID(r), a.db, limit)
 
 	if err != nil {
 		log.Printf("Recently added: %v", err)

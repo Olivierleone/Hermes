@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"fmt"
 	"io"
+	"os"
 	"path"
 	"sort"
 	"strings"
@@ -13,7 +14,7 @@ import (
 // and a naturally sorted index of supported image entries.
 // Image contents are decompressed on demand rather than preloaded.
 type CBZ struct {
-	reader *zip.ReadCloser
+	reader *boundedZIPReader
 	pages  []*zip.File
 }
 
@@ -26,10 +27,26 @@ type CBZ struct {
 // Returns an error if the archive cannot be opened or contains
 // no supported images. The caller must close the returned book.
 func OpenCBZ(filename string) (*CBZ, error) {
-	reader, err := zip.OpenReader(filename)
+	reader, err := openBoundedZIP(filename)
 	if err != nil {
 		return nil, err
 	}
+
+	return indexCBZReader(reader)
+}
+
+// OpenCBZFile opens an already verified archive handle.
+// Ownership transfers to this function, including on error.
+func OpenCBZFile(file *os.File) (*CBZ, error) {
+	reader, err := openBoundedZIPFile(file)
+	if err != nil {
+		return nil, err
+	}
+
+	return indexCBZReader(reader)
+}
+
+func indexCBZReader(reader *boundedZIPReader) (*CBZ, error) {
 
 	pages := make([]*zip.File, 0, len(reader.File))
 

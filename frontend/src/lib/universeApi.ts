@@ -1,3 +1,4 @@
+import { authFetch } from "./authSession";
 import type { Book } from "./api";
 
 /** Automatically classified fictional universe and local reading statistics. */
@@ -42,6 +43,7 @@ export type ContinuitySummary = {
 
 /** A sourced fictional chronology placement, not a publication date. */
 export type ChronologyNode = {
+  issueId?: string;
   id: string;
   title: string;
   seriesName: string;
@@ -88,7 +90,7 @@ async function universeRequest<T>(
   url: string,
   signal?: AbortSignal,
 ): Promise<T> {
-  const response = await fetch(url, {
+  const response = await authFetch(url, {
     signal,
     cache: "no-store",
   });
@@ -356,7 +358,21 @@ export function getAnchoredChronology(
 }
 
 /** Documented reality identity and catalog coverage. */
+export type RealityLore = {
+  franchise: string;
+  designation: string;
+  alternateName: string;
+  description: string;
+  characters: string[];
+  keyPublication: string;
+  sourceUrl: string;
+  sourceTitle: string;
+  reviewedAt: string;
+};
+
 export type RealitySummary = {
+  artworkKey?: string;
+  lore?: RealityLore;
   id: number;
   franchise: string;
   name: string;

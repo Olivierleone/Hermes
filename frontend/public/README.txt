@@ -1,0 +1,1 @@
+Copy multiverse/ into frontend/public/. Use /multiverse/background.webp and /multiverse/<planet>.webp. Nine decorative planet designs, not canonical depictions of named realities. Assign by stable reality ID; do not shuffle on render. Reuse if more realities exist. Transparent planet backgrounds retained. Load only in Atlas view. No code or NAS changes included.

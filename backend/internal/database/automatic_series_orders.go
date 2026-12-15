@@ -185,7 +185,7 @@ func matchesAutomaticUniverse(
 //
 // No source archives are opened and no persistent timelines
 // are modified.
-func DiscoverAutomaticSeriesOrders(
+func DiscoverAutomaticSeriesOrdersForUser(userID string,
 	db *sql.DB,
 	universeID string,
 ) ([]AutomaticReadingOrder, error) {
@@ -245,7 +245,7 @@ SELECT
 ` + strings.Replace(
 		currentSeriesMembership,
 		"WHERE b.available = 1",
-		`LEFT JOIN reading_progress rp
+		`LEFT JOIN `+progressSource(userID)+` rp
             ON rp.book_id = b.id
 WHERE b.available = 1 AND EXISTS (
     SELECT 1 FROM libraries l
@@ -340,4 +340,7 @@ ORDER BY s.id, b.id
 	})
 
 	return result, nil
+}
+func DiscoverAutomaticSeriesOrders(db *sql.DB, universeID string) ([]AutomaticReadingOrder, error) {
+	return DiscoverAutomaticSeriesOrdersForUser("", db, universeID)
 }

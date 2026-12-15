@@ -95,3 +95,23 @@ id_ed25519
 # Operating system artifacts
 .DS_Store
 Thumbs.db
+
+# Generated embedded frontend
+backend/cmd/library/webdist/
+
+# Local development and validation artifacts
+/.gocache-phase2/
+/.gocache-validation2/
+/.validation-node/
+/.validation-rapidocr/
+/backend/.validation-node/
+/backend/--help
+/backend/--help-shm
+/backend/--help-wal
+*.bak
+__pycache__/
+*.pyc
+*.pyo
+
+# Private character artwork
+/frontend/public/multiverse/characters/

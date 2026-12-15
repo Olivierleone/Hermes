@@ -1,7 +1,10 @@
-import React, { useState } from "react";
+import { useState } from "react";
+import { isAdministrator, currentAccount } from "../lib/authSession";
+import AccountSettings from "../components/AccountSettings";
 import LibraryDialog from "../components/LibraryDialog";
 import AppearanceSettings from "../components/AppearanceSettings";
 import CoverGenerationSettings from "../components/CoverGenerationSettings";
+import IntegrationSettings from "../components/IntegrationSettings";
 import type { ThemeId } from "../lib/themes";
 import LibraryScan from "../components/LibraryScan";
 import type { LibraryScanState } from "../lib/useLibraryScans";
@@ -53,7 +56,7 @@ export default function SettingsPage({
 }: Props) {
   const [dialog, setDialog] = useState<DialogState>(null);
   const [section, setSection] =
-    useState<"libraries" | "appearance" | "covers">("libraries");
+    useState<"account" | "administration" | "libraries" | "appearance" | "covers" | "integrations">("account");
 
   const defaultLibrary = libraries.find(
     library => library.id === "default"
@@ -74,6 +77,8 @@ export default function SettingsPage({
     onLibrariesChanged();
   }
 
+  const user = currentAccount();
+
   return (
     <div className="settings-page">
       <div className="library-heading">
@@ -82,12 +87,15 @@ export default function SettingsPage({
       </div>
 
       <div className="settings-tabs" aria-label="Settings sections">
+        <button className={section === "account" ? "settings-tab-active" : ""} aria-pressed={section === "account"} onClick={() => setSection("account")}>My Account</button>
+        {isAdministrator() && <button className={section === "administration" ? "settings-tab-active" : ""} aria-pressed={section === "administration"} onClick={() => setSection("administration")}>Administration</button>}
         <button
           type="button"
           className={
             section === "libraries" ? "settings-tab-active" : ""
           }
           aria-pressed={section === "libraries"}
+          hidden={!isAdministrator()}
           onClick={() => setSection("libraries")}
         >
           Libraries
@@ -110,13 +118,27 @@ export default function SettingsPage({
             section === "covers" ? "settings-tab-active" : ""
           }
           aria-pressed={section === "covers"}
+          hidden={!isAdministrator()}
           onClick={() => setSection("covers")}
         >
           Cover Generation
         </button>
+
+        {isAdministrator() && (
+          <button
+            type="button"
+            className={section === "integrations" ? "settings-tab-active" : ""}
+            aria-pressed={section === "integrations"}
+            onClick={() => setSection("integrations")}
+          >
+            Integrations
+          </button>
+        )}
       </div>
 
-      {section === "libraries" && (
+      {section === "account" && user && <AccountSettings user={user} section="account" />}
+      {section === "administration" && user?.role === "admin" && <AccountSettings user={user} section="administration" />}
+      {section === "libraries" && isAdministrator() && (
       <section className="settings-section">
         <div className="settings-section-heading">
           <div>
@@ -223,8 +245,12 @@ export default function SettingsPage({
         />
       )}
 
-      {section === "covers" && (
+      {section === "covers" && isAdministrator() && (
         <CoverGenerationSettings />
+      )}
+
+      {section === "integrations" && isAdministrator() && (
+        <IntegrationSettings />
       )}
 
       {dialog && (

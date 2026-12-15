@@ -136,7 +136,7 @@ const curatedOrderColumns = `
 
 // fillCuratedOrderNext resolves the earliest incomplete
 // source position without silently skipping missing issues.
-func fillCuratedOrderNext(
+func fillCuratedOrderNextForUser(userID string,
 	tx *sql.Tx,
 	item *CuratedOrderSummary,
 ) error {
@@ -169,7 +169,7 @@ LEFT JOIN books b
     ON b.id = m.book_id
     AND b.available = 1
 
-LEFT JOIN reading_progress rp
+LEFT JOIN `+progressSource(userID)+` rp
     ON rp.book_id = b.id
     AND m.evidence <> 'collected_edition'
 
@@ -202,7 +202,7 @@ LIMIT 1
 // Universe relevance is established through matched local
 // comics and effective memberships, not publisher folders.
 // Reading statistics include the complete source sequence.
-func ListCuratedOrders(
+func ListCuratedOrdersForUser(userID string,
 	db *sql.DB,
 	universeID, search string,
 	limit, offset int,
@@ -352,7 +352,7 @@ coverage AS MATERIALIZED (
         ON b.id = m.book_id
         AND b.available = 1
 
-    LEFT JOIN reading_progress rp
+    LEFT JOIN ` + progressSource(userID) + ` rp
         ON rp.book_id = b.id
 
     GROUP BY e.list_id
@@ -423,9 +423,7 @@ LIMIT ? OFFSET ?
 	}
 
 	for i := range result.Orders {
-		if err := fillCuratedOrderNext(
-			tx, &result.Orders[i],
-		); err != nil {
+		if err := fillCuratedOrderNextForUser(userID, tx, &result.Orders[i]); err != nil {
 			return result, err
 		}
 	}
@@ -435,7 +433,7 @@ LIMIT ? OFFSET ?
 
 // GetCuratedOrder retrieves source entries in their
 // original sequence with bounded pagination.
-func GetCuratedOrder(
+func GetCuratedOrderForUser(userID string,
 	db *sql.DB,
 	id int64,
 	limit, offset int,
@@ -489,7 +487,7 @@ LEFT JOIN catalog_comic_matches m
 LEFT JOIN books b
     ON b.id = m.book_id AND b.available = 1
 
-LEFT JOIN reading_progress rp ON rp.book_id = b.id
+LEFT JOIN ` + progressSource(userID) + ` rp ON rp.book_id = b.id
     AND m.evidence <> 'collected_edition'
 
 WHERE l.id = ?
@@ -509,9 +507,7 @@ GROUP BY l.id
 
 	if result.MatchingPending {
 		result.Order.NextStatus = "pending"
-	} else if err := fillCuratedOrderNext(
-		tx, &result.Order,
-	); err != nil {
+	} else if err := fillCuratedOrderNextForUser(userID, tx, &result.Order); err != nil {
 		return result, err
 	}
 
@@ -547,7 +543,7 @@ LEFT JOIN books b
     AND b.available = 1
     AND m.status = 'matched'
 
-LEFT JOIN reading_progress rp
+LEFT JOIN `+progressSource(userID)+` rp
     ON rp.book_id = b.id
     AND m.evidence <> 'collected_edition'
 
@@ -595,4 +591,10 @@ LIMIT ? OFFSET ?
 	}
 
 	return result, tx.Commit()
+}
+func ListCuratedOrders(db *sql.DB, universeID, search string, limit, offset int) (CuratedOrdersResult, error) {
+	return ListCuratedOrdersForUser("", db, universeID, search, limit, offset)
+}
+func GetCuratedOrder(db *sql.DB, id int64, limit, offset int) (CuratedOrderDetail, error) {
+	return GetCuratedOrderForUser("", db, id, limit, offset)
 }

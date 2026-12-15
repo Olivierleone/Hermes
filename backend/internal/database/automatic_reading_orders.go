@@ -168,7 +168,7 @@ func buildAutomaticReadingOrder(
 // from stored metadata, effective universe membership and progress.
 //
 // This operation does not modify persistent timelines or archives.
-func DiscoverAutomaticReadingOrders(
+func DiscoverAutomaticReadingOrdersForUser(userID string,
 	db *sql.DB,
 	universeID string,
 ) ([]AutomaticReadingOrder, error) {
@@ -182,7 +182,7 @@ func DiscoverAutomaticReadingOrders(
 
 	rows, err := db.Query(`
 SELECT rp.book_id
-FROM reading_progress rp
+FROM ` + progressSource(userID) + ` rp
 JOIN books b ON b.id = rp.book_id
 WHERE b.available = 1 AND rp.completed = 1
 `)
@@ -270,4 +270,7 @@ WHERE b.available = 1 AND rp.completed = 1
 	}
 
 	return result, nil
+}
+func DiscoverAutomaticReadingOrders(db *sql.DB, universeID string) ([]AutomaticReadingOrder, error) {
+	return DiscoverAutomaticReadingOrdersForUser("", db, universeID)
 }

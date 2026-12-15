@@ -70,7 +70,7 @@ VALUES (?, ?, ?, ?, 'cbz', 100, 200, 'default')
 	}
 
 	mux := http.NewServeMux()
-	New(db).Register(mux)
+	New(db).registerPrivate(mux)
 
 	return mux
 }

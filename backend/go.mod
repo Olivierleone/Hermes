@@ -5,8 +5,9 @@ go 1.27.4
 require (
 	github.com/disintegration/imaging v1.6.2
 	github.com/nwaples/rardecode/v2 v2.4.5
+	golang.org/x/crypto v0.61.0
 	golang.org/x/image v0.45.0
-	golang.org/x/sys v0.49.0
+	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.64.0
 )
 

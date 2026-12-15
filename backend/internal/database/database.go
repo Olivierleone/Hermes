@@ -41,6 +41,10 @@ func Open(filename string) (*sql.DB, error) {
 		db.Close()
 		return nil, err
 	}
+	if err := MigrateAccounts(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("account migration: %w", err)
+	}
 
 	if err := migrateLibraries(db); err != nil {
 		db.Close()
@@ -172,6 +176,30 @@ func Open(filename string) (*sql.DB, error) {
 	if err := migrateCollectedEditions(db); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("collected edition migration: %w", err)
+	}
+
+	if err := migrateJourneys(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("journey migration: %w", err)
+	}
+	if err := migrateMetronSettings(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("Metron settings migration: %w", err)
+	}
+
+	if err := migrateOmnibusArtworkCache(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("omnibus artwork cache migration: %w", err)
+	}
+
+	if err := migrateOmnibusAnalysis(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("omnibus analysis migration: %w", err)
+	}
+
+	if err := migrateRealityLore(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("reality lore migration: %w", err)
 	}
 
 	if err := ReconcileUniverseMemberships(db); err != nil {

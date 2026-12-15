@@ -16,7 +16,7 @@ type TimelineDetail struct {
 
 // GetTimelineDetail retrieves ordered entries and current
 // book information without opening any source archives.
-func GetTimelineDetail(
+func GetTimelineDetailForUser(userID string,
 	db *sql.DB,
 	timelineID string,
 ) (TimelineDetail, error) {
@@ -61,7 +61,7 @@ LEFT JOIN books b
     ON b.id = e.book_id
     AND b.available = 1
 
-LEFT JOIN reading_progress rp
+LEFT JOIN `+progressSource(userID)+` rp
     ON rp.book_id = b.id
 
 WHERE e.timeline_id = ?
@@ -156,4 +156,7 @@ ORDER BY e.position, e.id
 	}
 
 	return result, nil
+}
+func GetTimelineDetail(db *sql.DB, timelineID string) (TimelineDetail, error) {
+	return GetTimelineDetailForUser("", db, timelineID)
 }

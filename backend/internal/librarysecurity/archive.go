@@ -12,6 +12,7 @@ import (
 // AuthorizedArchive represents a current archive resolved
 // within its registered and permitted library directory.
 type AuthorizedArchive struct {
+	RootPath  string
 	Path      string
 	LibraryID string
 }
@@ -99,6 +100,7 @@ WHERE b.id = ?
 
 	return AuthorizedArchive{
 		Path:      resolved,
+		RootPath:  allowedRoot,
 		LibraryID: libraryID,
 	}, nil
 }

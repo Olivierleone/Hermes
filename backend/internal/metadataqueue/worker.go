@@ -139,12 +139,6 @@ func (w *Worker) Run(ctx context.Context) {
 	}
 }
 
-// schedule discovers newly available archives and removes
-// obsolete inactive extraction tasks.
-func (w *Worker) schedule() {
-	w.scheduleContext(context.Background())
-}
-
 // scheduleContext allows catalog installation to stop
 // when the server begins shutting down.
 func (w *Worker) scheduleContext(ctx context.Context) {
