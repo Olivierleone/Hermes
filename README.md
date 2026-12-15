@@ -101,46 +101,54 @@ Screenshots show a development library. Comic artwork belongs to its respective 
 
 ## Features
 
-New in **The Multiverse Update (v0.6.0)**: standalone deployment, authenticated accounts, personal reading journeys, cinematic branching timelines, Multiverse Atlas, decoded image replacement for smoother page transitions, hardened archive access, and optional Metron integration with experimental omnibus recognition. The release also adds avatars, browser-local login mosaics, encrypted optional integration credentials, bounded ZIP/RAR processing, optional ZIP64 compatibility, resumable recognition, and architecture cleanup. See the [release notes](RELEASE-v0.6.0.md) for details.
+Explore **[The Multiverse Update (v0.6.0)](RELEASE-v0.6.0.md)** for the complete list of changes and technical details.
 
+### 📚 Library & reading
 
-| 📚 Library & organization | 📖 Reading experience |
-| :--- | :--- |
-| Separate comic and manga libraries with a combined view | CBZ and CBR support, including multi-gigabyte archives |
-| Incremental discovery of new, modified, missing and restored books | Single-page, double-page and vertical scrolling layouts |
-| Search, format filters, reading-status filters and pagination | Left-to-right and right-to-left reading directions |
-| Continue reading, recently added books and saved progress | Fit-to-width, fit-to-height, zoom and fullscreen |
-| In-memory caching of recently visited library queries | Cover-first spreads and automatic landscape-page handling |
-| Existing archives remain in place | On-demand page access and nearby-page prefetching |
+- Separate or combined comic and manga libraries, with search, filters and incremental scans.
+- Read CBZ and CBR archives directly, including multi-gigabyte omnibuses.
+- Single-page, double-page and vertical layouts, with manga reading direction, zoom and fullscreen.
+- Smooth page transitions, nearby-page prefetching, saved progress and Continue Reading.
 
-| 🌌 Universes & metadata | 🎨 Covers & personalization |
-| :--- | :--- |
-| Franchise, series and continuity exploration | Built-in themes, including OLED-friendly and vintage styles |
-| Interactive chronology graphs and story connections | Custom franchise and series artwork |
-| Curated and automatically generated reading orders | Persistent background cover generation |
-| Individual issue and collected edition matching | Visible missing covers prioritized |
-| Verified issue locations where available | Pause, resume and retry cover jobs from Settings |
-| Offline metadata, synopses, editing and manual timelines | Responsive navigation for smaller screens |
+### 🌌 Multiverse & timelines
 
-### ⚡ Performance-first archive engine
+- Interactive planetary atlas for franchises and alternate realities.
+- Cinematic branching timelines with a minimap and connected stories.
+- Curated and automatically generated reading orders, plus personal reading journeys.
+- Individual issue and collected edition navigation where locations are verified.
 
-| Capability | Benefit |
-| :--- | :--- |
-| Persistent RAR indexing | Avoids repeated header traversal for compatible single-volume, non-solid, unencrypted archives |
-| Automatic index preparation | Incremental background indexing with persistent retry tracking |
-| Shared archive indexes | Reuses metadata for page-order and metadata inspection |
-| Independent archive initialization | Reduces blocking between readers |
-| Atomic cache publication | Efficient publication of disposable index metadata |
-| Original page streaming | No permanent extraction or conversion; decoder checksum verification retained |
-| Decoder fallback | Unsupported indexes retain the original decoder path |
+### 🎨 Accounts & personalization
+
+- Administrator and reader accounts with separate progress and preferences.
+- Custom avatars, optional browser-local login cover mosaics and responsive navigation.
+- OLED-friendly, vintage and other built-in themes, plus custom franchise and series artwork.
+- Automatic cover generation with reader priority and pause, resume and retry controls.
+
+### 🧩 Metadata & integrations
+
+- Offline metadata, synopses, manual editing and custom timelines.
+- Optional Metron integration with encrypted stored credentials.
+- Experimental, resumable omnibus recognition using native image analysis and optional OCR.
+
+### ⚡ Performance & architecture
+
+- On-demand original page delivery without permanent extraction or conversion.
+- Persistent RAR indexes, shared archive metadata, bounded caching and decoder fallback.
+- Hardened ZIP/RAR access, including ZIP64 compatibility, with reading prioritized over background work.
+- Standalone Go server with the frontend embedded; no separate frontend service required.
+
+For technical details, see [Performance](PERFORMANCE.md), [Architecture](ARCHITECTURE.md) and the [v0.6.0 release notes](RELEASE-v0.6.0.md).
 
 <details>
-<summary><b>Cover generation and image quality</b></summary>
+<summary><b>Archive engine and cover generation details</b></summary>
 
-- Automatic cover scheduling after library scans.
-- Reader activity takes priority over new background cover jobs.
-- Covers generated at up to 600 pixels wide using Lanczos resizing and JPEG quality 95.
-- Optional libjpeg-turbo decoder, with native Go decoding as the default and fallback.
+- Persistent RAR indexing avoids repeated header traversal for compatible single-volume, non-solid, unencrypted archives.
+- Incremental index preparation includes persistent retry tracking; shared indexes support page-order and metadata inspection.
+- Independent archive initialization reduces blocking between readers, and atomic cache publication protects disposable index metadata.
+- Decoder checksum verification is retained; unsupported indexes use the original decoder path.
+- Recently visited library queries are cached in memory; existing archives remain in place.
+- Missing visible covers are prioritized. Covers are generated at up to 600 pixels wide using Lanczos resizing and JPEG quality 95.
+- Optional libjpeg-turbo decoding is supported, with native Go decoding as the default and fallback.
 
 </details>
 
