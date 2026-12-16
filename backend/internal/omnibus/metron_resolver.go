@@ -272,6 +272,27 @@ func (p *MetronHashProvider) ResolveCollectionArtwork(
 		return nil, ErrMetronDisabled
 	}
 
+	return p.resolveCollectionIdentities(ctx, contents, true)
+}
+
+// ResolveCollectionIdentities resolves issue metadata without
+// requiring cover hashes or constructing an artwork matcher.
+func (p *MetronHashProvider) ResolveCollectionIdentities(
+	ctx context.Context,
+	contents []IssueReference,
+) ([]MetronSeriesReference, error) {
+	if p == nil {
+		return nil, ErrMetronDisabled
+	}
+
+	return p.resolveCollectionIdentities(ctx, contents, false)
+}
+
+func (p *MetronHashProvider) resolveCollectionIdentities(
+	ctx context.Context,
+	contents []IssueReference,
+	requireArtwork bool,
+) ([]MetronSeriesReference, error) {
 	groups, err := planMetronCollection(contents)
 
 	if err != nil {
@@ -339,8 +360,10 @@ func (p *MetronHashProvider) ResolveCollectionArtwork(
 		return nil, fmt.Errorf("incomplete artwork manifest")
 	}
 
-	if _, err := NewArtworkMatcher(result); err != nil {
-		return nil, err
+	if requireArtwork {
+		if _, err := NewArtworkMatcher(result); err != nil {
+			return nil, err
+		}
 	}
 
 	return result, nil

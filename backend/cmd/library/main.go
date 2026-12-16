@@ -317,6 +317,20 @@ func run(ctx context.Context, filename string) error {
 		}
 	}()
 
+	characterDone := make(chan struct{})
+
+	go func() {
+		defer close(characterDone)
+
+		if waitForBackgroundStartup(
+			workerContext, 30*time.Second,
+		) {
+			handler.RunCharacterIndex(
+				workerContext, dbPath,
+			)
+		}
+	}()
+
 	mux := http.NewServeMux()
 
 	handler.Register(mux)
@@ -378,6 +392,7 @@ func run(ctx context.Context, filename string) error {
 	<-workersDone
 	<-metadataDone
 	<-analysisDone
+	<-characterDone
 
 	log.Println("Background metadata worker stopped")
 

@@ -3,6 +3,7 @@ import type { Book } from "../lib/api";
 import UniverseDashboard from "./UniverseDashboard";
 import ManualTimelinePage from "./ManualTimelinePage";
 import "../universe.css";
+import CharacterDirectory from "../components/CharacterDirectory";
 
 /** Reader integration for both universe browsing and saved timelines. */
 type Props = {
@@ -12,7 +13,7 @@ type Props = {
 
 /** Presents automatic universe discovery and existing saved reading lists. */
 export default function ReadingUniversePage(props: Props) {
-  const [view, setView] = useState<"explore" | "saved">("explore");
+  const [view, setView] = useState<"explore" | "saved" | "characters">("explore");
 
   return (
     <div className="cosmic-root">
@@ -32,12 +33,23 @@ export default function ReadingUniversePage(props: Props) {
         >
           Saved timelines
         </button>
+              <button
+          type="button"
+          aria-pressed={view === "characters"}
+          onClick={() => setView("characters")}
+        >
+          Characters
+        </button>
       </nav>
 
       {view === "explore" ? (
         <UniverseDashboard {...props} />
       ) : (
-        <ManualTimelinePage {...props} />
+        view === "characters" ? (
+          <CharacterDirectory onOpen={props.onOpen}/>
+        ) : (
+          <ManualTimelinePage {...props}/>
+        )
       )}
     </div>
   );

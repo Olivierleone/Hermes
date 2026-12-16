@@ -133,6 +133,7 @@ func NewMetronHashProvider(config MetronConfig) (*MetronHashProvider, error) {
 // cover artwork and returns only records that resolve to an existing Hermes
 // canonical GCD identity.
 type MetronHashProvider struct {
+	identityCache      metronIdentityCache
 	baseURL            *url.URL
 	apiToken           string
 	username           string

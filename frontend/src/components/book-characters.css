@@ -1,0 +1,312 @@
+.hermes-characters {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  color: inherit;
+}
+
+.hermes-character-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.hermes-character-heading h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.hermes-character-heading p {
+  margin: 5px 0 0;
+  opacity: 0.65;
+  font-size: 0.85rem;
+}
+
+.hermes-character-heading input {
+  box-sizing: border-box;
+  width: min(100%, 280px);
+  padding: 11px 14px;
+  color: inherit;
+  font: inherit;
+  background: rgba(128, 128, 128, 0.08);
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 10px;
+}
+
+.hermes-character-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fill, minmax(145px, 1fr));
+  gap: 14px;
+}
+
+.hermes-character-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: rgba(128, 128, 128, 0.06);
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  border-radius: 12px;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease;
+}
+
+.hermes-character-card:hover {
+  transform: translateY(-3px);
+  border-color: currentColor;
+}
+
+.hermes-character-card.is-selected {
+  border-color: currentColor;
+}
+
+.hermes-character-card:focus-visible,
+.hermes-character-action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.hermes-character-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: rgba(128, 128, 128, 0.10);
+}
+
+.hermes-character-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hermes-character-placeholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  opacity: 0.4;
+}
+
+.hermes-character-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+}
+
+.hermes-character-card-info strong {
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+}
+
+.hermes-character-card-info span {
+  opacity: 0.6;
+  font-size: 0.78rem;
+}
+
+.hermes-character-profile {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 24px;
+  padding: 20px;
+  background: rgba(128, 128, 128, 0.08);
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  border-radius: 14px;
+}
+
+.hermes-character-profile-art {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.08);
+}
+
+.hermes-character-profile-info {
+  min-width: 0;
+  align-self: center;
+}
+
+.hermes-character-profile-info h3 {
+  margin: 8px 0 12px;
+  font-size: 1.6rem;
+}
+
+.hermes-character-eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.hermes-character-provenance {
+  font-size: 0.82rem;
+  opacity: 0.65;
+}
+
+.hermes-character-empty {
+  padding: 24px;
+  text-align: center;
+  opacity: 0.75;
+}
+
+.hermes-character-action {
+  align-self: center;
+  padding: 10px 16px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.10);
+}
+
+@media (max-width: 600px) {
+  .hermes-character-grid {
+    grid-template-columns:
+      repeat(auto-fill, minmax(115px, 1fr));
+    gap: 10px;
+  }
+
+  .hermes-character-profile {
+    grid-template-columns: 100px minmax(0, 1fr);
+    gap: 14px;
+    padding: 12px;
+  }
+
+  .hermes-character-profile-info h3 {
+    font-size: 1.2rem;
+  }
+
+  .hermes-character-card-info {
+    padding: 10px;
+  }
+
+  .hermes-character-heading input {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hermes-character-card {
+    transition: none;
+  }
+
+  .hermes-character-card:hover {
+    transform: none;
+  }
+}
+.hermes-book-character-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 16px;
+}
+
+.hermes-character-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 16px;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  background: rgba(128, 128, 128, 0.08);
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  border-radius: 10px;
+}
+
+.hermes-character-toggle:hover {
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.hermes-character-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.hermes-character-directory {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  padding: 24px;
+}
+
+.hermes-directory-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.hermes-directory-header h1 {
+  margin: 8px 0;
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+}
+
+.hermes-directory-header p {
+  margin: 0;
+  opacity: 0.65;
+}
+
+.hermes-directory-portrait {
+  width: 100%;
+  height: 100%;
+}
+
+.hermes-directory-books {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.hermes-directory-book {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid rgba(128, 128, 128, 0.24);
+  border-radius: 12px;
+  background: rgba(128, 128, 128, 0.06);
+}
+
+.hermes-directory-book strong {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .hermes-character-directory {
+    padding: 12px;
+    gap: 16px;
+  }
+
+  .hermes-character-directory .hermes-character-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hermes-directory-books {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

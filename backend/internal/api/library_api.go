@@ -54,6 +54,11 @@ func (a *API) SetOCRProvider(provider omnibus.OCRProvider) { a.ocr = provider }
 
 // Register registers method-specific health, library, cover, page and reading progress routes on mux.
 func (a *API) registerPrivate(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/books/{id}/characters", a.bookCharacters)
+	mux.HandleFunc("GET /api/characters", a.characterDirectory)
+	mux.HandleFunc("GET /api/characters/{characterID}/books", a.characterBooks)
+	mux.HandleFunc("GET /api/books/{id}/characters/{characterID}/portrait", a.characterPortrait)
+
 	a.registerJourneyRoutes(mux)
 	a.registerTimelineRoutes(mux)
 	a.registerUniverseRoutes(mux)

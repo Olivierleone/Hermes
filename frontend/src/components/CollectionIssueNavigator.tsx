@@ -7,6 +7,7 @@ import IssueCover from "./IssueCover";
 import IssueMappingEditor from "./IssueMappingEditor";
 import "../journey.css";
 import OmnibusAnalysisPanel from "./OmnibusAnalysisPanel";
+import { BookCharactersPanel } from "./BookCharacters";
 const BookShowcase = lazy(() => import("./BookShowcase"));
 
 export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Book;onOpen:(book:Book)=>void;onClose:()=>void}) {
@@ -56,6 +57,10 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
   </header>
   {showcase&&<Suspense fallback={<p>Loading showcase…</p>}><BookShowcase book={book}/></Suspense>}
   {currentAccount()?.role==="admin"&&analysis&&<OmnibusAnalysisPanel bookId={book.id}/>}
+<BookCharacterDisclosure
+    key={book.id}
+    bookId={book.id}
+/>
   <div className="collection-edition-section-heading">
     <h3>Contained issues</h3>
     <span>Original publications</span>
@@ -63,4 +68,15 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
   {error&&<p role="alert">{error}</p>}{loading?<p role="status">Loading sourced contents…</p>:issues.length===0?<p>No documented contained issues on this page. No page ranges have been inferred.</p>:<div className="collection-issue-grid">{issues.map(issue=><article key={`${issue.id}:${issue.position}`}><IssueCover issueId={issue.issueId} bookId={book.id}/><h3>{issue.comic.series} #{issue.comic.number}</h3><p>{issue.completed?"Completed":"Not marked completed"}</p>{issue.editions.filter(e=>e.bookId===book.id).map(e=><div key={e.segment}><p>Pages {e.pageStart??"unknown"}–{e.pageEnd??"unknown"} · {e.status}</p><small>Start: {e.startEvidence||"unknown"} · End: {e.endEvidence||"unknown"} · Cover: {e.coverEvidence||"unknown"}</small><button disabled={e.status!=="verified"||e.pageStart===null} onClick={()=>void open(e)}>Read issue</button></div>)}{currentAccount()?.role==="admin"&&<IssueMappingEditor issueId={issue.issueId} editions={issue.editions.filter(e=>e.bookId===book.id)} onSaved={()=>setRevision(r=>r+1)}/>}</article>)}</div>}
   <div className="pagination"><button disabled={offset===0||loading} onClick={()=>setOffset(Math.max(0,offset-48))}>Previous issues</button><button disabled={issues.length<48||loading} onClick={()=>setOffset(offset+48)}>Next issues</button></div>
  </section>;
+}
+
+
+function BookCharacterDisclosure({
+    bookId,
+}: {
+    bookId: string;
+}) {
+    return (
+        <BookCharactersPanel bookId={bookId}/>
+    );
 }

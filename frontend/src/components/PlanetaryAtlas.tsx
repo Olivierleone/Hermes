@@ -1,3 +1,4 @@
+import RealityCharacters from "./RealityCharacters";
 // HERMES_SILENT_ATLAS_REFRESH
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RealitySummary } from "../lib/universeApi";
@@ -358,6 +359,8 @@ onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(r
 
 {selected && (
   <div className="atlas-lore">
+<RealityCharacters key={selected.id} realityId={selected.id}/>
+
     {selected.lore ? (
       <>
         <p className="atlas-lore-description">

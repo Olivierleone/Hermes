@@ -202,6 +202,11 @@ func Open(filename string) (*sql.DB, error) {
 		return nil, fmt.Errorf("reality lore migration: %w", err)
 	}
 
+	if err := migrateCharacters(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("character migration: %w", err)
+	}
+
 	if err := ReconcileUniverseMemberships(db); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("universe reconciliation: %w", err)

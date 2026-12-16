@@ -799,3 +799,47 @@
     outline: none;
     stroke: none;
 }
+
+/* Indexed character references in the reality inspector. */
+
+.atlas-indexed-characters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+  min-width: 0;
+}
+
+.atlas-indexed-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.atlas-indexed-card {
+  overflow: hidden;
+  min-width: 0;
+  border: 1px solid var(--theme-border);
+  border-radius: 9px;
+  background: var(--theme-bg);
+}
+
+.atlas-indexed-art {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: rgba(128,128,128,.08);
+}
+
+.atlas-indexed-card strong {
+  display: block;
+  padding: 8px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.atlas-character-evidence {
+  color: var(--theme-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}

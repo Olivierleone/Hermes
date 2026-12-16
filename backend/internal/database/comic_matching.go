@@ -264,11 +264,54 @@ type comicCandidateQuerier interface {
 func loadComicMatchCandidates(
 	executor comicCandidateQuerier,
 ) ([]ComicMatchCandidate, error) {
+	return loadComicMatchCandidatesFiltered(executor, "")
+}
+
+func LoadComicMatchCandidate(
+	db *sql.DB,
+	bookID string,
+) (ComicMatchCandidate, error) {
+	if bookID == "" {
+		return ComicMatchCandidate{},
+			fmt.Errorf("missing book identity")
+	}
+
+	candidates, err := loadComicMatchCandidatesFiltered(
+		db, bookID,
+	)
+
+	if err != nil {
+		return ComicMatchCandidate{}, err
+	}
+
+	if len(candidates) == 0 {
+		return ComicMatchCandidate{}, sql.ErrNoRows
+	}
+
+	if len(candidates) != 1 {
+		return ComicMatchCandidate{},
+			fmt.Errorf("ambiguous local comic identity")
+	}
+
+	return candidates[0], nil
+}
+
+func loadComicMatchCandidatesFiltered(
+	executor comicCandidateQuerier,
+	bookID string,
+) ([]ComicMatchCandidate, error) {
+	filter := ""
+	var args []any
+
+	if bookID != "" {
+		filter = " AND b.id = ? "
+		args = append(args, bookID)
+	}
 	rows, err := executor.Query(`
 SELECT
     b.id,
     s.id,
-    ` + bookDisplayTitle("b") + `,
+    `+bookDisplayTitle("b")+`,
     COALESCE(o.series, m.series),
     COALESCE(o.number, m.number),
     COALESCE(o.number_kind, c.number_kind),
@@ -283,7 +326,7 @@ SELECT
     COALESCE(si.start_year, s.start_year),
     COALESCE(si.run_volume, s.run_volume),
     COALESCE(o.year, m.year)
-` + strings.Replace(
+`+strings.Replace(
 		currentSeriesMembership,
 		"WHERE b.available = 1",
 		`LEFT JOIN series_identity_overrides si
@@ -312,9 +355,9 @@ SELECT
       AND l.type = 'comics'
 )`,
 		1,
-	) + `
+	)+filter+`
 ORDER BY b.id
-`)
+`, args...)
 
 	if err != nil {
 		return nil, fmt.Errorf("load comic candidates: %w", err)
