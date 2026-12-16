@@ -35,6 +35,14 @@ func (a *API) analysisFingerprint(book database.BookRecord) string {
 	if artworkRecognitionEnabled() {
 		_, fingerprint, _ := a.analysisArtworkReferences(book)
 		ocrMode += ":artwork:" + fingerprint
+
+		if collectionArtworkRecoveryEnabled() {
+			ocrMode += ":" +
+				omnibus.CollectionGapVersion + ":" +
+				omnibus.CollectionArtworkRecoveryVersion + ":" +
+				omnibus.CollectionArtworkStateVersion
+		}
+
 	}
 
 	hash := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%s\x00%d\x00%d\x00%s\x00%s\x00%s", book.ID, book.Path, book.Modified, book.Size, omnibus.DetectorVersion, snapshot, ocrMode)))
@@ -84,7 +92,12 @@ func (a *API) omnibusAnalysis(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"status": job.Status, "version": job.Version, "nextPage": checkpoint.NextPage, "totalPages": book.PageCount, "skippedPages": len(checkpoint.Skipped), "proposals": job.Proposals, "catalog": checkpoint.Catalog, "ocr": checkpoint.OCR, "numbered": checkpoint.Numbered,
 		"artwork":       checkpoint.Artwork,
 		"artworkStatus": checkpoint.ArtworkStatus,
-		"artworkFusion": checkpoint.ArtworkFusion, "notice": "Visual and OCR results are proposals only. Issue identity and story boundaries are not verified."})
+		"artworkFusion": checkpoint.ArtworkFusion,
+		"collectionArtworkEnabled": collectionArtworkRecoveryEnabled() &&
+			artworkRecognitionEnabled(),
+		"collectionArtworkRecovery": checkpoint.CollectionArtworkRecovery,
+		"collectionArtworkResults":  checkpoint.CollectionArtworkResults,
+		"notice":                    "Visual and OCR results are proposals only. Issue identity and story boundaries are not verified."})
 }
 
 // RunOmnibusAnalysis services only explicitly requested comic jobs. It shares
@@ -414,6 +427,110 @@ func (a *API) runOmnibusSlice(ctx context.Context) {
 		}
 	}
 
+	// Experimental collection-aware artwork recovery.
+	// Recovery evidence never creates verified boundaries.
+	if collectionArtworkRecoveryEnabled() &&
+		artworkRecognitionEnabled() &&
+		result.Catalog != nil &&
+		result.Artwork != nil &&
+		len(result.ArtworkReferences) > 0 {
+
+		tasks := omnibus.PlanCollectionArtworkTasks(
+			result.Catalog.References,
+			result.ArtworkReferences,
+			result.ArtworkFusion,
+		)
+
+		if len(tasks) == 0 {
+			result.CollectionArtworkRecovery = nil
+			result.CollectionArtworkResults = nil
+		} else {
+			if err = omnibus.ValidateCollectionArtworkPageCount(
+				tasks, reader.PageCount(),
+			); err != nil {
+				return
+			}
+
+			recoveryFingerprint, fingerprintErr :=
+				omnibus.CollectionArtworkFingerprint(
+					job.Fingerprint,
+					result.ArtworkReferences,
+					result.Catalog.References,
+					tasks,
+				)
+
+			if fingerprintErr != nil {
+				return
+			}
+
+			if result.CollectionArtworkRecovery == nil ||
+				result.CollectionArtworkRecovery.Validate(
+					recoveryFingerprint, tasks,
+				) != nil {
+
+				result.CollectionArtworkRecovery, err =
+					omnibus.NewCollectionArtworkState(
+						recoveryFingerprint, tasks,
+					)
+
+				result.CollectionArtworkResults = nil
+
+				if err != nil {
+					return
+				}
+			}
+
+			recoveryErr := omnibus.ScanCollectionArtwork(
+				ctx,
+				result.CollectionArtworkRecovery,
+				recoveryFingerprint,
+				tasks,
+				result.ArtworkReferences,
+				omnibus.NewArchiveArtworkLoader(reader),
+				func() bool {
+					return activity.Reader.Busy()
+				},
+				2*time.Second-time.Since(started),
+			)
+
+			// Validate archive authorization before persisting
+			// partial or completed recovery observations.
+			if current, e := librarysecurity.AuthorizeArchive(
+				a.db, book,
+			); e != nil || current.Path != source.Path {
+				result = analysisCheckpoint{}
+				return
+			}
+
+			if librarysecurity.ValidateArchiveSource(
+				source.Path, book.Modified, book.Size,
+			) != nil ||
+				a.analysisFingerprint(book) != job.Fingerprint {
+				result = analysisCheckpoint{}
+				return
+			}
+
+			if errors.Is(recoveryErr, omnibus.ErrDeferred) ||
+				errors.Is(recoveryErr, context.Canceled) ||
+				errors.Is(recoveryErr, context.DeadlineExceeded) {
+				status = "pending"
+				return
+			}
+
+			if recoveryErr != nil {
+				return
+			}
+
+			result.CollectionArtworkResults =
+				omnibus.CollectionArtworkReviewResults(
+					result.CollectionArtworkRecovery,
+				)
+		}
+	} else {
+		result.CollectionArtworkRecovery = nil
+		result.CollectionArtworkResults = nil
+	}
+
 	if current, e := librarysecurity.AuthorizeArchive(
 		a.db, book,
 	); e != nil || current.Path != source.Path {
@@ -439,4 +556,8 @@ func (a *API) runOmnibusSlice(ctx context.Context) {
 // accuracy and resource validation are complete.
 func numberedRecognitionEnabled() bool {
 	return os.Getenv("HERMES_OMNIBUS_NUMBERED") == "1"
+}
+
+func collectionArtworkRecoveryEnabled() bool {
+	return os.Getenv("HERMES_OMNIBUS_COLLECTION_RECOVERY") == "1"
 }

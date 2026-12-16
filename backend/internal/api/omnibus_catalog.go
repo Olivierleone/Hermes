@@ -18,6 +18,9 @@ type analysisCatalogEvidence struct {
 	References       []omnibus.IssueReference `json:"references,omitempty"`
 }
 type analysisCheckpoint struct {
+	CollectionArtworkRecovery *omnibus.CollectionArtworkState   `json:"collectionArtworkRecovery,omitempty"`
+	CollectionArtworkResults  []omnibus.CollectionArtworkResult `json:"collectionArtworkResults,omitempty"`
+
 	Artwork           *omnibus.ArtworkRecognitionState `json:"artwork,omitempty"`
 	ArtworkReferences []omnibus.MetronSeriesReference  `json:"artworkReferences,omitempty"`
 	ArtworkFusion     []omnibus.ArtworkFusionResult    `json:"artworkFusion,omitempty"`

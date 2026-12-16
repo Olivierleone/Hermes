@@ -364,3 +364,34 @@ func TestLayoutClusterRescuesWeakCoverAndFiltersWeakAdaptive(t *testing.T) {
 		}
 	}
 }
+
+func TestIssueResolutionRanksBeforeTruncation(t *testing.T) {
+	candidate := Candidate{
+		Page:          12,
+		Score:         80,
+		OCRText:       "Alpha Squad #1",
+		OCRConfidence: .9,
+	}
+
+	refs := []IssueReference{
+		{ID: "weak-1", Series: "Alpha Squad", Number: "1"},
+		{ID: "weak-2", Series: "Alpha Squad", Number: "1"},
+		{ID: "weak-3", Series: "Alpha Squad", Number: "1"},
+		{ID: "weak-4", Series: "Alpha Squad", Number: "1"},
+		{ID: "strong", Series: "Alpha Squad", Number: "1", Position: 1, CollectionRole: "issue"},
+	}
+
+	proposals := proposeCandidate(candidate, refs)
+
+	if len(proposals) != 4 {
+		t.Fatalf("expected four proposals, got %d", len(proposals))
+	}
+
+	if proposals[0].IssueID != "strong" {
+		t.Fatalf("strongest reference lost: %+v", proposals)
+	}
+
+	if !proposals[0].ReviewRequired {
+		t.Fatal("ranking bypassed manual review")
+	}
+}

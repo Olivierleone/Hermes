@@ -433,11 +433,11 @@ func proposeCandidate(candidate Candidate, references []IssueReference) []IssueP
 			State:              ProposalStateProbable,
 			Evidence:           evidence,
 		})
-		if len(proposals) == 4 {
-			break
-		}
 	}
 	sort.SliceStable(proposals, func(i, j int) bool { return proposals[i].Confidence > proposals[j].Confidence })
+	if len(proposals) > 4 {
+		proposals = proposals[:4]
+	}
 	if len(proposals) > 1 && proposals[0].Confidence-proposals[1].Confidence < .08 {
 		for i := range proposals {
 			proposals[i].Ambiguous = true

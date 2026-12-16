@@ -107,10 +107,18 @@ func FuseArtworkAndOCR(
 			obs.Gap >= ArtworkMinGap &&
 			obs.Gap <= 64-obs.Distance
 
-		if visualOK {
-			row.MetronID = ref.MetronID
+		// Preserve valid artwork diagnostics.
+		if available &&
+			obs.Distance >= 0 &&
+			obs.Distance <= 64 &&
+			obs.Gap >= 0 &&
+			obs.Gap <= 64-obs.Distance {
 			row.Distance = &obs.Distance
 			row.Gap = &obs.Gap
+		}
+
+		if visualOK {
+			row.MetronID = ref.MetronID
 			row.Series = ref.Series
 			row.Number = ref.Number
 		}
