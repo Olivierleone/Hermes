@@ -1,7 +1,7 @@
 import { resolveCollectionCovers } from "../lib/collectionCoverSelection";
 import { useCover } from "../hooks/useCover";
 import { readUniversePreference, writeUniversePreference } from "../lib/universePreferences";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { authFetch, currentAccount } from "../lib/authSession";
 import { getBook, type Book } from "../lib/api";
 import type { JourneyStep, IssueEdition } from "../lib/journeyApi";
@@ -15,6 +15,7 @@ const BookShowcase = lazy(() => import("./BookShowcase"));
 
 export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Book;onOpen:(book:Book)=>void;onClose:()=>void}) {
  const cover = useCover(book.id, book.modified, book.size, true);
+ const showcaseAnchor = useRef<HTMLDivElement>(null);
  const [candidatePage,setCandidatePage] =
    useState<number | null>(null);
 
@@ -105,6 +106,20 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
  }, [admin,tab,book.id,book.modified,book.size,book.pageCount]);
 
  async function open(e:IssueEdition){try{const current=await getBook(e.bookId);if(e.status!=="verified"||e.pageStart===null||current.modified!==e.modified||current.size!==e.size)throw new Error("Location changed. Revalidate the mapping.");onOpen({...current,readerEntry:{page:e.pageStart,sourceModified:e.modified,sourceSize:e.size}});}catch(e){setError(e instanceof Error?e.message:"Unable to open issue");}}
+
+ useEffect(() => {
+   if (tab !== "overview" || !showcase) return;
+
+   const frame = requestAnimationFrame(() => {
+     showcaseAnchor.current?.scrollIntoView({
+       behavior: "instant",
+       block: "start",
+     });
+   });
+
+   return () => cancelAnimationFrame(frame);
+ }, [tab, showcase]);
+
  return <section className="collection-issue-navigator"><div className="collection-edition-breadcrumb">
     <button type="button" onClick={onClose}>
       <span aria-hidden="true">&larr;</span> Collection
@@ -130,12 +145,15 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
         <button type="button" className="collection-read-primary"
           onClick={() => onOpen(book)}>Read omnibus</button>
         <button type="button"
-          aria-expanded={showcase}
+          aria-expanded={tab === "overview" && showcase}
           onClick={() => {
-              setTab("overview");
-              setShowcase(v => tab === "overview" ? !v : true);
-            }}>
-          View in 3D
+            const opening = tab !== "overview" || !showcase;
+            setTab("overview");
+            setShowcase(opening);
+          }}>
+          {tab === "overview" && showcase
+            ? "Hide 3D Showcase"
+            : "View in 3D"}
         </button>
 
       </div>
@@ -192,7 +210,16 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
       </div>
     </section>
   )}
-  {tab === "overview" && showcase&&<Suspense fallback={<p>Loading showcase…</p>}><BookShowcase book={book}/></Suspense>}
+  {tab === "overview" && showcase && (
+    <div
+      ref={showcaseAnchor}
+      style={{ scrollMarginTop: 24 }}
+    >
+      <Suspense fallback={<p>Loading 3D showcase…</p>}>
+        <BookShowcase book={book}/>
+      </Suspense>
+    </div>
+  )}
   {admin && tab === "intelligence" && <OmnibusAnalysisPanel
     bookId={book.id}
     pageCount={book.pageCount}
@@ -318,6 +345,8 @@ function BookCharacterDisclosure({
 }: {
     bookId: string;
 }) {
+
+
     return (
         <BookCharactersPanel bookId={bookId}/>
     );

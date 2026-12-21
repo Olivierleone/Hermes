@@ -973,3 +973,176 @@ export function saveFavourite(
     }
   );
 }
+
+
+/** Dev10: persistent 3D showcase artwork. */
+export type ShowcaseSurface = "front" | "spine" | "back";
+
+export type ShowcaseFingerprint = {
+  sourceModified: string;
+  sourceSize: number;
+};
+
+export type ShowcaseArtwork = CropRectangle &
+  ShowcaseFingerprint & {
+    bookId: string;
+    surface: ShowcaseSurface;
+    source: "archive" | "upload";
+    sourcePage: number;
+    artworkKey: string;
+    revision: number;
+    updatedAt: number;
+  };
+
+export type ShowcaseCandidate = {
+  surface: ShowcaseSurface | "wraparound" | "unspecified";
+  sourcePage: number;
+  filename: string;
+  evidence: string;
+  reviewRequired: boolean;
+};
+
+export type ShowcaseCandidates = ShowcaseFingerprint & {
+  pageCount: number;
+  comicInfoStatus: string;
+  candidates: ShowcaseCandidate[];
+};
+
+export type ShowcaseArtworkInput = ShowcaseFingerprint & {
+  source: "archive" | "upload";
+  sourcePage: number;
+  crop: CropRectangle;
+};
+
+export function showcaseFingerprint(
+  book: Pick<Book, "modified" | "size">
+): ShowcaseFingerprint {
+  return {
+    sourceModified: book.modified,
+    sourceSize: book.size,
+  };
+}
+
+function showcaseBase(id: string): string {
+  return `/api/books/${encodeURIComponent(id)}/showcase`;
+}
+
+function showcaseQuery(
+  fingerprint: ShowcaseFingerprint
+): string {
+  return new URLSearchParams({
+    sourceModified: fingerprint.sourceModified,
+    sourceSize: String(fingerprint.sourceSize),
+  }).toString();
+}
+
+export function getShowcaseArtwork(
+  id: string,
+  signal?: AbortSignal
+): Promise<ShowcaseArtwork[]> {
+  return libraryRequest<ShowcaseArtwork[]>(
+    showcaseBase(id),
+    { signal, cache: "no-store" }
+  );
+}
+
+export function getShowcaseCandidates(
+  id: string,
+  signal?: AbortSignal
+): Promise<ShowcaseCandidates> {
+  return libraryRequest<ShowcaseCandidates>(
+    `${showcaseBase(id)}/candidates`,
+    { signal, cache: "no-store" }
+  );
+}
+
+export function showcaseImageUrl(
+  id: string,
+  artwork: ShowcaseArtwork
+): string {
+  const query = new URLSearchParams({
+    v: `${artwork.artworkKey}-${artwork.revision}`,
+  });
+
+  return `${showcaseBase(id)}/${artwork.surface}/image?${query}`;
+}
+
+export function showcaseUploadPreviewUrl(
+  id: string,
+  surface: ShowcaseSurface,
+  fingerprint: ShowcaseFingerprint,
+  revision = ""
+): string {
+  const query = new URLSearchParams(
+    showcaseQuery(fingerprint)
+  );
+
+  query.set("v", revision);
+
+  return `${showcaseBase(id)}/${surface}/preview?${query}`;
+}
+
+export function saveShowcaseArtwork(
+  id: string,
+  surface: ShowcaseSurface,
+  input: ShowcaseArtworkInput,
+  signal?: AbortSignal
+): Promise<ShowcaseArtwork[]> {
+  return libraryRequest<ShowcaseArtwork[]>(
+    `${showcaseBase(id)}/${surface}`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+      signal,
+      cache: "no-store",
+    }
+  );
+}
+
+export async function uploadShowcaseArtwork(
+  id: string,
+  surface: ShowcaseSurface,
+  fingerprint: ShowcaseFingerprint,
+  file: File,
+  signal?: AbortSignal
+): Promise<ShowcaseArtwork[]> {
+  if (file.size === 0) {
+    throw new Error("The selected image is empty.");
+  }
+
+  if (file.size > MAX_ARTWORK_UPLOAD_BYTES) {
+    throw new Error("Artwork cannot exceed 64 MiB.");
+  }
+
+  return libraryRequest<ShowcaseArtwork[]>(
+    `${showcaseBase(id)}/${surface}/upload?${showcaseQuery(fingerprint)}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/octet-stream",
+      },
+      body: file,
+      signal,
+      cache: "no-store",
+    }
+  );
+}
+
+export function resetShowcaseArtwork(
+  id: string,
+  surface: ShowcaseSurface,
+  fingerprint: ShowcaseFingerprint,
+  signal?: AbortSignal
+): Promise<ShowcaseArtwork[]> {
+  return libraryRequest<ShowcaseArtwork[]>(
+    `${showcaseBase(id)}/${surface}?${showcaseQuery(fingerprint)}`,
+    {
+      method: "DELETE",
+      signal,
+      cache: "no-store",
+    }
+  );
+}

@@ -108,6 +108,11 @@ func Open(filename string) (*sql.DB, error) {
 		return nil, fmt.Errorf("artwork upload migration: %w", err)
 	}
 
+	if err := migrateShowcaseArtwork(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("showcase artwork migration: %w", err)
+	}
+
 	if err := migrateReadingTimelines(db); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("timeline migration: %w", err)

@@ -167,6 +167,129 @@ func TestAuthenticatedBoundary(t *testing.T) {
 	}
 
 	t.Log("FAVOURITES SECURITY AND ACCOUNT ISOLATION: PASS")
+
+	showcasePath := "/api/books/fixture/showcase"
+
+	showcaseInput := map[string]any{
+		"sourcePage": 1,
+		"crop": map[string]float64{
+			"x":      0,
+			"y":      0,
+			"width":  1,
+			"height": 1,
+		},
+	}
+
+	showcaseRoutes := []struct {
+		method string
+		path   string
+	}{
+		{"GET", showcasePath},
+		{"GET", showcasePath + "/front/image"},
+		{"PUT", showcasePath + "/front"},
+		{"POST", showcasePath + "/spine/upload"},
+		{"DELETE", showcasePath + "/back"},
+	}
+
+	for _, route := range showcaseRoutes {
+		w := request(
+			route.method, route.path,
+			showcaseInput, nil, "", "",
+		)
+
+		if w.Code != 401 {
+			t.Fatalf(
+				"anonymous showcase %s %s: %d",
+				route.method, route.path, w.Code,
+			)
+		}
+
+		if route.method == "GET" {
+			continue
+		}
+
+		w = request(
+			route.method, route.path,
+			showcaseInput, reader, rc,
+			"https://hermes.test",
+		)
+
+		if w.Code != 403 {
+			t.Fatalf(
+				"reader showcase write accepted: %s %d",
+				route.method, w.Code,
+			)
+		}
+
+		w = request(
+			route.method, route.path,
+			showcaseInput, admin, "",
+			"https://hermes.test",
+		)
+
+		if w.Code != 403 {
+			t.Fatalf(
+				"showcase write without CSRF: %s %d",
+				route.method, w.Code,
+			)
+		}
+
+		w = request(
+			route.method, route.path,
+			showcaseInput, admin, ac,
+			"https://evil.test",
+		)
+
+		if w.Code != 403 {
+			t.Fatalf(
+				"foreign showcase origin accepted: %s %d",
+				route.method, w.Code,
+			)
+		}
+	}
+
+	if w := request(
+		"PUT", showcasePath+"/unknown",
+		showcaseInput, admin, ac,
+		"https://hermes.test",
+	); w.Code != 400 {
+		t.Fatalf("invalid showcase surface: %d", w.Code)
+	}
+
+	if w := request(
+		"PUT", showcasePath+"/front",
+		map[string]any{
+			"sourcePage": 0,
+			"crop":       showcaseInput["crop"],
+		},
+		admin, ac, "https://hermes.test",
+	); w.Code != 400 {
+		t.Fatalf("invalid showcase page: %d", w.Code)
+	}
+
+	if w := request(
+		"PUT", showcasePath+"/front",
+		map[string]any{
+			"sourcePage": 1,
+			"crop": map[string]float64{
+				"width":  2,
+				"height": 1,
+			},
+		},
+		admin, ac, "https://hermes.test",
+	); w.Code != 400 {
+		t.Fatalf("invalid showcase crop: %d", w.Code)
+	}
+
+	if w := request(
+		"PUT", "/api/books/missing/showcase/front",
+		showcaseInput, admin, ac,
+		"https://hermes.test",
+	); w.Code != 404 {
+		t.Fatalf("missing showcase book: %d", w.Code)
+	}
+
+	t.Log("SHOWCASE ARTWORK SECURITY: PASS")
 	if w := request("POST", "/api/admin/users", map[string]string{"username": "new-reader", "password": "synthetic-password", "role": "reader"}, admin, ac, "https://hermes.test"); w.Code != 201 {
 		t.Fatalf("account creation %d %s", w.Code, w.Body)
 	}
