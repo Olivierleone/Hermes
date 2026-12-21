@@ -1,3 +1,4 @@
+import "../universe.css";
 import "../collection-edition.css";
 import {
   readUniversePreference,
@@ -28,6 +29,7 @@ import {
 type Props = {
   onOpen: (book: Book) => void;
   refreshKey: number;
+  onProgressChange: () => void;
 };
 
 const PAGE_SIZE = 48;
@@ -268,6 +270,7 @@ function UniverseCollection({
   universe,
   onOpen,
   refreshKey,
+  onProgressChange,
   onBack,
 }: Props & {
   universe: UniverseSummary;
@@ -292,9 +295,11 @@ function UniverseCollection({
     Boolean(universe.coverBookId),
   );
 
+  const editionPreferenceKey = `edition.${universe.id}`;
+
   const [editionDetails, setEditionDetails] = useState<Book | null>(null);
   const [editionId, setEditionId] = useState(() =>
-    readUniversePreference(`edition.${universe.id}`) || ""
+    readUniversePreference(editionPreferenceKey) || ""
   );
   const [restoreError, setRestoreError] = useState("");
 
@@ -311,7 +316,7 @@ function UniverseCollection({
     setEditionDetails(book);
     setEditionId(book?.id ?? "");
     setRestoreError("");
-    writeUniversePreference(`edition.${universe.id}`, book?.id ?? "");
+    writeUniversePreference(editionPreferenceKey, book?.id ?? "");
   }
 
   useEffect(() => {
@@ -357,6 +362,9 @@ function UniverseCollection({
   // Refresh, pagination, search and progress invalidate it.
   const loadedCollectionKey = useRef<string | null>(null);
 
+  // HERMES_DEV115_SILENT_REFRESH
+  const loadedCollectionIdentity = useRef<string | null>(null);
+
   const collectionGrid = useRef<HTMLDivElement>(null);
 
   const collectionReturnScroll = useRef<{
@@ -375,6 +383,10 @@ function UniverseCollection({
   const collectionKey = JSON.stringify([
     universe.id, query, page, revision, refreshKey
   ]);
+
+  const hasCurrentCollection =
+    result !== null &&
+    loadedCollectionIdentity.current === collectionScrollIdentity;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -461,6 +473,7 @@ function UniverseCollection({
           setPage(previous => previous - 1);
         } else {
           loadedCollectionKey.current = collectionKey;
+          loadedCollectionIdentity.current = collectionScrollIdentity;
           setResult(data);
         }
       })
@@ -476,16 +489,40 @@ function UniverseCollection({
       });
 
     return () => controller.abort();
-  }, [universe.id, query, page, revision, refreshKey, view, collectionKey]);
+  }, [
+    universe.id, query, page, revision, refreshKey,
+    view, collectionKey, collectionScrollIdentity,
+  ]);
 
   return (
     <section className={`cosmic-collection cosmic-workspace ${
       view === "chronology" ? "cosmic-workspace-timeline" : ""
     }`}>
-      <header className="cosmic-workspace-toolbar cinematic-universe-header"
+      {/* HERMES_DEV115_UNIVERSE_HEADER */}
+      <div className="universe-breadcrumb">
+        <button
+          type="button"
+          className="universe-back-link"
+          onClick={goBack}
+        >
+          <span aria-hidden="true">&larr;</span>
+          {view === "books" && editionId
+            ? "Back to collection"
+            : view === "realities" && insideReality
+              ? "All realities"
+              : "All universes"}
+        </button>
+        <span aria-hidden="true">/</span>
+        <span className="universe-breadcrumb-current">
+          {universe.name}
+        </span>
+      </div>
+
+      <header
+        className="cosmic-workspace-toolbar cinematic-universe-header universe-header-v2"
         data-franchise={universe.id}
-        style={{"--universe-accent": color} as React.CSSProperties}>
-        {/* HERMES_CINEMATIC_HEADER_V1 */}
+        style={{"--universe-accent": color} as React.CSSProperties}
+      >
         <div className="cinematic-header-art"
           ref={headerCover.containerRef}
           aria-hidden="true">
@@ -495,36 +532,32 @@ function UniverseCollection({
               onError={headerCover.onImageError}/>
           )}
         </div>
-        <div className="cosmic-workspace-identity">
-          <button
-            type="button"
-            className="cosmic-workspace-back"
-            onClick={goBack}
-            aria-label={view === "realities" && insideReality
-              ? "Back to realities"
-              : "Back to all universes"}
-            title={view === "realities" && insideReality
-              ? "All realities"
-              : "All universes"}
-          >
-            &larr;
-          </button>
 
-          <span
-            className="cosmic-workspace-indicator"
-            style={{ backgroundColor: color }}
-            aria-hidden="true"
-          />
-
-          <div className="cinematic-universe-brand">
+        <div className="universe-hero-content">
+          <div className="cosmic-workspace-identity">
+            <div className="cinematic-universe-brand">
             <span className="cinematic-universe-eyebrow">
               READING UNIVERSE
             </span>
             <h1>{universe.name}</h1>
           </div>
-        </div>
+          </div>
 
-        <nav
+          <div className="universe-hero-stats">
+            <div>
+              <strong>{universe.bookCount.toLocaleString()}</strong>
+              <span>Books</span>
+            </div>
+            <div>
+              <strong>{universe.completedCount.toLocaleString()}</strong>
+              <span>Completed</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="universe-navigation-v2">
+          <nav
           className="cosmic-workspace-nav"
           aria-label="Universe views"
         >
@@ -562,12 +595,7 @@ function UniverseCollection({
             <svg className="universe-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h2M3 12h2M3 18h2"/></svg><span>Reading orders</span>
           </button>
         </nav>
-
-        <div className="cosmic-workspace-stats">
-          <span>{universe.bookCount.toLocaleString()} books</span>
-          <span>{universe.completedCount} read</span>
         </div>
-      </header>
 
 {view === "realities" ? (
         <RealityExplorer
@@ -624,14 +652,26 @@ function UniverseCollection({
             />
           </div>
 
-          {error ? (
+          {error && hasCurrentCollection && (
+            <div className="collection-refresh-error" role="alert">
+              <span>Could not refresh: {error}</span>
+              <button
+                type="button"
+                onClick={() => setRevision(value => value + 1)}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {error && !hasCurrentCollection ? (
             <div className="cosmic-empty" role="alert">
               <p>{error}</p>
               <button onClick={() => setRevision(value => value + 1)}>
                 Retry
               </button>
             </div>
-          ) : loading ? (
+          ) : !hasCurrentCollection ? (
             <div className="cosmic-empty" role="status">
               Loading comics...
             </div>
@@ -648,9 +688,7 @@ function UniverseCollection({
                     key={book.id}
                     book={book}
                     onOpen={onOpen}
-                    onProgressChange={() => {
-                      setRevision(value => value + 1);
-                    }}
+                    onProgressChange={onProgressChange}
                   />
                   <button
                     type="button"
@@ -705,18 +743,21 @@ function UniverseCollection({
 }
 
 /** Automatically discovers and displays local fictional universes. */
+// HERMES_DEV115_GLOBAL_PROGRESS
 export default function UniverseDashboard({
   onOpen,
   refreshKey,
+  onProgressChange,
 }: Props) {
+  const selectedPreferenceKey = "selected";
   const [universes, setUniverses] = useState<UniverseSummary[]>([]);
   const [selectedId, setSelectedId] = useState(
-    () => readUniversePreference("selected"),
+    () => readUniversePreference(selectedPreferenceKey),
   );
 
   useEffect(() => {
-    writeUniversePreference("selected", selectedId);
-  }, [selectedId]);
+    writeUniversePreference(selectedPreferenceKey, selectedId);
+  }, [selectedId, selectedPreferenceKey]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -755,6 +796,7 @@ export default function UniverseDashboard({
         key={selected.id}
         universe={selected}
         onOpen={onOpen}
+        onProgressChange={onProgressChange}
         refreshKey={refreshKey}
         onBack={() => {
           setSelectedId("");
@@ -784,8 +826,7 @@ export default function UniverseDashboard({
         <h1>Reading Universe</h1>
 
         <p>
-          Explore connected stories, alternate realities and
-          fictional timelines across your comic collection.
+          Explore connected stories, alternate realities and fictional timelines across your comic collection.
         </p>
 
         <div className="cosmic-stats">
@@ -819,7 +860,7 @@ export default function UniverseDashboard({
             Retry
           </button>
         </div>
-      ) : loading ? (
+      ) : loading && universes.length === 0 ? (
         <div className="cosmic-empty" role="status">
           Discovering your universes...
         </div>

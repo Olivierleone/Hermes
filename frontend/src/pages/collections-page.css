@@ -1,0 +1,196 @@
+.collections-workspace {
+  width: 100%;
+  min-width: 0;
+  color: var(--theme-text);
+}
+
+.collections-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.collections-heading h1 {
+  margin: 0 0 6px;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 700;
+}
+
+.collections-heading p {
+  margin: 0;
+  color: var(--theme-muted);
+  font-size: 14px;
+}
+
+.collections-count {
+  color: var(--theme-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.collections-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.collections-toolbar input,
+.collections-toolbar select {
+  min-height: 42px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--theme-border);
+  border-radius: 8px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.collections-toolbar input {
+  flex: 1 1 260px;
+}
+
+.collections-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--theme-border);
+}
+
+.collections-filters button,
+.collections-view-edition {
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid var(--theme-border);
+  border-radius: 7px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.collections-filters button[aria-pressed="true"] {
+  border-color: var(--theme-accent);
+  background: var(--theme-selected);
+  color: var(--theme-accent);
+}
+
+.collections-filters button:hover,
+.collections-view-edition:hover {
+  background: var(--theme-selected);
+}
+
+.collections-result-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--theme-muted);
+}
+
+.collections-grid {
+  align-items: stretch;
+}
+
+.collections-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.collections-item .book-card-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.collections-item .book-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: auto;
+  min-width: 0;
+}
+
+.collections-item .book-cover {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.collections-item .book-info {
+  width: 100%;
+  min-width: 0;
+}
+
+.collections-item .book-info h3 {
+  line-height: 1.4;
+  min-height: 2.8em;
+  max-height: 2.8em;
+  overflow: hidden;
+}
+
+.collections-view-edition {
+  width: 100%;
+  margin-top: 10px;
+  flex-shrink: 0;
+}
+
+.collections-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-top: 16px;
+  border: 1px solid var(--theme-border);
+  border-radius: 8px;
+  background: var(--theme-surface);
+  font-size: 13px;
+}
+
+.collections-pagination {
+  flex-wrap: wrap;
+}
+
+.collections-workspace button:focus-visible,
+.collections-toolbar input:focus-visible,
+.collections-toolbar select:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .collections-toolbar {
+    flex-direction: column;
+  }
+
+  .collections-toolbar input {
+    flex: auto;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .collections-toolbar select {
+    width: 100%;
+  }
+
+  .collections-filters button,
+  .collections-view-edition,
+  .collections-pagination button {
+    min-height: 44px;
+  }
+
+  .collections-filters button {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+}

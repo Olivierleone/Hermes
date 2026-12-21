@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   getBooks,
+  getCollections,
+  CollectionBackendCompatibilityError,
   getLibraries,
   getLibrary,
   createLibrary,
@@ -192,5 +194,328 @@ describe("Library API", () => {
     );
     controller.abort();
     expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
+  });
+});
+
+describe("Collections API", () => {
+  it("requests all collected editions by default", async () => {
+    const fetchMock = mockResponse({
+      collection: "all",
+      publishers: [],
+      books: [],
+      total: 0,
+      limit: 48,
+      offset: 0,
+      formats: [],
+    });
+
+    await getCollections();
+
+    const url = new URL(
+      fetchMock.mock.calls[0][0],
+      "http://localhost"
+    );
+
+    expect(url.pathname).toBe("/api/books");
+    expect(url.searchParams.get("collection")).toBe("all");
+    expect(url.searchParams.get("limit")).toBe("48");
+    expect(url.searchParams.get("offset")).toBe("0");
+  });
+
+  it.each(["all", "omnibus", "confirmed"] as const)(
+    "forwards the %s collection filter",
+    async filter => {
+      const fetchMock = mockResponse({
+        collection: filter,
+        publishers: [],
+        books: [],
+        total: 0,
+      });
+
+      await getCollections("", filter);
+
+      const url = new URL(
+        fetchMock.mock.calls[0][0],
+        "http://localhost"
+      );
+
+      expect(url.searchParams.get("collection")).toBe(filter);
+    }
+  );
+
+  it("combines collection filters with search and pagination", async () => {
+    const fetchMock = mockResponse({
+      collection: "confirmed",
+      publishers: [],
+      books: [],
+      total: 0,
+    });
+
+    await getCollections(
+      "Spider-Man",
+      "confirmed",
+      48,
+      96,
+      undefined,
+      "completed",
+      "comics"
+    );
+
+    const url = new URL(
+      fetchMock.mock.calls[0][0],
+      "http://localhost"
+    );
+
+    expect(url.searchParams.get("search")).toBe("Spider-Man");
+    expect(url.searchParams.get("collection")).toBe("confirmed");
+    expect(url.searchParams.get("status")).toBe("completed");
+    expect(url.searchParams.get("libraryId")).toBe("comics");
+    expect(url.searchParams.get("limit")).toBe("48");
+    expect(url.searchParams.get("offset")).toBe("96");
+  });
+
+  it("does not change ordinary library requests", async () => {
+    const fetchMock = mockResponse({
+      books: [],
+      total: 0,
+    });
+
+    await getBooks();
+
+    const url = new URL(
+      fetchMock.mock.calls[0][0],
+      "http://localhost"
+    );
+
+    expect(url.searchParams.has("collection")).toBe(false);
+  });
+
+  it("forwards cancellation signals", async () => {
+    const fetchMock = mockResponse({
+      collection: "all",
+      publishers: [],
+      books: [],
+      total: 0,
+    });
+
+    const controller = new AbortController();
+
+    await getCollections(
+      "", "all", 48, 0, controller.signal
+    );
+
+    expect(fetchMock.mock.calls[0][1].signal)
+      .toBeInstanceOf(AbortSignal);
+
+    controller.abort();
+
+    expect(fetchMock.mock.calls[0][1].signal.aborted)
+      .toBe(true);
+  });
+
+  it("rejects unsuccessful collection requests", async () => {
+    mockResponse({ error: "Unavailable" }, 503);
+
+    await expect(getCollections()).rejects.toThrow(
+      "Request failed: 503"
+    );
+  });
+});
+
+describe("Collection backend compatibility", () => {
+  it("rejects older backends without filter acknowledgement", async () => {
+    mockResponse({
+      books: [{ id: "regular-comic" }],
+      total: 1,
+      limit: 48,
+      offset: 0,
+      formats: ["cbz"],
+    });
+
+    await expect(getCollections()).rejects.toBeInstanceOf(
+      CollectionBackendCompatibilityError
+    );
+  });
+
+  it("rejects an incorrect filter acknowledgement", async () => {
+    mockResponse({
+      collection: "omnibus",
+      publishers: [],
+      books: [],
+      total: 0,
+    });
+
+    await expect(
+      getCollections("", "confirmed")
+    ).rejects.toBeInstanceOf(
+      CollectionBackendCompatibilityError
+    );
+  });
+
+  it("accepts acknowledged empty collections", async () => {
+    const result = {
+      collection: "confirmed",
+      publishers: [],
+      books: [],
+      total: 0,
+      limit: 48,
+      offset: 0,
+      formats: [],
+    };
+
+    mockResponse(result);
+
+    expect(
+      await getCollections("", "confirmed")
+    ).toEqual(result);
+  });
+});
+
+
+describe("Collection publisher API", () => {
+  it("forwards publisher with combined collection filters", async () => {
+    const result = {
+      collection: "all",
+      publisher: "publisher:marvel",
+      publishers: [
+        {
+          value: "publisher:marvel",
+          label: "Marvel",
+          count: 120,
+        },
+      ],
+      books: [],
+      total: 60,
+    };
+
+    const fetchMock = mockResponse(result);
+
+    expect(await getCollections(
+      "Spider-Man", "all", 48, 48,
+      undefined, "unread", "", "publisher:marvel"
+    )).toEqual(result);
+
+    const url = new URL(
+      fetchMock.mock.calls[0][0],
+      "http://localhost"
+    );
+
+    expect(url.searchParams.get("publisher"))
+      .toBe("publisher:marvel");
+    expect(url.searchParams.get("collection")).toBe("all");
+    expect(url.searchParams.get("search")).toBe("Spider-Man");
+    expect(url.searchParams.get("status")).toBe("unread");
+    expect(url.searchParams.get("offset")).toBe("48");
+  });
+
+  it("supports unknown publishers", async () => {
+    const fetchMock = mockResponse({
+      collection: "all",
+      publisher: "unknown",
+      publishers: [
+        {
+          value: "unknown",
+          label: "Unknown publisher",
+          count: 12,
+        },
+      ],
+      books: [],
+      total: 12,
+    });
+
+    await getCollections(
+      "", "all", 48, 0,
+      undefined, "", "", "unknown"
+    );
+
+    const url = new URL(
+      fetchMock.mock.calls[0][0],
+      "http://localhost"
+    );
+
+    expect(url.searchParams.get("publisher")).toBe("unknown");
+  });
+
+  it("omits publisher for all-publisher browsing", async () => {
+    const fetchMock = mockResponse({
+      collection: "all",
+      publishers: [],
+      books: [],
+      total: 0,
+    });
+
+    await getCollections();
+
+    const url = new URL(
+      fetchMock.mock.calls[0][0],
+      "http://localhost"
+    );
+
+    expect(url.searchParams.has("publisher")).toBe(false);
+  });
+
+  it("rejects backends without publisher options", async () => {
+    mockResponse({
+      collection: "all",
+      books: [],
+      total: 0,
+    });
+
+    await expect(getCollections()).rejects.toBeInstanceOf(
+      CollectionBackendCompatibilityError
+    );
+  });
+
+  it("rejects ignored publisher filters", async () => {
+    mockResponse({
+      collection: "all",
+      publishers: [],
+      books: [],
+      total: 0,
+    });
+
+    await expect(getCollections(
+      "", "all", 48, 0,
+      undefined, "", "", "publisher:marvel"
+    )).rejects.toBeInstanceOf(
+      CollectionBackendCompatibilityError
+    );
+  });
+
+  it("rejects incorrect publisher acknowledgements", async () => {
+    mockResponse({
+      collection: "all",
+      publisher: "publisher:dc",
+      publishers: [],
+      books: [],
+      total: 0,
+    });
+
+    await expect(getCollections(
+      "", "all", 48, 0,
+      undefined, "", "", "publisher:marvel"
+    )).rejects.toBeInstanceOf(
+      CollectionBackendCompatibilityError
+    );
+  });
+
+  it("preserves ordinary library requests", async () => {
+    const fetchMock = mockResponse({
+      books: [],
+      total: 0,
+    });
+
+    await getBooks(
+      "", "", 48, 0,
+      undefined, "", "", "", "publisher:marvel"
+    );
+
+    const url = new URL(
+      fetchMock.mock.calls[0][0],
+      "http://localhost"
+    );
+
+    expect(url.searchParams.has("publisher")).toBe(false);
+    expect(url.searchParams.has("collection")).toBe(false);
   });
 });

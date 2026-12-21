@@ -21,11 +21,14 @@ type BookRecord struct {
 
 // LibraryResult contains a page of book records, total matching count and applied pagination values.
 type LibraryResult struct {
-	Formats []string     `json:"formats"`
-	Books   []BookRecord `json:"books"`
-	Total   int          `json:"total"`
-	Limit   int          `json:"limit"`
-	Offset  int          `json:"offset"`
+	Publisher  string                 `json:"publisher,omitempty"`
+	Publishers *[]CollectionPublisher `json:"publishers,omitempty"`
+	Collection string                 `json:"collection,omitempty"`
+	Formats    []string               `json:"formats"`
+	Books      []BookRecord           `json:"books"`
+	Total      int                    `json:"total"`
+	Limit      int                    `json:"limit"`
+	Offset     int                    `json:"offset"`
 }
 
 // ListBooks returns available books ordered by case-insensitive title and ID. Search is a title substring, format is optional, and the first optional status selects unread, reading or completed. Defaults to 100 rows, caps at 500 and clamps negative offsets.
@@ -59,6 +62,28 @@ func ListBooksForUser(userID string,
 	conditions := []string{"available = 1"}
 	args := make([]any, 0)
 
+	// Optional collection filter, independent of reading status.
+	if len(status) > 2 {
+		condition, err := CollectionFilterCondition(status[2])
+		if err != nil {
+			return result, err
+		}
+		if condition != "" {
+			result.Collection = status[2]
+			conditions = append(conditions, condition)
+		}
+	}
+
+	// Publisher filtering applies before counting and pagination.
+	if result.Collection != "" && len(status) > 3 {
+		result.Publisher = strings.TrimSpace(status[3])
+		condition, publisherArgs := collectionPublisherCondition(result.Publisher)
+		if condition != "" {
+			conditions = append(conditions, condition)
+			args = append(args, publisherArgs...)
+		}
+	}
+
 	// Restrict results to the selected library when provided.
 	// An empty library ID preserves the global library view.
 	if len(status) > 1 && strings.TrimSpace(status[1]) != "" {
@@ -77,6 +102,16 @@ func ListBooksForUser(userID string,
 	}
 
 	result.Formats = formats
+
+	if result.Collection != "" {
+		publishers, err := ListCollectionPublishers(
+			db, result.Collection, libraryID,
+		)
+		if err != nil {
+			return result, err
+		}
+		result.Publishers = &publishers
+	}
 
 	search = strings.TrimSpace(search)
 

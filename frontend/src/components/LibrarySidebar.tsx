@@ -1,3 +1,4 @@
+import SidebarIcon from "./SidebarIcon";
 import type { Library } from "../lib/api";
 
 /**
@@ -33,9 +34,12 @@ export default function LibrarySidebar({
       className="registered-libraries"
       aria-label="Your libraries"
     >
-      <div className="sidebar-label">
-        YOUR LIBRARIES
-      </div>
+      <details className="sidebar-storage" open>
+        <summary>
+          <span>Your libraries</span>
+          <SidebarIcon name="chevron" />
+        </summary>
+        <div className="sidebar-storage-items">
 
       {loading && (
         <div className="sidebar-library-message" role="status">
@@ -79,6 +83,7 @@ export default function LibrarySidebar({
             onClick={() => onSelect(library.id)}
             title={library.name}
           >
+            <SidebarIcon name="folder" />
             <span className="sidebar-library-name">
               {library.name}
             </span>
@@ -89,6 +94,8 @@ export default function LibrarySidebar({
           </button>
         );
       })}
+        </div>
+      </details>
     </nav>
   );
 }

@@ -3526,3 +3526,252 @@ button.library-brand:focus-visible {
   border-style: dashed;
   border-radius: 0;
 }
+
+/* HERMES_DEV115_COMPACT_SIDEBAR */
+
+#hermes-sidebar {
+    gap: 3px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+}
+
+#hermes-sidebar .library-brand {
+    flex-shrink: 0;
+    padding: 8px 8px 16px;
+    margin-bottom: 12px;
+}
+
+#hermes-sidebar .hermes-logo {
+    gap: 6px;
+}
+
+#hermes-sidebar .hermes-logo-mark {
+    width: 28px;
+    height: 28px;
+}
+
+#hermes-sidebar .hermes-logo-wordmark {
+    font-size: 18px;
+}
+
+#hermes-sidebar .sidebar-icon {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+}
+
+#hermes-sidebar button.sidebar-link,
+#hermes-sidebar button.sidebar-active {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    width: 100%;
+    min-height: 36px;
+    padding: 8px 10px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+}
+
+#hermes-sidebar button.sidebar-active {
+    color: var(--theme-accent);
+    background: var(--theme-selected);
+    border-color: var(--theme-selected-border, var(--theme-border));
+    font-weight: 600;
+}
+
+#hermes-sidebar button.sidebar-link:hover:not(:disabled) {
+    color: var(--theme-text);
+    background: var(--theme-hover);
+}
+
+#hermes-sidebar button:focus-visible,
+#hermes-sidebar summary:focus-visible {
+    outline: 2px solid var(--theme-accent);
+    outline-offset: -2px;
+}
+
+#hermes-sidebar .sidebar-nav-divider {
+    flex-shrink: 0;
+    height: 1px;
+    background: var(--theme-border);
+    margin: 10px 8px;
+}
+
+#hermes-sidebar .registered-libraries {
+    flex-shrink: 0;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--theme-border);
+}
+
+#hermes-sidebar .sidebar-storage summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 34px;
+    padding: 4px 10px;
+    list-style: none;
+    cursor: pointer;
+    color: var(--theme-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .5px;
+}
+
+#hermes-sidebar .sidebar-storage summary::-webkit-details-marker {
+    display: none;
+}
+
+#hermes-sidebar .sidebar-storage[open] summary .sidebar-icon {
+    transform: rotate(90deg);
+}
+
+#hermes-sidebar .sidebar-storage-items {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-top: 4px;
+}
+
+#hermes-sidebar .sidebar-library-name,
+#hermes-sidebar .sidebar-profile-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#hermes-sidebar .sidebar-library-count {
+    flex-shrink: 0;
+    margin-left: auto;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+#hermes-sidebar > .sidebar-settings {
+    margin-top: auto;
+}
+
+#hermes-sidebar .sidebar-bottom {
+    flex-shrink: 0;
+    padding: 0;
+    margin-top: 6px;
+}
+
+#hermes-sidebar .sidebar-account {
+    margin: 0;
+    padding-top: 6px;
+}
+
+#hermes-sidebar .sidebar-account .sidebar-profile {
+    min-height: 48px;
+    padding: 7px 10px;
+    margin: 0;
+}
+
+#hermes-sidebar .sidebar-profile-name strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#hermes-sidebar .sidebar-profile > .sidebar-icon {
+    width: 14px;
+    height: 14px;
+    flex-basis: 14px;
+}
+
+#hermes-sidebar .sidebar-profile[aria-expanded="true"] > .sidebar-icon {
+    transform: rotate(-90deg);
+}
+
+#hermes-sidebar .sidebar-account-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px;
+    margin-bottom: 6px;
+    border: 1px solid var(--theme-border);
+    border-radius: 8px;
+    background: var(--theme-surface);
+}
+
+#hermes-sidebar .sidebar-account-actions .sidebar-signout {
+    margin: 0;
+}
+
+@media (max-width: 900px) {
+    #hermes-sidebar button.sidebar-link,
+    #hermes-sidebar button.sidebar-active,
+    #hermes-sidebar .sidebar-storage summary {
+        min-height: 44px;
+    }
+}
+
+/* HERMES_DEV115_FINAL_POLISH */
+
+#hermes-sidebar .sidebar-settings > span {
+    font-size: inherit;
+    line-height: inherit;
+}
+
+#hermes-sidebar .sidebar-settings {
+    font-size: 13px;
+}
+
+.hermes-build-info {
+    font-size: 11px;
+    color: var(--theme-muted);
+    margin-top: 6px;
+}
+
+/* HERMES_DEV116_FAVOURITES_FEEDBACK */
+.sidebar-favourites-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0 8px 6px 12px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--theme-border);
+  color: var(--theme-muted);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.sidebar-favourites-error button {
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid var(--theme-border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--theme-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sidebar-favourites-error button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sidebar-favourites-error button:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .sidebar-favourites-error button {
+    min-height: 44px;
+  }
+}

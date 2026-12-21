@@ -84,6 +84,7 @@ export default function SettingsPage({
       <div className="library-heading">
         <h1>Settings</h1>
         <p>Manage your Hermes application.</p>
+        <p className="hermes-build-info">Hermes v0.7.0 - Development</p>
       </div>
 
       <div className="settings-tabs" aria-label="Settings sections">
@@ -267,6 +268,3 @@ export default function SettingsPage({
     </div>
   );
 }
-
-
-

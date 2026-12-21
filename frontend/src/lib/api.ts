@@ -32,7 +32,18 @@ export type Book = {
 /**
  * Paginated book list with total matching count, limit and offset.
  */
+export type CollectionFilter = "" | "all" | "omnibus" | "confirmed";
+
+export type CollectionPublisher = {
+  value: string;
+  label: string;
+  count: number;
+};
+
 export type LibraryResult = {
+  publisher?: string;
+  publishers?: CollectionPublisher[];
+  collection?: CollectionFilter;
   formats: string[];
   books: Book[];
   total: number;
@@ -78,7 +89,9 @@ export function getBooks(
   offset = 0,
   signal?: AbortSignal,
   status = "",
-  libraryId = ""
+  libraryId = "",
+  collection: CollectionFilter = "",
+  publisher = ""
 ) {
   const params = new URLSearchParams({
     search,
@@ -92,10 +105,62 @@ export function getBooks(
     params.set("libraryId", libraryId);
   }
 
+  if (collection) {
+    params.set("collection", collection);
+
+    if (publisher.trim()) {
+      params.set("publisher", publisher.trim());
+    }
+  }
+
   return request<LibraryResult>(
     `/api/books?${params}`,
     signal
   );
+}
+
+/**
+ * Retrieves collected editions using server-side classification
+ * and pagination without opening comic archives.
+ */
+export class CollectionBackendCompatibilityError extends Error {
+  constructor() {
+    super("Collections require an updated Hermes backend.");
+    this.name = "CollectionBackendCompatibilityError";
+  }
+}
+
+export async function getCollections(
+  search = "",
+  collection: Exclude<CollectionFilter, ""> = "all",
+  limit = 48,
+  offset = 0,
+  signal?: AbortSignal,
+  status = "",
+  libraryId = "",
+  publisher = ""
+) {
+  const result = await getBooks(
+    search,
+    "",
+    limit,
+    offset,
+    signal,
+    status,
+    libraryId,
+    collection,
+    publisher
+  );
+
+  if (
+    result?.collection !== collection ||
+    (result.publisher ?? "") !== publisher.trim() ||
+    !Array.isArray(result.publishers)
+  ) {
+    throw new CollectionBackendCompatibilityError();
+  }
+
+  return result;
 }
 
 /**

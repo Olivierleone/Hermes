@@ -10,6 +10,7 @@ import CharacterDirectory from "../components/CharacterDirectory";
 type Props = {
   onOpen: (book: Book) => void;
   refreshKey: number;
+  onProgressChange: () => void;
 };
 
 /** Presents automatic universe discovery and existing saved reading lists. */

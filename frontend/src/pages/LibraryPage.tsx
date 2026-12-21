@@ -1,3 +1,4 @@
+import SidebarIcon from "../components/SidebarIcon";
 import {
   Activity as UniverseActivity,
   useState as useUniverseState,
@@ -41,6 +42,9 @@ const PAGE_SIZE = 48;
 // HERMES_V7_UNIVERSE_PRELOAD
 const loadReadingUniverse = () => import("./ReadingUniversePage");
 const ReadingUniversePage = lazy(loadReadingUniverse);
+
+// HERMES_DEV115_COLLECTIONS
+const CollectionsPage = lazy(() => import("./CollectionsPage"));
 
 function useReadingUniversePreload() {
   useEffect(() => {
@@ -134,10 +138,10 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
   const [search, setSearch] = useState(() => sessionStorage.getItem("hermes.library.search") || "");
   const [format, setFormat] = useState(() => sessionStorage.getItem("hermes.library.format") || "");
   const [status, setStatus] = useState(() => sessionStorage.getItem("hermes.library.status") || "");
-  const [view, setView] = useState<"home" | "library" | "reading" | "settings" | "series" | "universe" | "favourites">(() => {
+  const [view, setView] = useState<"home" | "library" | "reading" | "settings" | "series" | "universe" | "favourites" | "collections">(() => {
     const saved = sessionStorage.getItem("hermes.library.view");
 
-    return saved === "library" || saved === "reading" || saved === "settings" || saved === "series" || saved === "universe" || saved === "favourites" ? saved
+    return saved === "library" || saved === "reading" || saved === "settings" || saved === "series" || saved === "universe" || saved === "favourites" || saved === "collections" ? saved
       : "home";
   });
   const [page, setPage] = useState(() => Math.max(0, parseInt(sessionStorage.getItem("hermes.library.page") || "0", 10) || 0));
@@ -514,6 +518,13 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
   }, [view, selectedSeriesId]);
 
   /** Opens the Reading Universe without an active library filter. */
+  function goCollections() {
+    setMobileNavOpen(false);
+    setSelectedLibraryId("");
+    setView("collections");
+    window.scrollTo(0, 0);
+  }
+
   function goUniverse() {
     setMobileNavOpen(false);
     setSelectedLibraryId("");
@@ -593,13 +604,14 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           <HermesLogo />
         </button>
 
-        <div className="sidebar-label">LIBRARY</div>
+        {/* Primary navigation */}
 
         <button
           className={view === "home" ? "sidebar-active" : "sidebar-link"}
           onClick={goHome}
         >
-          Home
+          <SidebarIcon name="home" />
+          <span>Home</span>
         </button>
 
         <button
@@ -615,7 +627,8 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
             }
           }}
         >
-          All books
+          <SidebarIcon name="books" />
+          <span>All books</span>
         </button>
 
         <button
@@ -624,7 +637,18 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           aria-current={view === "series" ? "page" : undefined}
           onClick={goSeries}
         >
-          Series
+          <SidebarIcon name="series" />
+          <span>Series</span>
+        </button>
+
+        <button
+          type="button"
+          className={view === "collections" ? "sidebar-active" : "sidebar-link"}
+          aria-current={view === "collections" ? "page" : undefined}
+          onClick={goCollections}
+        >
+          <SidebarIcon name="collections" />
+          <span>Collections</span>
         </button>
 
         <button
@@ -635,6 +659,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           aria-current={view === "favourites" ? "page" : undefined}
           onClick={goFavourites}
         >
+          <SidebarIcon name="heart" />
           <span className="sidebar-library-name">Favourites</span>
           {favourites.ready && (
             <span className="sidebar-library-count">
@@ -643,12 +668,28 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           )}
         </button>
 
+        {view !== "favourites" && favourites.error && (
+          <div className="sidebar-favourites-error" role="status">
+            <span>{favourites.error}</span>
+            <button
+              type="button"
+              disabled={favourites.pending.size > 0}
+              onClick={favourites.reload}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         <button
           className={view === "reading" ? "sidebar-active" : "sidebar-link"}
           onClick={goReading}
         >
-          Continue reading
+          <SidebarIcon name="reading" />
+          <span>Continue reading</span>
         </button>
+
+        <div className="sidebar-nav-divider" aria-hidden="true" />
 
         <button
           type="button"
@@ -656,7 +697,8 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           aria-current={view === "universe" ? "page" : undefined}
           onClick={goUniverse}
         >
-          Reading Universe
+          <SidebarIcon name="universe" />
+          <span>Reading Universe</span>
         </button>
 
         <LibrarySidebar
@@ -687,7 +729,8 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           }
           onClick={goSettings}
         >
-          <span aria-hidden="true">&#9881;</span> Settings
+          <SidebarIcon name="settings" />
+          <span>Settings</span>
         </button>
 
         {scans.activeLibraryId !== null && (
@@ -710,12 +753,12 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
 
         <div className="sidebar-bottom">
           <SidebarAccount onOpen={() => { setAccountNavigation(value => value + 1); goSettings(); }} />
-          Hermes v0.7.0-dev2
+          {/* Version information belongs in Settings. */}
         </div>
       </aside>
 
       <main className="library-main" inert={mobileNavOpen}>
-        {favourites.error && (
+        {view === "favourites" && favourites.error && (
           <div className="library-message" role="alert">
             <span>{favourites.error}</span>{" "}
             <button
@@ -727,12 +770,25 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
             </button>
           </div>
         )}
+        <PersistentUniverse active={view === "collections"}>
+          <Suspense fallback={
+            <div className="library-message">Loading collections...</div>
+          }>
+            <CollectionsPage
+              onOpen={onOpen}
+              onProgressChange={onProgressChange}
+              refreshKey={refreshKey + librariesRefreshKey}
+            />
+          </Suspense>
+        </PersistentUniverse>
+
         <PersistentUniverse active={view === "universe"}>
 <Suspense fallback={
             <div className="library-message">Loading Reading Universe...</div>
           }>
             <ReadingUniversePage
               onOpen={onOpen}
+              onProgressChange={onProgressChange}
               refreshKey={refreshKey + librariesRefreshKey}
             />
           </Suspense>

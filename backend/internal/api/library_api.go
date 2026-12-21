@@ -157,7 +157,14 @@ func (a *API) listBooks(w http.ResponseWriter, r *http.Request) {
 		offset,
 		query.Get("status"),
 		query.Get("libraryId"),
+		query.Get("collection"),
+		query.Get("publisher"),
 	)
+
+	if errors.Is(err, database.ErrCollectionFilter) {
+		writeError(w, 400, "Invalid collection filter")
+		return
+	}
 
 	if err != nil {
 		log.Printf("List books: %v", err)
