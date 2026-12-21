@@ -1,4 +1,4 @@
-import { authFetch } from "./authSession";
+import { authFetch, sessionEpoch } from "./authSession";
 import type { Book } from "./api";
 
 /** Automatically classified fictional universe and local reading statistics. */
@@ -514,6 +514,112 @@ export function getRealityIssues(
     `/api/realities/${encodeURIComponent(id)}/issues?${query}`,
     signal,
   );
+}
+
+/** Verified coverage of original catalog issues, not archive files. */
+export type RealityStatistics = {
+  realityId: number;
+  total: number;
+  owned: number;
+  standalone: number;
+  collected: number;
+  completed: number;
+  inProgress: number;
+  unread: number;
+  progressUnknown: number;
+  missing: number;
+  ambiguous: number;
+  uncertain: number;
+};
+
+const realityStatisticsCountKeys = [
+  "total",
+  "owned",
+  "standalone",
+  "collected",
+  "completed",
+  "inProgress",
+  "unread",
+  "progressUnknown",
+  "missing",
+  "ambiguous",
+  "uncertain",
+] as const;
+
+/** Reject incomplete or contradictory statistics. */
+export function validateRealityStatistics(
+  value: unknown,
+  realityId: number,
+): RealityStatistics {
+  if (
+    !Number.isSafeInteger(realityId) ||
+    realityId <= 0 ||
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value)
+  ) {
+    throw new Error("Invalid reality statistics response.");
+  }
+
+  const result = value as RealityStatistics;
+
+  if (result.realityId !== realityId) {
+    throw new Error("Invalid reality statistics identity.");
+  }
+
+  for (const key of realityStatisticsCountKeys) {
+    if (
+      !Number.isSafeInteger(result[key]) ||
+      result[key] < 0 ||
+      result[key] > 100000
+    ) {
+      throw new Error("Invalid reality statistics count.");
+    }
+  }
+
+  if (
+    result.total !==
+      result.owned +
+      result.missing +
+      result.ambiguous +
+      result.uncertain ||
+    result.owned !==
+      result.standalone + result.collected ||
+    result.standalone !==
+      result.completed + result.inProgress + result.unread ||
+    result.collected !== result.progressUnknown
+  ) {
+    throw new Error("Inconsistent reality statistics.");
+  }
+
+  return result;
+}
+
+/** Calculates coverage only for an explicitly requested reality. */
+export async function getRealityStatistics(
+  id: number,
+  signal?: AbortSignal,
+): Promise<RealityStatistics> {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error("Invalid reality statistics identity.");
+  }
+
+  const generation = sessionEpoch();
+
+  signal?.throwIfAborted();
+
+  const result = await universeRequest<unknown>(
+    `/api/realities/${encodeURIComponent(id)}/statistics`,
+    signal,
+  );
+
+  signal?.throwIfAborted();
+
+  if (generation !== sessionEpoch()) {
+    throw new DOMException("Session changed", "AbortError");
+  }
+
+  return validateRealityStatistics(result, id);
 }
 
 /** Individual story description within an original issue. */

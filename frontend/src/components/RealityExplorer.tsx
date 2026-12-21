@@ -50,7 +50,7 @@ function ownershipLabel(issue: RealityIssue): string {
   if (owner.bookId) {
     if (owner.collectedEdition) return "In omnibus";
     if (owner.completed) return "Completed";
-    if (owner.currentPage > 0) return "In progress";
+    if (owner.currentPage > 1) return "In progress";
     return "Owned";
   }
 
@@ -489,6 +489,7 @@ export default function RealityExplorer({
           <PlanetaryAtlas
             franchise={franchise}
             discoveryIdentity={discoveryIdentity}
+            statisticsRevision={`${refreshKey}:${revision}`}
             refreshing={discoveryBusy}
             discoveryFailed={discoveryFailed}
             onRefresh={() => {

@@ -1,4 +1,5 @@
 import RealityCharacters from "./RealityCharacters";
+import RealityStatisticsPanel from "./RealityStatisticsPanel";
 // HERMES_SILENT_ATLAS_REFRESH
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RealitySummary } from "../lib/universeApi";
@@ -120,7 +121,7 @@ export function atlasPosition(index: number, count: number) {
     y: 600 + Math.sin(angle) * (inner ? 245 : 430),
   };
 }
-export default function PlanetaryAtlas({franchise, discoveryIdentity, realities, search, onSearchChange, discoveryFailed=false, onExplore, onTimeline, onOrders, onRefresh, refreshing=false}: {franchise: string; discoveryIdentity: string; realities: RealitySummary[]; search: string; onSearchChange: (value: string) => void; discoveryFailed?: boolean; onExplore:(reality: RealitySummary)=>void; onTimeline?:()=>void; onOrders?:()=>void; onRefresh?:()=>void; refreshing?:boolean; artwork?: {coverBookId:string;coverModified:string;coverSize:number}}) {
+export default function PlanetaryAtlas({franchise, discoveryIdentity, statisticsRevision, realities, search, onSearchChange, discoveryFailed=false, onExplore, onTimeline, onOrders, onRefresh, refreshing=false}: {franchise: string; discoveryIdentity: string; statisticsRevision: string; realities: RealitySummary[]; search: string; onSearchChange: (value: string) => void; discoveryFailed?: boolean; onExplore:(reality: RealitySummary)=>void; onTimeline?:()=>void; onOrders?:()=>void; onRefresh?:()=>void; refreshing?:boolean; artwork?: {coverBookId:string;coverModified:string;coverSize:number}}) {
 
  const root = useRef<HTMLDivElement>(null);
 
@@ -130,13 +131,29 @@ export default function PlanetaryAtlas({franchise, discoveryIdentity, realities,
  const [atlasEpoch] = useState(() => sessionEpoch());
 
  const [list, setList] = useState(initialAtlas.list);
- const [selectedId, setSelectedId] = useState<number | null>(
-   initialAtlas.selectedId,
- );
+ const [selection, setSelection] = useState<{
+   identity: string;
+   id: number | null;
+ }>(() => ({
+   identity: discoveryIdentity,
+   id: initialAtlas.selectedId,
+ }));
+
+ const selectedId =
+   selection.identity === discoveryIdentity
+     ? selection.id
+     : null;
+
+ function setSelectedId(id: number | null) {
+   setSelection({
+     identity: discoveryIdentity,
+     id,
+   });
+ }
  const [zoom, setZoom] = useState(initialAtlas.zoom);
  const [pan, setPan] = useState(initialAtlas.pan);
 
- const previousDiscovery = useRef(discoveryIdentity);
+
 
  const selected = useMemo(
    () => realities.find(r => r.id === selectedId) ?? null,
@@ -171,12 +188,13 @@ export default function PlanetaryAtlas({franchise, discoveryIdentity, realities,
  }, [realities]);
  const spaceRef = useRef<HTMLDivElement>(null);
 
- /** Clears selection when navigating to another discovery page. */
+ /** Invalidates selection from a previous discovery identity. */
  useEffect(() => {
-   if (previousDiscovery.current !== discoveryIdentity) {
-     previousDiscovery.current = discoveryIdentity;
-     setSelectedId(null);
-   }
+   setSelection(previous =>
+     previous.identity === discoveryIdentity
+       ? previous
+       : { identity: discoveryIdentity, id: null },
+   );
  }, [discoveryIdentity]);
 
  /** Discards unavailable selections after successful discovery. */
@@ -187,9 +205,15 @@ export default function PlanetaryAtlas({franchise, discoveryIdentity, realities,
      selectedId !== null &&
      !realities.some(reality => reality.id === selectedId)
    ) {
-     setSelectedId(null);
+     setSelection({
+       identity: discoveryIdentity,
+       id: null,
+     });
    }
- }, [realities, selectedId, refreshing, discoveryFailed]);
+ }, [
+   realities, selectedId, refreshing,
+   discoveryFailed, discoveryIdentity,
+ ]);
 
  /** Account storage already batches server preference writes. */
  useEffect(() => {
@@ -467,7 +491,12 @@ onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(r
   </div>
 )}
 
-{selected&&<><div className="atlas-stat"><strong>{selected.issueCount.toLocaleString()}</strong><span>catalog associations</span></div><p>Owned and read totals are not established for this reality. No completion percentage is inferred.</p><button className="journey-primary" onClick={()=>onExplore(selected)}>Explore reality →</button>{onTimeline&&<button onClick={onTimeline}>Open franchise Timeline</button>}{onOrders&&<button onClick={onOrders}>Choose a Reading Order</button>}</>}<p className="atlas-disclaimer">Orbits and planet surfaces are decorative. No relationship edges are asserted by this layout.</p>
+{selected&&<><div className="atlas-stat"><strong>{selected.issueCount.toLocaleString()}</strong><span>catalog associations</span></div><button className="journey-primary" onClick={()=>onExplore(selected)}>Explore reality →</button>{onTimeline&&<button onClick={onTimeline}>Open franchise Timeline</button>}{onOrders&&<button onClick={onOrders}>Choose a Reading Order</button>}
+<RealityStatisticsPanel
+  key={`${atlasEpoch}:${selected.id}:${statisticsRevision}`}
+  realityId={selected.id}
+/>
+</>}<p className="atlas-disclaimer">Orbits and planet surfaces are decorative. No relationship edges are asserted by this layout.</p>
 
 </aside>
   </div><footer>Showing {list?filtered.length:nodes.length} of {filtered.length} realities on this page. {filtered.length>16&&!list&&"Use the list to see all results."} · Click a planet to select · Double-click to explore · Drag to pan · Scroll to zoom · Keyboard-accessible planets  <details className="atlas-source-information">

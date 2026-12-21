@@ -843,3 +843,77 @@
   font-size: 11px;
   line-height: 1.6;
 }
+
+
+/* HERMES_ATLAS_STATISTICS_V1 */
+
+.planetary-atlas .atlas-collection-statistics {
+    margin-top: 18px;
+    border-top: 1px solid var(--theme-border);
+    padding-top: 8px;
+    min-width: 0;
+}
+
+.planetary-atlas .atlas-statistics-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0;
+    padding: 11px 0;
+    border: 0;
+    background: transparent;
+    color: var(--theme-muted);
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.planetary-atlas .atlas-statistics-toggle:hover {
+    color: var(--theme-text);
+}
+
+.planetary-atlas .atlas-statistics-toggle:focus-visible {
+    outline: 2px solid var(--theme-accent);
+    outline-offset: 3px;
+}
+
+.atlas-statistics-content {
+    padding-bottom: 8px;
+}
+
+.atlas-statistics-values {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
+    font-size: 12px;
+}
+
+.atlas-statistics-values > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.atlas-statistics-values dt {
+    color: var(--theme-muted);
+    min-width: 0;
+}
+
+.atlas-statistics-values dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.planetary-atlas .atlas-statistics-note {
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.planetary-atlas .atlas-statistics-content button {
+    margin: 10px 0 0;
+    font-size: 12px;
+}

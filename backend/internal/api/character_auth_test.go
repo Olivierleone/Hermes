@@ -56,6 +56,7 @@ func TestCharacterEndpointAuthentication(t *testing.T) {
 		"/api/books/missing/characters/1/portrait",
 		"/api/realities/1/characters",
 		"/api/realities/search?franchise=marvel",
+		"/api/realities/1/statistics",
 	}
 
 	request := func(
