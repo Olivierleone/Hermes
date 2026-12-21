@@ -9,6 +9,8 @@ import { getBook, type Book } from "../lib/api";
 import { useCover } from "../hooks/useCover";
 import BookCard from "../components/BookCard";
 import CollectionIssueNavigator from "../components/CollectionIssueNavigator";
+import { currentAccount as collectionCurrentAccount } from "../lib/authSession";
+import { clampCollectionScroll } from "../lib/collectionScroll";
 import ChronologyViewer from "../components/ChronologyViewer";
 import RealityExplorer, { type RealityExplorerHandle } from "../components/RealityExplorer";
 
@@ -297,6 +299,15 @@ function UniverseCollection({
   const [restoreError, setRestoreError] = useState("");
 
   function selectEdition(book: Book | null) {
+    if (book && !editionId) {
+      collectionReturnScroll.current = {
+        key: collectionScrollIdentity,
+        position: window.scrollY,
+      };
+      pendingCollectionReturn.current = false;
+    } else if (!book && editionId) {
+      pendingCollectionReturn.current = true;
+    }
     setEditionDetails(book);
     setEditionId(book?.id ?? "");
     setRestoreError("");
@@ -345,6 +356,22 @@ function UniverseCollection({
   // Retain one successfully loaded collection page.
   // Refresh, pagination, search and progress invalidate it.
   const loadedCollectionKey = useRef<string | null>(null);
+
+  const collectionGrid = useRef<HTMLDivElement>(null);
+
+  const collectionReturnScroll = useRef<{
+    key: string;
+    position: number;
+  } | null>(null);
+
+  const pendingCollectionReturn = useRef(false);
+
+  const collectionScrollIdentity = JSON.stringify([
+    collectionCurrentAccount()?.id ?? "",
+    universe.id,
+    query,
+    page,
+  ]);
   const collectionKey = JSON.stringify([
     universe.id, query, page, revision, refreshKey
   ]);
@@ -352,6 +379,50 @@ function UniverseCollection({
   const [error, setError] = useState("");
 
   const color = UNIVERSE_COLORS[universe.id] || "#9d9ac4";
+
+  useEffect(() => {
+    if (!pendingCollectionReturn.current ||
+        view !== "books" ||
+        editionId ||
+        editionDetails ||
+        loading ||
+        error ||
+        !result ||
+        loadedCollectionKey.current !== collectionKey) return;
+
+    const frame = requestAnimationFrame(() => {
+      const grid = collectionGrid.current;
+
+      if (result.books.length > 0 &&
+          !grid?.getClientRects().length) return;
+
+      const saved = collectionReturnScroll.current;
+
+      if (saved?.key === collectionScrollIdentity) {
+        window.scrollTo({
+          top: clampCollectionScroll(
+            saved.position,
+            document.documentElement.scrollHeight,
+            window.innerHeight,
+          ),
+          behavior: "instant",
+        });
+      } else {
+        window.scrollTo({
+          top: 0,
+          behavior: "instant",
+        });
+      }
+
+      pendingCollectionReturn.current = false;
+      collectionReturnScroll.current = null;
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [
+    view,editionId,editionDetails,loading,error,result,
+    collectionKey,collectionScrollIdentity,
+  ]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -534,7 +605,7 @@ function UniverseCollection({
             </div>
           ) : editionDetails ? (
             <CollectionIssueNavigator
-              key={editionDetails.id}
+              key={JSON.stringify([editionDetails.id,editionDetails.modified,editionDetails.size])}
               book={editionDetails}
               onOpen={onOpen}
               onClose={() => selectEdition(null)}
@@ -570,7 +641,7 @@ function UniverseCollection({
                 {result.total.toLocaleString()} matching books
               </p>
 
-              <div className="cosmic-book-grid">
+              <div ref={collectionGrid} className="cosmic-book-grid">
                 {result.books.map(book => (
                   <div key={book.id}>
                   <BookCard

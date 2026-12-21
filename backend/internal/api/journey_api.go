@@ -49,11 +49,12 @@ func (a *API) collectionIssues(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	result, err := database.PrepareCollectionIssues(r.Context(), a.db, userID(r), r.PathValue("id"), offset)
+	result, total, err := database.PrepareCollectionIssuesPage(r.Context(), a.db, userID(r), r.PathValue("id"), offset)
 	if err != nil {
 		journeyFailure(w, err)
 		return
 	}
+	w.Header().Set("X-Hermes-Total-Issues", strconv.Itoa(total))
 	writeJSON(w, 200, result)
 }
 

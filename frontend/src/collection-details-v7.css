@@ -234,3 +234,59 @@
   font-size: 22px;
   cursor: pointer;
 }
+
+/* HERMES_DEV11_COLLECTION_PAGINATION */
+.collection-pagination {
+  display: grid;
+  gap: 12px;
+  margin-block: 24px;
+}
+
+.collection-pagination-summary {
+  text-align: center;
+  font-size: 0.85rem;
+  opacity: 0.8;
+  margin: 0;
+}
+
+.collection-pagination-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.collection-page-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.collection-pagination-controls button {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.collection-pagination-controls button[aria-current="page"] {
+  opacity: 1;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+  font-weight: 700;
+}
+
+.collection-page-error {
+  padding: 20px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .collection-pagination-controls {
+    gap: 6px;
+  }
+
+  .collection-pagination-controls button {
+    min-height: 44px;
+    min-width: 40px;
+  }
+}
