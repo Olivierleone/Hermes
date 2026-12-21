@@ -404,6 +404,8 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
     setMobileNavOpen(false);
     if (view === "favourites") return;
 
+    favourites.reload();
+
     setSelectedLibraryId("");
     setView("favourites");
     setSearch("");
@@ -884,12 +886,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           </div>
         ) : (
           <div className="book-grid">
-                        {books.filter(book =>
-              view !== "favourites" ||
-              !favourites.ready ||
-              favourites.ids.has(book.id) ||
-              favourites.pending.has(book.id)
-            ).map(book => (
+                        {books.map(book => (
               <BookCard
                 key={book.id}
                 book={book}

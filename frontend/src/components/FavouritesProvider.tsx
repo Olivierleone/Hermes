@@ -1,4 +1,4 @@
-﻿import {
+import {
   createContext,
   useContext,
   useEffect,
@@ -45,6 +45,8 @@ export default function FavouritesProvider({
   const idsRef = useRef(new Set<string>());
   const pendingRef = useRef(new Set<string>());
   const alive = useRef(false);
+  const readyRef = useRef(false);
+  const loadingRef = useRef(false);
   const generation = useRef(sessionEpoch());
 
   function sessionValid() {
@@ -58,6 +60,9 @@ export default function FavouritesProvider({
 
     alive.current = true;
     generation.current = sessionEpoch();
+
+    readyRef.current = false;
+    loadingRef.current = true;
 
     setReady(false);
     setError("");
@@ -75,16 +80,22 @@ export default function FavouritesProvider({
 
         idsRef.current = new Set(result.bookIds);
         setIds(new Set(idsRef.current));
+        readyRef.current = true;
+        loadingRef.current = false;
         setReady(true);
         setRevision(value => value + 1);
       })
       .catch(() => {
         if (controller.signal.aborted || !sessionValid()) return;
+        readyRef.current = false;
+        loadingRef.current = false;
         setError("Unable to load favourites. Please retry.");
       });
 
     return () => {
       alive.current = false;
+      readyRef.current = false;
+      loadingRef.current = false;
       controller.abort();
     };
   }, [reloadKey]);
@@ -103,7 +114,12 @@ export default function FavouritesProvider({
   }
 
   async function toggle(id: string) {
-    if (!ready || !sessionValid() || pendingRef.current.has(id)) {
+    if (
+      !readyRef.current ||
+      loadingRef.current ||
+      !sessionValid() ||
+      pendingRef.current.has(id)
+    ) {
       return;
     }
 
@@ -143,7 +159,14 @@ export default function FavouritesProvider({
   }
 
   function reload() {
-    if (!sessionValid() || pendingRef.current.size > 0) return;
+    if (
+      !sessionValid() ||
+      loadingRef.current ||
+      pendingRef.current.size > 0
+    ) return;
+
+    readyRef.current = false;
+    loadingRef.current = true;
 
     setReady(false);
     setReloadKey(value => value + 1);
