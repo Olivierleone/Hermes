@@ -1,4 +1,5 @@
 import { Activity, useEffect, useState } from "react";
+import { setBackgroundReading } from "./lib/backgroundActivity";
 import { createRoot } from "react-dom/client";
 import LibraryPage from "./pages/LibraryPage";
 import ReaderPage from "./pages/ReaderPage";
@@ -27,6 +28,7 @@ function App() {
       return;
     }
 
+    setBackgroundReading(true);
     setScrollPosition(window.scrollY);
     setSelectedBook(book);
   }
@@ -37,6 +39,7 @@ function App() {
   function closeBook() {
     setRefreshKey(key => key + 1);
     setSelectedBook(null);
+    setBackgroundReading(false);
   }
 
   useEffect(() => {

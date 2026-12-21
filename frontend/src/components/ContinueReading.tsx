@@ -29,20 +29,59 @@ export default function ContinueReading({
   expanded = false,
 }: Props) {
   const [books, setBooks] = useState<ContinueReadingBook[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
 
     getContinueReading(limit, controller.signal)
-      .then(setBooks)
+      .then(result => {
+        if (controller.signal.aborted) return;
+
+        setBooks(result);
+        setLoaded(true);
+        setError(false);
+      })
       .catch(error => {
         if (!controller.signal.aborted) {
+          setError(true);
           console.error("Continue reading:", error);
         }
       });
 
     return () => controller.abort();
-  }, [refreshKey, limit]);
+  }, [refreshKey, limit, retryKey]);
+
+  if (!loaded) {
+    if (!showEmpty) return null;
+
+    return (
+      <section className="continue-reading">
+        <div className="continue-heading">
+          <h2>Continue reading</h2>
+        </div>
+        <div className="library-message" role="status">
+          {error ? (
+            <>
+              Unable to load reading history.{" "}
+              <button
+                type="button"
+                className="browse-library"
+                onClick={() => {
+                  setError(false);
+                  setRetryKey(value => value + 1);
+                }}
+              >
+                Retry
+              </button>
+            </>
+          ) : "Loading reading history..."}
+        </div>
+      </section>
+    );
+  }
 
   if (books.length === 0) {
     if (!showEmpty) return null;

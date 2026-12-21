@@ -3,7 +3,7 @@ import { useState } from "react";
 import { authFetch, currentAccount, flushPreferences } from "../lib/authSession";
 import { resetAccountPage } from "./AuthGate";
 import UserAvatar from "./UserAvatar";
-import { backgroundEnabled, rememberedCovers, rememberBackground } from "../lib/loginBackground";
+
 
 export default function SidebarAccount({ onOpen }: { onOpen: () => void }) {
   const user = currentAccount();
@@ -15,7 +15,7 @@ export default function SidebarAccount({ onOpen }: { onOpen: () => void }) {
     setBusy(true); setError("");
     try {
       await flushPreferences().catch(() => {});
-      if (backgroundEnabled() && !rememberedCovers().length) await rememberBackground().catch(() => {});
+
       const response = await authFetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error("Sign out failed. Please retry.");
       resetAccountPage();

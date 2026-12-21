@@ -23,6 +23,8 @@ export default function RecentlyAdded({
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -32,6 +34,7 @@ export default function RecentlyAdded({
         if (controller.signal.aborted) return;
 
         setBooks(result);
+        setLoaded(true);
         setError("");
         setLoading(false);
       })
@@ -43,7 +46,7 @@ export default function RecentlyAdded({
       });
 
     return () => controller.abort();
-  }, [refreshKey]);
+  }, [refreshKey, retryKey]);
 
   return (
     <section className="recently-added">
@@ -52,10 +55,32 @@ export default function RecentlyAdded({
         <span>{books.length} books</span>
       </div>
 
+      {error && loaded && (
+        <div className="library-message" role="status">
+          Unable to refresh recently added books.{" "}
+          <button
+            type="button"
+            className="browse-library"
+            onClick={() => setRetryKey(value => value + 1)}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {loading ? (
         <div className="library-message">Loading recently added...</div>
-      ) : error ? (
-        <div className="library-message">{error}</div>
+      ) : error && !loaded ? (
+        <div className="library-message" role="alert">
+          {error}{" "}
+          <button
+            type="button"
+            className="browse-library"
+            onClick={() => setRetryKey(value => value + 1)}
+          >
+            Retry
+          </button>
+        </div>
       ) : books.length === 0 ? (
         <div className="library-message">No books added yet.</div>
       ) : (

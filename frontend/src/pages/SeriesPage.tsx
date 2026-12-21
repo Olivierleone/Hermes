@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import SeriesCard from "../components/SeriesCard";
+import { currentAccount, sessionEpoch } from "../lib/authSession";
 import {
   getSeries,
   type Library,
@@ -33,7 +34,13 @@ function seriesCacheKey(
   search: string,
   page: number
 ): string {
-  return JSON.stringify([libraryId, search, page]);
+  return JSON.stringify([
+    currentAccount()?.id ?? "",
+    sessionEpoch(),
+    libraryId,
+    search,
+    page,
+  ]);
 }
 
 /**
@@ -75,6 +82,7 @@ export default function SeriesPage({
       libraryId &&
       !libraries.some(item => item.id === libraryId)
     ) {
+      applyCachedQuery("", search, 0);
       setLibraryId("");
       setPage(0);
     }
@@ -95,6 +103,10 @@ export default function SeriesPage({
       setSeries(cached.series);
       setTotal(cached.total);
       setLoading(false);
+    } else {
+      setSeries([]);
+      setTotal(0);
+      setLoading(true);
     }
 
     const timer = window.setTimeout(async () => {
@@ -115,6 +127,7 @@ export default function SeriesPage({
         );
 
         if (page > lastPage) {
+          applyCachedQuery(libraryId, search, lastPage);
           setPage(lastPage);
           return;
         }
@@ -155,10 +168,25 @@ export default function SeriesPage({
   /**
    * Changes the selected library and resets pagination.
    */
+  function applyCachedQuery(
+    nextLibrary: string,
+    nextSearch: string,
+    nextPage: number
+  ) {
+    const cached = seriesCache.get(
+      seriesCacheKey(nextLibrary, nextSearch, nextPage)
+    );
+
+    setError("");
+    setSeries(cached?.series ?? []);
+    setTotal(cached?.total ?? 0);
+    setLoading(!cached);
+  }
+
   function selectLibrary(id: string) {
     if (libraryId === id) return;
 
-    setLoading(true);
+    applyCachedQuery(id, search, 0);
     setLibraryId(id);
     setPage(0);
   }
@@ -167,7 +195,14 @@ export default function SeriesPage({
    * Navigates between series pages.
    */
   function changePage(nextPage: number) {
-    setLoading(true);
+    if (
+      loading ||
+      nextPage < 0 ||
+      nextPage >= totalPages ||
+      nextPage === page
+    ) return;
+
+    applyCachedQuery(libraryId, search, nextPage);
     setPage(nextPage);
     window.scrollTo(0, 0);
   }
@@ -189,7 +224,11 @@ export default function SeriesPage({
           placeholder="Search series..."
           value={search}
           onChange={event => {
-            setSearch(event.target.value);
+            const nextSearch = event.target.value;
+            if (nextSearch === search) return;
+
+            applyCachedQuery(libraryId, nextSearch, 0);
+            setSearch(nextSearch);
             setPage(0);
           }}
         />
@@ -227,7 +266,21 @@ export default function SeriesPage({
         </div>
       </div>
 
-      {error ? (
+      {error && seriesCache.has(seriesCacheKey(libraryId, search, page)) && (
+        <div className="series-refresh-error" role="status">
+          Unable to refresh series. Showing cached results.
+          {" "}
+          <button
+            type="button"
+            className="browse-library"
+            onClick={() => setRetryKey(value => value + 1)}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {error && !seriesCache.has(seriesCacheKey(libraryId, search, page)) ? (
         <div className="library-message" role="alert">
           <p>{error}</p>
           <button

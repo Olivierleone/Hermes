@@ -42,11 +42,21 @@ export function useCover(
   const [revision, setRevision] = useState(0);
   const artworkRevision = useArtworkRevision(id);
 
-  // Reset artwork state when the source identity changes.
+  const identity = JSON.stringify([
+    id, modified, size, enabled, artworkRevision,
+  ]);
+
+  const previousIdentity = useRef(identity);
+
+  // Activity can restart effects without changing artwork.
+  // Preserve loaded covers and retry URLs across navigation.
   useEffect(() => {
+    if (previousIdentity.current === identity) return;
+
+    previousIdentity.current = identity;
     setState("image");
     setRevision(0);
-  }, [id, modified, size, enabled, artworkRevision]);
+  }, [identity]);
 
   // Observe nearby cards instead of polling the entire library.
   useEffect(() => {

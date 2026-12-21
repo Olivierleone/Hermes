@@ -82,9 +82,10 @@ export function forgetBackground() {
   } catch {}
 }
 
-async function getBookPage(offset: number) {
+async function getBookPage(offset: number, signal?: AbortSignal) {
   const response = await authFetch(
-    `/api/books?limit=${PAGE_SIZE}&offset=${offset}`
+    `/api/books?limit=${PAGE_SIZE}&offset=${offset}`,
+    { signal }
   );
 
   if (!response.ok) {
@@ -109,7 +110,7 @@ async function getBookPage(offset: number) {
   return { books, total: result.total as number };
 }
 
-export async function rememberBackground() {
+export async function rememberBackground(signal?: AbortSignal) {
   if (!backgroundEnabled()) {
     throw new Error("Remembered backgrounds are disabled");
   }
@@ -118,14 +119,16 @@ export async function rememberBackground() {
   const operation = ++generation;
 
   const check = () => {
-    if (session !== sessionEpoch() ||
+    if (signal?.aborted ||
+        session !== sessionEpoch() ||
         operation !== generation ||
         !backgroundEnabled()) {
       throw new Error("Background cancelled");
     }
   };
 
-  const first = await getBookPage(0);
+  check();
+  const first = await getBookPage(0, signal);
   check();
 
   const pageCount = Math.ceil(first.total / PAGE_SIZE);
@@ -146,7 +149,7 @@ export async function rememberBackground() {
 
     const result = page === 0
       ? first
-      : await getBookPage(page * PAGE_SIZE);
+      : await getBookPage(page * PAGE_SIZE, signal);
 
     check();
 
@@ -166,7 +169,8 @@ export async function rememberBackground() {
 
     try {
       const cover = await authFetch(
-        `/api/books/${encodeURIComponent(book.id)}/cover`
+        `/api/books/${encodeURIComponent(book.id)}/cover`,
+        { signal }
       );
 
       check();
@@ -174,11 +178,13 @@ export async function rememberBackground() {
       if (!cover.ok) continue;
 
       const blob = await cover.blob();
+      check();
       if (blob.size > 2_000_000) continue;
 
       const bitmap = await createImageBitmap(blob);
 
       try {
+        check();
         const canvas = document.createElement("canvas");
         canvas.width = 300;
         canvas.height = 440;

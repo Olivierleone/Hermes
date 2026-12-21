@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Account, clearSession, startSession } from "../lib/authSession";
-import { forgetBackground, rememberedCovers, rememberBackground, backgroundNeedsRefresh, requestBackgroundRefresh } from "../lib/loginBackground";
+import { forgetBackground, rememberedCovers, requestBackgroundRefresh } from "../lib/loginBackground";
+import { scheduleLoginBackground } from "../lib/backgroundActivity";
 import { loadTheme, saveTheme, THEMES, ThemeId } from "../lib/themes";
 
 import HermesLogo from "./HermesLogo";
@@ -68,11 +69,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     return () => { alive = false; channel?.removeEventListener("message", reset); window.removeEventListener("hermes-session-ended", reset); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("hermes-preference-error", preferenceError); window.removeEventListener("pageshow", restored); };
   }, []);
   useEffect(() => {
-    if (!user || !backgroundNeedsRefresh()) return;
-    const timer = window.setTimeout(() => {
-      if (!document.hidden) void rememberBackground().catch(() => {});
-    }, 2500);
-    return () => clearTimeout(timer);
+    if (!user) return;
+    return scheduleLoginBackground();
   }, [user]);
   async function login(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError("");

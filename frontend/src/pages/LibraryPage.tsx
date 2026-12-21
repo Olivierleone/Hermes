@@ -278,6 +278,10 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
       setAvailableFormats(cached.formats);
       setTotal(cached.total);
       setLoading(false);
+    } else {
+      setBooks([]);
+      setTotal(0);
+      setLoading(true);
     }
 
     const timer = window.setTimeout(async () => {
@@ -302,6 +306,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
         );
 
         if (page > lastPage) {
+          applyLibraryQuery(search, format, status, lastPage);
           setPage(lastPage);
           return;
         }
@@ -325,6 +330,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
         setAvailableFormats(result.formats ?? []);
 
         if (format && result.formats && !result.formats.includes(format)) {
+          applyLibraryQuery(search, "", status, 0);
           setFormat("");
           setPage(0);
           return;
@@ -335,7 +341,9 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
         setLoading(false);
       } catch (e) {
         if (!controller.signal.aborted) {
-          setError(String(e));
+          if (!cached) {
+            setError(String(e));
+          }
           setLoading(false);
         }
       }
@@ -363,6 +371,34 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
   /**
    * Returns to the home dashboard and resets library navigation filters.
    */
+  function applyLibraryQuery(
+    nextSearch: string,
+    nextFormat: string,
+    nextStatus: string,
+    nextPage: number
+  ) {
+    const cached = view === "favourites"
+      ? undefined
+      : bookCache.current.get(
+          libraryCacheKey(
+            selectedLibraryId,
+            nextSearch,
+            nextFormat,
+            nextStatus,
+            nextPage
+          )
+        );
+
+    setBooks(cached?.books ?? []);
+    setTotal(cached?.total ?? 0);
+    setError("");
+    setLoading(!cached);
+
+    if (cached) {
+      setAvailableFormats(cached.formats);
+    }
+  }
+
   function goHome() {
     setMobileNavOpen(false);
     setSelectedLibraryId("");
@@ -808,7 +844,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
             onScan={scans.startScan}
           />
         )}
-        {view === "home" && (
+        <PersistentUniverse active={view === "home"}>
           <>
             <div className="library-heading">
               <div>
@@ -836,9 +872,9 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
               Browse your library
             </button>
           </>
-        )}
+        </PersistentUniverse>
 
-        {view === "series" && (
+        <PersistentUniverse active={view === "series"}>
           <>
             <div hidden={Boolean(selectedSeriesId)}>
               <SeriesPage
@@ -859,9 +895,9 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
               />
             )}
           </>
-        )}
+        </PersistentUniverse>
 
-        {view === "reading" && (
+        <PersistentUniverse active={view === "reading"}>
           <ContinueReading
             onOpen={onOpen}
             refreshKey={refreshKey}
@@ -869,7 +905,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
             showEmpty
             expanded
           />
-        )}
+        </PersistentUniverse>
 
         {(view === "library" || view === "favourites") && (
           <>
@@ -887,7 +923,9 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
             placeholder={view === "favourites" ? "Search favourites..." : "Search your collection..."}
             value={search}
             onChange={e => {
-              setSearch(e.target.value);
+              const nextSearch = e.target.value;
+              applyLibraryQuery(nextSearch, format, status, 0);
+              setSearch(nextSearch);
               setPage(0);
             }}
           />
@@ -898,7 +936,9 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
                 key={item}
                 className={format === item ? "filter-active" : ""}
                 onClick={() => {
-                  if (format === item) return; setLoading(true); setFormat(item);
+                  if (format === item) return;
+                  applyLibraryQuery(search, item, status, 0);
+                  setFormat(item);
                   setPage(0);
                 }}
               >
@@ -920,7 +960,9 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
               key={value}
               className={status === value ? "filter-active" : ""}
               onClick={() => {
-                if (status === value) return; setLoading(true); setStatus(value);
+                if (status === value) return;
+                applyLibraryQuery(search, format, value, 0);
+                setStatus(value);
                 setPage(0);
               }}
             >
@@ -957,7 +999,9 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           <button
             disabled={page === 0 || loading}
             onClick={() => {
-              setLoading(true); setPage(p => p - 1);
+              if (loading || page === 0) return;
+              applyLibraryQuery(search, format, status, page - 1);
+              setPage(page - 1);
               window.scrollTo(0, 0);
             }}
           >
@@ -969,7 +1013,9 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           <button
             disabled={page + 1 >= totalPages || loading}
             onClick={() => {
-              setLoading(true); setPage(p => p + 1);
+              if (loading || page + 1 >= totalPages) return;
+              applyLibraryQuery(search, format, status, page + 1);
+              setPage(page + 1);
               window.scrollTo(0, 0);
             }}
           >
