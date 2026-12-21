@@ -5,7 +5,7 @@ import {
 } from "../lib/universePreferences";
 
 import { useEffect, useRef, useState } from "react";
-import type { Book } from "../lib/api";
+import { getBook, type Book } from "../lib/api";
 import { useCover } from "../hooks/useCover";
 import BookCard from "../components/BookCard";
 import CollectionIssueNavigator from "../components/CollectionIssueNavigator";
@@ -271,7 +271,16 @@ function UniverseCollection({
   universe: UniverseSummary;
   onBack: () => void;
 }) {
-  const [view, setView] = useState<"books" | "chronology" | "orders" | "realities">(universe.id === "unclassified" ? "books" : "chronology");
+  const [view, setView] = useState<"books" | "chronology" | "orders" | "realities">(() => {
+    const saved = readUniversePreference(`view.${universe.id}`);
+    if (saved === "books" || saved === "chronology" || saved === "orders") return saved;
+    if (saved === "realities" && ["marvel", "dc"].includes(universe.id)) return saved;
+    return universe.id === "unclassified" ? "books" : "chronology";
+  });
+
+  useEffect(() => {
+    writeUniversePreference(`view.${universe.id}`, view);
+  }, [universe.id, view]);
 
   const realityExplorer = useRef<RealityExplorerHandle>(null);
   const headerCover = useCover(
@@ -282,12 +291,42 @@ function UniverseCollection({
   );
 
   const [editionDetails, setEditionDetails] = useState<Book | null>(null);
+  const [editionId, setEditionId] = useState(() =>
+    readUniversePreference(`edition.${universe.id}`) || ""
+  );
+  const [restoreError, setRestoreError] = useState("");
+
+  function selectEdition(book: Book | null) {
+    setEditionDetails(book);
+    setEditionId(book?.id ?? "");
+    setRestoreError("");
+    writeUniversePreference(`edition.${universe.id}`, book?.id ?? "");
+  }
+
+  useEffect(() => {
+    if (view !== "books" || !editionId || editionDetails?.id === editionId) return;
+
+    const controller = new AbortController();
+    setRestoreError("");
+
+    getBook(editionId, controller.signal)
+      .then(book => {
+        if (!controller.signal.aborted) setEditionDetails(book);
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) {
+          setRestoreError(messageOf(error));
+        }
+      });
+
+    return () => controller.abort();
+  }, [view, editionId, editionDetails?.id]);
   const [insideReality, setInsideReality] = useState(false);
 
   /** Returns to the nearest parent workspace. */
   function goBack() {
-    if (view === "books" && editionDetails) {
-      setEditionDetails(null);
+    if (view === "books" && editionId) {
+      selectEdition(null);
       return;
     }
     if (view === "realities" && realityExplorer.current?.goBack()) {
@@ -488,12 +527,17 @@ function UniverseCollection({
       ) : (
         <>
           {/* HERMES_COLLECTION_POLISH_V1 */}
-          {editionDetails ? (
+          {editionId && !editionDetails ? (
+            <div className="cosmic-empty" role={restoreError ? "alert" : "status"}>
+              <p>{restoreError || "Restoring edition..."}</p>
+              <button onClick={() => selectEdition(null)}>Back to collection</button>
+            </div>
+          ) : editionDetails ? (
             <CollectionIssueNavigator
               key={editionDetails.id}
               book={editionDetails}
               onOpen={onOpen}
-              onClose={() => setEditionDetails(null)}
+              onClose={() => selectEdition(null)}
             />
           ) : (
           <>
@@ -540,7 +584,7 @@ function UniverseCollection({
                   <button
                     type="button"
                     className="collection-view-edition"
-                    onClick={() => setEditionDetails(book)}
+                    onClick={() => selectEdition(book)}
                     aria-label={`View edition: ${book.title}`}
                   >
                     <svg width="15" height="15" viewBox="0 0 24 24"

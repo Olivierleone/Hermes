@@ -245,10 +245,20 @@ export default function OmnibusAnalysisPanel({ bookId, pageCount, onReviewCandid
     setAcceptancePage(0);
   },[bookId]);
 
+  const issueNumberCollator = new Intl.Collator("en", {
+    numeric: true,
+    sensitivity: "base",
+  });
+
   const acceptanceRows = (issueSummary?.issues ?? [])
     .filter(row =>
       acceptanceFilter === "all" ||
       row.status === acceptanceFilter
+    )
+    .sort((a, b) =>
+      issueNumberCollator.compare(a.series, b.series) ||
+      issueNumberCollator.compare(a.number, b.number) ||
+      a.position - b.position
     );
 
   const acceptancePages = Math.max(
@@ -683,12 +693,37 @@ export default function OmnibusAnalysisPanel({ bookId, pageCount, onReviewCandid
                     )
                 )).sort((a,b) => a-b);
 
+                const ocrPages = Array.from(new Set(
+                  (result?.issueSuggestions ?? [])
+                    .filter(item =>
+                      item.issueId === row.issueId &&
+                      item.reviewRequired === true &&
+                      Number.isSafeInteger(item.page) &&
+                      item.page > 0 &&
+                      item.page <= total &&
+                      ["ocr_issue_number", "omnibus_contents",
+                        "canonical_identity_metadata"].every(kind =>
+                          item.evidence?.some(e => e.kind === kind)
+                        )
+                    )
+                    .map(item => item.page)
+                )).sort((a, b) => a - b);
+
+                const competingOCR = ocrPages.length > 1 ||
+                  ocrPages.some(page =>
+                    (result?.issueSuggestions ?? []).some(item =>
+                      item.page === page &&
+                      item.issueId &&
+                      item.issueId !== row.issueId
+                    )
+                  );
+
                 return (
                   <article key={row.issueId}
                     className="acceptance-decision issue-decision">
                     <div className="acceptance-page-number">
                       <small>ISSUE</small>
-                      <strong>{row.position || "-"}</strong>
+                      <strong>{row.number || "-"}</strong>
                     </div>
 
                     <div className="acceptance-decision-copy">
@@ -699,6 +734,24 @@ export default function OmnibusAnalysisPanel({ bookId, pageCount, onReviewCandid
                       <small>
                         {row.reason.replaceAll("_"," ")}
                       </small>
+
+                      {ocrPages.length > 0 && (
+                        <div className="acceptance-evidence-pages">
+                          <small>
+                            {competingOCR
+                              ? "Competing OCR locations"
+                              : "OCR suggestion"}
+                            {" - review required"}
+                          </small>
+                          {ocrPages.map(page => (
+                            <button key={page}
+                              type="button"
+                              onClick={() => setPreview(page)}>
+                              Page {page}
+                            </button>
+                          ))}
+                        </div>
+                      )}
 
                       {pages.length > 0 ? (
                         <div className="acceptance-evidence-pages">
@@ -711,7 +764,7 @@ export default function OmnibusAnalysisPanel({ bookId, pageCount, onReviewCandid
                           ))}
                         </div>
                       ) : (
-                        <small>No confirmed candidate location</small>
+                        <small>No strict acceptance candidate</small>
                       )}
 
                       {(row.evidence ?? []).length > 0 && (

@@ -1,4 +1,5 @@
 import { useCover } from "../hooks/useCover";
+import { readUniversePreference, writeUniversePreference } from "../lib/universePreferences";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { authFetch, currentAccount } from "../lib/authSession";
 import { getBook, pageUrl, type Book } from "../lib/api";
@@ -28,7 +29,12 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
  const [showcase,setShowcase]=useState(false);
  const [tab,setTab]=useState<
    "overview" | "issues" | "characters" | "intelligence"
- >("overview");
+ >(() => {
+    const saved = readUniversePreference(`edition.tab.${book.id}`);
+    if (saved === "issues" || saved === "characters") return saved;
+    if (saved === "intelligence" && currentAccount()?.role === "admin") return saved;
+    return "overview";
+  });
  const admin = currentAccount()?.role === "admin";
 
  const [suggestionResult,setSuggestionResult] = useState<{
@@ -48,10 +54,9 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
    ? suggestionResult.pages : {};
 
 
- useEffect(() => {
-   setTab("overview");
-   setShowcase(false);
- }, [book.id]);
+  useEffect(() => {
+    writeUniversePreference(`edition.tab.${book.id}`, tab);
+  }, [book.id, tab]);
 
  useEffect(() => {
    if (!admin && tab === "intelligence") {
@@ -304,7 +309,11 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
         >
           <option value="">Select an issue</option>
 
-          {issues.map(issue => (
+          {[...issues].sort((a, b) =>
+      a.comic.series.localeCompare(b.comic.series, "en", {numeric: true}) ||
+      a.comic.number.localeCompare(b.comic.number, "en", {numeric: true}) ||
+      a.position - b.position
+    ).map(issue => (
             <option
               key={`${issue.id}:${issue.position}`}
               value={issue.issueId}
@@ -349,7 +358,11 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
     )}
     <span>Original publications</span>
   </div>
-  {error&&<p role="alert">{error}</p>}{loading?<p role="status">Loading sourced contents…</p>:issues.length===0?<p>No documented contained issues on this page. No page ranges have been inferred.</p>:<div className="collection-issue-grid">{issues.map(issue=><article key={`${issue.id}:${issue.position}`}>{admin && suggestedPages[issue.issueId] &&
+  {error&&<p role="alert">{error}</p>}{loading?<p role="status">Loading sourced contents…</p>:issues.length===0?<p>No documented contained issues on this page. No page ranges have been inferred.</p>:<div className="collection-issue-grid">{[...issues].sort((a, b) =>
+      a.comic.series.localeCompare(b.comic.series, "en", {numeric: true}) ||
+      a.comic.number.localeCompare(b.comic.number, "en", {numeric: true}) ||
+      a.position - b.position
+    ).map(issue=><article key={`${issue.id}:${issue.position}`}>{admin && suggestedPages[issue.issueId] &&
       !issue.editions.some(e =>
         e.bookId === book.id && e.status === "verified"
       ) ? (

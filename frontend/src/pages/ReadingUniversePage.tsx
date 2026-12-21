@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { readUniversePreference, writeUniversePreference } from "../lib/universePreferences";
 import type { Book } from "../lib/api";
 import UniverseDashboard from "./UniverseDashboard";
 import ManualTimelinePage from "./ManualTimelinePage";
@@ -13,7 +14,15 @@ type Props = {
 
 /** Presents automatic universe discovery and existing saved reading lists. */
 export default function ReadingUniversePage(props: Props) {
-  const [view, setView] = useState<"explore" | "saved" | "characters">("explore");
+  const [view, setView] = useState<"explore" | "saved" | "characters">(() => {
+    const saved = readUniversePreference("workspace");
+    return saved === "saved" || saved === "characters"
+      ? saved : "explore";
+  });
+
+  useEffect(() => {
+    writeUniversePreference("workspace", view);
+  }, [view]);
 
   return (
     <div className="cosmic-root">
