@@ -115,9 +115,9 @@ export function atlasPosition(index: number, count: number) {
     y: 600 + Math.sin(angle) * (inner ? 245 : 430),
   };
 }
-export default function PlanetaryAtlas({realities, onExplore, onTimeline, onOrders, onRefresh, refreshing=false}: {realities: RealitySummary[]; onExplore:(reality: RealitySummary)=>void; onTimeline?:()=>void; onOrders?:()=>void; onRefresh?:()=>void; refreshing?:boolean; artwork?: {coverBookId:string;coverModified:string;coverSize:number}}) {
+export default function PlanetaryAtlas({realities, search, onSearchChange, discoveryFailed=false, onExplore, onTimeline, onOrders, onRefresh, refreshing=false}: {realities: RealitySummary[]; search: string; onSearchChange: (value: string) => void; discoveryFailed?: boolean; onExplore:(reality: RealitySummary)=>void; onTimeline?:()=>void; onOrders?:()=>void; onRefresh?:()=>void; refreshing?:boolean; artwork?: {coverBookId:string;coverModified:string;coverSize:number}}) {
 
- const root=useRef<HTMLDivElement>(null);const [search,setSearch]=useState("");const [list,setList]=useState(false);
+ const root=useRef<HTMLDivElement>(null);const [list,setList]=useState(false);
  const [selectedId,setSelectedId]=useState<number | null>(null);
 
  const selected = useMemo(
@@ -131,17 +131,8 @@ export default function PlanetaryAtlas({realities, onExplore, onTimeline, onOrde
  const drag=useRef<{x:number;y:number;left:number;top:number}|null>(null);const [error,setError]=useState("");
 
  // HERMES_ATLAS_STABLE_STATE_V1
- const filtered = useMemo(() => {
-   const query = search.trim().toLowerCase();
-
-   if (!query) return realities;
-
-   return realities.filter(r =>
-     `${r.name} ${r.designation} ${r.lore?.alternateName || ""}`
-       .toLowerCase()
-       .includes(query)
-   );
- }, [realities, search]);
+ // Discovery results are already filtered by the server.
+ const filtered = realities;
 
  const nodes = useMemo(
    () => filtered.slice(0, 16),
@@ -224,10 +215,10 @@ export default function PlanetaryAtlas({realities, onExplore, onTimeline, onOrde
         <path d="m16 16 5 5"/>
       </svg>
       <input type="search"
-        aria-label="Search realities on this page"
+        aria-label="Search all realities in this franchise"
         placeholder="Search realities..."
         value={search}
-        onChange={e=>setSearch(e.target.value)}/>
+        maxLength={200} onChange={e=>onSearchChange(e.target.value)}/>
     </label>
 
     <div className="atlas-view-switch"
@@ -277,6 +268,15 @@ export default function PlanetaryAtlas({realities, onExplore, onTimeline, onOrde
   </div>
 </div>
   {error&&<p role="alert">{error}</p>}
+  {!discoveryFailed && realities.length === 0 && (
+    <p className="cosmic-empty" role="status">
+      {refreshing
+        ? "Discovering realities..."
+        : search.trim()
+          ? "No realities match your search."
+          : "No documented realities are available."}
+    </p>
+  )}
   <div className="atlas-workspace">
    {list?<div className="atlas-list">{filtered.map(r=><button key={r.id} onClick={()=>setSelected(r)}><strong>{r.designation||r.name}</strong><span>{r.name}</span><small>{r.issueCount.toLocaleString()} catalog associations · completion unknown</small></button>)}</div>:<div className="atlas-space" ref={spaceRef}>
 

@@ -55,6 +55,7 @@ func TestCharacterEndpointAuthentication(t *testing.T) {
 		"/api/books/missing/characters",
 		"/api/books/missing/characters/1/portrait",
 		"/api/realities/1/characters",
+		"/api/realities/search?franchise=marvel",
 	}
 
 	request := func(
@@ -152,7 +153,7 @@ func TestCharacterEndpointAuthentication(t *testing.T) {
 		}
 	}
 
-	t.Log("All five character endpoints require authentication.")
+	t.Log("Character and reality search endpoints require authentication.")
 	t.Log("Mismatched and revoked sessions rejected.")
 	t.Log("Empty directory works without indexing worker.")
 	t.Log("Missing book and portrait correctly rejected.")

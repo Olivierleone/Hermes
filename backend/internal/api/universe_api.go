@@ -14,6 +14,7 @@ import (
 // registerUniverseRoutes registers franchise browsing endpoints.
 func (a *API) registerUniverseRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/realities", a.listRealities)
+	mux.HandleFunc("GET /api/realities/search", a.searchRealities)
 	mux.HandleFunc("GET /api/realities/{id}/issues", a.listRealityIssues)
 	mux.HandleFunc("GET /api/realities/{id}/characters", a.realityCharacters)
 	mux.HandleFunc("GET /api/universes/{id}/curated-orders", a.listCuratedOrders)

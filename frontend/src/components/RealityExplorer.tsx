@@ -3,9 +3,10 @@ import { getBook, type Book } from "../lib/api";
 import { useCover } from "../hooks/useCover";
 import PlanetaryAtlas from "./PlanetaryAtlas";
 import {
-  getRealities,
+  searchRealities,
   getRealityIssues,
   type RealitySummary,
+  type RealitySearchResult,
   type RealityIssue,
   type RealityIssuesResult,
 } from "../lib/universeApi";
@@ -143,8 +144,32 @@ export default function RealityExplorer({
   refreshKey,
   onOpen,
 }: Props) {
-  const [realities, setRealities] = useState<RealitySummary[]>([]);
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
   const [realityPage, setRealityPage] = useState(0);
+  const [discovery, setDiscovery] = useState<{
+    identity: string;
+    result: RealitySearchResult;
+  } | null>(null);
+
+  const discoveryIdentity = JSON.stringify([
+    franchise, query, realityPage,
+  ]);
+
+  const searchPending = search.trim() !== query;
+
+  const currentDiscovery =
+    discovery?.identity === discoveryIdentity
+      ? discovery.result
+      : null;
+
+  const realities = searchPending
+    ? []
+    : currentDiscovery?.realities ?? [];
+
+  const realityTotalPages = Math.max(
+    1, Math.ceil((currentDiscovery?.total ?? 0) / PAGE_SIZE),
+  );
   const [selected, setSelected] = useState<RealitySummary | null>(null);
   const [issuePage, setIssuePage] = useState(0);
   const [issues, setIssues] = useState<RealityIssuesResult | null>(null);
@@ -189,15 +214,31 @@ export default function RealityExplorer({
   }, []);
 
   useEffect(() => {
-    if (selected) return;
+    const timer = window.setTimeout(() => {
+      const next = search.trim();
+
+      if (next !== query) {
+        setLoading(true);
+        setError("");
+        setQuery(next);
+        setRealityPage(0);
+      }
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [search, query]);
+
+  useEffect(() => {
+    if (selected || searchPending) return;
 
     const controller = new AbortController();
 
     setLoading(true);
     setError("");
 
-    getRealities(
+    searchRealities(
       franchise,
+      query,
       PAGE_SIZE,
       realityPage * PAGE_SIZE,
       controller.signal,
@@ -205,7 +246,19 @@ export default function RealityExplorer({
       .then(data => {
         if (controller.signal.aborted) return;
 
-        setRealities(data);
+        const lastPage = Math.max(
+          0, Math.ceil(data.total / PAGE_SIZE) - 1,
+        );
+
+        if (realityPage > lastPage) {
+          setRealityPage(lastPage);
+          return;
+        }
+
+        setDiscovery({
+          identity: discoveryIdentity,
+          result: data,
+        });
       })
       .catch(error => {
         if (controller.signal.aborted) return;
@@ -213,7 +266,9 @@ export default function RealityExplorer({
         setError(
           String(error).includes("503")
             ? "The offline reality catalog is not installed."
-            : "Unable to load documented realities.",
+            : String(error).includes("404")
+              ? "Global reality discovery requires an updated Hermes backend."
+              : "Unable to load documented realities.",
         );
       })
       .finally(() => {
@@ -221,7 +276,7 @@ export default function RealityExplorer({
       });
 
     return () => controller.abort();
-  }, [franchise, realityPage, selected, revision]);
+  }, [franchise, query, realityPage, selected, revision, searchPending, discoveryIdentity]);
 
   useEffect(() => {
     if (!selected) return;
@@ -337,6 +392,10 @@ export default function RealityExplorer({
     }
   }
 
+  const discoveryFailed = Boolean(error) && !searchPending;
+  const discoveryBusy = loading || searchPending ||
+    (!currentDiscovery && !discoveryFailed);
+
   const ownedOnPage = issues?.issues.filter(
     issue => Boolean(issue.ownership.bookId),
   ).length ?? 0;
@@ -378,30 +437,60 @@ export default function RealityExplorer({
 
       {actionError && <p role="alert">{actionError}</p>}
 
-      {error ? (
+      {error && selected ? (
         <div className="cosmic-empty" role="alert">
           <p>{error}</p>
           <button onClick={() => setRevision(value => value + 1)}>
             Retry
           </button>
         </div>
-      ) : loading && (selected || realities.length === 0) ? (
+      ) : loading && selected ? (
         <div className="cosmic-empty" role="status">
           {selected ? "Matching local comics..." : "Discovering realities..."}
         </div>
       ) : !selected ? (
         <>
-          {realities.length === 0 ? (
-            <div className="cosmic-empty">
-              No additional realities on this page.
+          {discoveryFailed && (
+            <div className="cosmic-empty" role="alert">
+              <p>{error}</p>
+              <button onClick={() => {
+                setLoading(true);
+                setError("");
+                setRevision(value => value + 1);
+              }}>
+                Retry
+              </button>
             </div>
-          ) : (
-            <PlanetaryAtlas refreshing={loading} onRefresh={()=>setRevision(v=>v+1)} realities={realities} artwork={artwork} onExplore={selectReality} onTimeline={onTimeline} onOrders={onOrders} />
           )}
 
-          <div className="pagination">
+          <PlanetaryAtlas
+            refreshing={discoveryBusy}
+            discoveryFailed={discoveryFailed}
+            onRefresh={() => {
+              setLoading(true);
+              setError("");
+              setRevision(value => value + 1);
+            }}
+            realities={discoveryFailed ? [] : realities}
+            search={search}
+            onSearchChange={setSearch}
+            artwork={artwork}
+            onExplore={selectReality}
+            onTimeline={onTimeline}
+            onOrders={onOrders}
+          />
+
+          {currentDiscovery && !searchPending && !discoveryFailed && (
+            <div className="reality-page-summary">
+              <span>
+                {currentDiscovery.total.toLocaleString()} matching realities
+              </span>
+            </div>
+          )}
+
+          <nav className="pagination" aria-label="Reality pages">
             <button
-              disabled={realityPage === 0}
+              disabled={discoveryBusy || discoveryFailed || realityPage === 0}
               onClick={() => {
                 setLoading(true);
                 setRealityPage(value => value - 1);
@@ -410,10 +499,20 @@ export default function RealityExplorer({
               Previous
             </button>
 
-            <span>Page {realityPage + 1}</span>
+            <span>
+              {discoveryFailed
+                ? "Results unavailable"
+                : discoveryBusy
+                  ? "Loading results"
+                  : `Page ${realityPage + 1} of ${realityTotalPages}`}
+            </span>
 
             <button
-              disabled={realities.length < PAGE_SIZE}
+              disabled={
+                discoveryBusy || discoveryFailed ||
+                !currentDiscovery ||
+                realityPage + 1 >= realityTotalPages
+              }
               onClick={() => {
                 setLoading(true);
                 setRealityPage(value => value + 1);
@@ -421,7 +520,7 @@ export default function RealityExplorer({
             >
               Next
             </button>
-          </div>
+          </nav>
         </>
       ) : issues ? (
         <>

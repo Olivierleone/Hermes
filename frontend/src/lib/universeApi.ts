@@ -434,6 +434,70 @@ export function getRealities(
   );
 }
 
+/** Global discovery results for one franchise. */
+export type RealitySearchResult = {
+  realities: RealitySummary[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+/** Searches the complete offline reality catalog. */
+export async function searchRealities(
+  franchise: string,
+  search = "",
+  limit = 48,
+  offset = 0,
+  signal?: AbortSignal,
+): Promise<RealitySearchResult> {
+  const query = new URLSearchParams({
+    franchise,
+    search: search.trim(),
+    limit: String(limit),
+    offset: String(offset),
+  });
+
+  const result = await universeRequest<RealitySearchResult>(
+    `/api/realities/search?${query}`,
+    signal,
+  );
+
+  if (
+    !result ||
+    !Array.isArray(result.realities) ||
+    !Number.isSafeInteger(result.total) ||
+    result.total < 0 ||
+    result.limit !== limit ||
+    result.offset !== offset ||
+    result.realities.length !==
+      Math.min(limit, Math.max(0, result.total - offset))
+  ) {
+    throw new Error("Invalid reality search response.");
+  }
+
+  const identities = new Set<number>();
+
+  for (const reality of result.realities) {
+    if (
+      !reality ||
+      !Number.isSafeInteger(reality.id) ||
+      reality.id <= 0 ||
+      reality.franchise !== franchise ||
+      typeof reality.name !== "string" ||
+      typeof reality.designation !== "string" ||
+      !Number.isSafeInteger(reality.issueCount) ||
+      reality.issueCount < 0 ||
+      identities.has(reality.id)
+    ) {
+      throw new Error("Invalid reality search identity.");
+    }
+
+    identities.add(reality.id);
+  }
+
+  return result;
+}
+
 /** Loads associated comics with current local ownership. */
 export function getRealityIssues(
   id: number,
