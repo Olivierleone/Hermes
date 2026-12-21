@@ -268,3 +268,90 @@
     min-height: 160px;
   }
 }
+
+/* HERMES_REALITY_DETAIL_OVERVIEW_V1 */
+
+.reality-detail-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.reality-detail-encyclopedia,
+.reality-detail-collection {
+  min-width: 0;
+  padding: 20px;
+  background: #111727;
+  border: 1px solid #8594cf30;
+  border-radius: 12px;
+}
+
+.reality-detail-alias,
+.reality-detail-collection > h3 {
+  margin: 0 0 16px;
+  color: #e4e7fa;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.reality-detail-encyclopedia .atlas-character-grid {
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+}
+
+.reality-detail-count {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 20px;
+  padding: 16px;
+  background: #a78bfa0b;
+  border: 1px solid #a78bfa25;
+  border-radius: 10px;
+}
+
+.reality-detail-count strong {
+  color: #c4b5fd;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.reality-detail-count span {
+  color: #a5b0cd;
+  font-size: .8rem;
+}
+
+.reality-detail-comics-heading {
+  margin: 0 0 18px;
+  padding-top: 20px;
+  border-top: 1px solid #8594cf24;
+}
+
+.reality-detail-comics-heading h3 {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+}
+
+.reality-detail-comics-heading p {
+  margin: 0;
+  color: #a5b0cd;
+  font-size: .85rem;
+}
+
+@media (max-width: 950px) {
+  .reality-detail-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .reality-detail-overview {
+    gap: 12px;
+  }
+
+  .reality-detail-encyclopedia,
+  .reality-detail-collection {
+    padding: 14px;
+  }
+}

@@ -1,4 +1,4 @@
-import RealityCharacters from "./RealityCharacters";
+import RealityEncyclopedia from "./RealityEncyclopedia";
 import RealityStatisticsPanel from "./RealityStatisticsPanel";
 // HERMES_SILENT_ATLAS_REFRESH
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -9,6 +9,16 @@ import {
   updateAtlasPreferences,
 } from "../lib/atlasPreferences";
 import { sessionEpoch } from "../lib/authSession";
+import {
+  atlasClientPoint,
+  normalizeAtlasViewport,
+  zoomAtlasAt,
+  moveAtlas,
+  pinchAtlas,
+  resetAtlasViewport,
+  type AtlasPoint,
+  type AtlasViewport,
+} from "../lib/atlasViewport";
 import "../atlas.css";
 
 // Positions are decorative, never chronology or relationship evidence.
@@ -150,8 +160,21 @@ export default function PlanetaryAtlas({franchise, discoveryIdentity, statistics
      id,
    });
  }
- const [zoom, setZoom] = useState(initialAtlas.zoom);
- const [pan, setPan] = useState(initialAtlas.pan);
+ const [viewport, setViewport] = useState<AtlasViewport>(
+   () => normalizeAtlasViewport({
+     zoom: initialAtlas.zoom,
+     pan: initialAtlas.pan,
+   }),
+ );
+
+ const { zoom, pan } = viewport;
+ const svgRef = useRef<SVGSVGElement>(null);
+
+ function changeZoom(delta: number) {
+   setViewport(previous =>
+     zoomAtlasAt(previous, previous.zoom + delta),
+   );
+ }
 
 
 
@@ -163,7 +186,15 @@ export default function PlanetaryAtlas({franchise, discoveryIdentity, statistics
  function setSelected(reality: RealitySummary) {
    setSelectedId(reality.id);
  }
- const drag=useRef<{x:number;y:number;left:number;top:number}|null>(null);const [error,setError]=useState("");
+ const pointers = useRef(new Map<number, {
+   point: AtlasPoint;
+   type: string;
+ }>());
+
+ useEffect(() => {
+   const active = pointers.current;
+   return () => active.clear();
+ }, [list, discoveryIdentity]);const [error,setError]=useState("");
 
  // HERMES_ATLAS_STABLE_STATE_V1
  // Discovery results are already filtered by the server.
@@ -239,10 +270,33 @@ export default function PlanetaryAtlas({franchise, discoveryIdentity, statistics
 
      event.preventDefault();
 
-     setZoom(value => Math.min(
-       2.5,
-       Math.max(.5, value * Math.exp(-event.deltaY * .0015))
-     ));
+     const svg = svgRef.current;
+     if (!svg) return;
+
+     const anchor = atlasClientPoint(
+       { x: event.clientX, y: event.clientY },
+       svg.getBoundingClientRect(),
+     );
+
+     if (!anchor) return;
+
+     const unit = event.deltaMode === 1
+       ? 16
+       : event.deltaMode === 2
+         ? svg.clientHeight
+         : 1;
+
+     const delta = event.deltaY * unit;
+
+     setViewport(previous =>
+       zoomAtlasAt(
+         previous,
+         previous.zoom * Math.exp(
+           Math.max(-2, Math.min(2, -delta * .0015)),
+         ),
+         anchor,
+       ),
+     );
    };
 
    space.addEventListener("wheel", handleWheel, { passive: false });
@@ -252,7 +306,14 @@ export default function PlanetaryAtlas({franchise, discoveryIdentity, statistics
    };
  }, [list]);
 
- function reset(){setZoom(1);setPan({x:0,y:0});}
+  function reset() {
+   pointers.current.clear();
+   setViewport(resetAtlasViewport());
+ }
+
+ function finishDrag(pointerId: number) {
+   pointers.current.delete(pointerId);
+ }
  return <div className="planetary-atlas" ref={root}>
   {/* HERMES_ATLAS_TOOLBAR_V3 */}
 <div className="atlas-toolbar">
@@ -330,7 +391,8 @@ export default function PlanetaryAtlas({franchise, discoveryIdentity, statistics
       aria-label="Toggle fullscreen"
       onClick={()=>{
         if(document.fullscreenElement===root.current)
-          void document.exitFullscreen();
+          void document.exitFullscreen()
+            .catch(()=>setError("Unable to exit fullscreen."));
         else
           void root.current?.requestFullscreen()
             .catch(()=>setError("Fullscreen is unavailable."));
@@ -356,13 +418,104 @@ export default function PlanetaryAtlas({franchise, discoveryIdentity, statistics
   <div className="atlas-workspace">
    {list?<div className="atlas-list">{filtered.map(r=><button key={r.id} onClick={()=>setSelected(r)}><strong>{r.designation||r.name}</strong><span>{r.name}</span><small>{r.issueCount.toLocaleString()} catalog associations · completion unknown</small></button>)}</div>:<div className="atlas-space" ref={spaceRef}>
 
-    <svg viewBox="0 0 1700 1200" role="group" aria-label="Planetary reality atlas. Orbital placement is decorative." onPointerDown={e=>{if((e.target as Element).closest('[role="button"]'))return;e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,left:pan.x,top:pan.y};}} onPointerMove={e=>{if(drag.current){const bounds=e.currentTarget.getBoundingClientRect();
-const scale=Math.max(1700/bounds.width,1200/bounds.height);setPan({
-  x: Math.max(-3400, Math.min(3400,
-    drag.current.left + (e.clientX-drag.current.x)*scale)),
-  y: Math.max(-2400, Math.min(2400,
-    drag.current.top + (e.clientY-drag.current.y)*scale)),
-});}}} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}} onLostPointerCapture={()=>{drag.current=null;}}>
+    <svg
+      ref={svgRef}
+      viewBox="0 0 1700 1200"
+      preserveAspectRatio="xMidYMid meet"
+      role="group"
+      aria-label="Planetary reality atlas. Orbital placement is decorative."
+      onPointerDown={event => {
+        const active = pointers.current;
+
+        if (
+          event.button !== 0 ||
+          active.has(event.pointerId) ||
+          active.size >= 2
+        ) return;
+
+        if (
+          active.size > 0 &&
+          (
+            event.pointerType !== "touch" ||
+            [...active.values()].some(
+              pointer => pointer.type !== "touch",
+            )
+          )
+        ) return;
+
+        if (
+          (event.target as Element).closest('[role="button"]')
+        ) return;
+
+        const point = atlasClientPoint(
+          { x: event.clientX, y: event.clientY },
+          event.currentTarget.getBoundingClientRect(),
+        );
+
+        if (!point) return;
+
+        event.currentTarget.setPointerCapture(
+          event.pointerId,
+        );
+
+        active.set(event.pointerId, {
+          point,
+          type: event.pointerType,
+        });
+      }}
+      onPointerMove={event => {
+        const active = pointers.current;
+        const pointer = active.get(event.pointerId);
+
+        if (!pointer) return;
+
+        const point = atlasClientPoint(
+          { x: event.clientX, y: event.clientY },
+          event.currentTarget.getBoundingClientRect(),
+        );
+
+        if (!point) return;
+
+        const previous = [...active.values()]
+          .map(value => value.point);
+
+        active.set(event.pointerId, {
+          ...pointer,
+          point,
+        });
+
+        if (active.size === 2) {
+          const current = [...active.values()]
+            .map(value => value.point);
+
+          const before: [AtlasPoint, AtlasPoint] = [
+            previous[0], previous[1],
+          ];
+
+          const after: [AtlasPoint, AtlasPoint] = [
+            current[0], current[1],
+          ];
+
+          setViewport(value =>
+            pinchAtlas(value, before, after),
+          );
+
+          return;
+        }
+
+        const delta = {
+          x: point.x - pointer.point.x,
+          y: point.y - pointer.point.y,
+        };
+
+        setViewport(value =>
+          moveAtlas(value, delta),
+        );
+      }}
+      onPointerUp={event => finishDrag(event.pointerId)}
+      onPointerCancel={event => finishDrag(event.pointerId)}
+      onLostPointerCapture={event => finishDrag(event.pointerId)}
+    >
      <defs><radialGradient id="atlas-planet" cx="30%" cy="25%"><stop offset="0" stopColor="var(--theme-accent)"/><stop offset=".42" stopColor="var(--theme-raised)"/><stop offset="1" stopColor="var(--theme-bg)"/></radialGradient><radialGradient id="atlas-hub"><stop stopColor="var(--theme-accent)" stopOpacity=".55"/><stop offset="1" stopColor="var(--theme-accent)" stopOpacity="0"/></radialGradient></defs>
      <g transform={`translate(${pan.x} ${pan.y}) translate(850 600) scale(${zoom}) translate(-850 -600)`}>
       <g className="atlas-orbits" aria-hidden="true">
@@ -420,7 +573,7 @@ onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(r
       </g>;})}
      </g>
     </svg>
-    <div className="atlas-controls"><button aria-label="Zoom out" onClick={()=>setZoom(v=>Math.max(.5,v-.15))}>−</button><span>{Math.round(zoom*100)}%</span><button aria-label="Zoom in" onClick={()=>setZoom(v=>Math.min(2.5,v+.15))}>+</button><button onClick={reset}>Fit / reset</button></div>
+    <div className="atlas-controls"><button aria-label="Zoom out" onClick={()=>changeZoom(-.15)}>−</button><span>{Math.round(zoom*100)}%</span><button aria-label="Zoom in" onClick={()=>changeZoom(.15)}>+</button><button onClick={reset}>Fit / reset</button></div>
    </div>}
    <aside className="atlas-inspector">
       <div className="atlas-inspector-art">
@@ -439,58 +592,11 @@ onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(r
 </p>
 
 {selected && (
-  <div className="atlas-lore">
-<RealityCharacters key={selected.id} realityId={selected.id}/>
-
-    {selected.lore ? (
-      <>
-        <p className="atlas-lore-description">
-          {selected.lore.description}
-        </p>
-
-        {selected.lore.characters.length > 0 && (
-          <section className="atlas-lore-section">
-            <h4>Associated characters</h4>
-            <div className="atlas-character-grid">
-              {selected.lore.characters.map(name => (
-                <div className="atlas-character" key={name}>
-                  <span className="atlas-character-symbol"
-                    aria-hidden="true">
-                    {name.charAt(0)}
-                  </span>
-                  <strong>{name}</strong>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {selected.lore.keyPublication && (
-          <section className="atlas-lore-section">
-            <h4>Key publication</h4>
-            <p>{selected.lore.keyPublication}</p>
-          </section>
-        )}
-
-        <details className="atlas-lore-source">
-          <summary>About this description</summary>
-          <a href={selected.lore.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer">
-            {selected.lore.sourceTitle}
-          </a>
-          <p>Reviewed {selected.lore.reviewedAt}</p>
-        </details>
-      </>
-    ) : (
-      <p className="atlas-lore-unavailable">
-        A sourced description has not yet been added
-        for this reality.
-      </p>
-    )}
-  </div>
+  <RealityEncyclopedia
+    key={selected.id}
+    reality={selected}
+  />
 )}
-
 {selected&&<><div className="atlas-stat"><strong>{selected.issueCount.toLocaleString()}</strong><span>catalog associations</span></div><button className="journey-primary" onClick={()=>onExplore(selected)}>Explore reality →</button>{onTimeline&&<button onClick={onTimeline}>Open franchise Timeline</button>}{onOrders&&<button onClick={onOrders}>Choose a Reading Order</button>}
 <RealityStatisticsPanel
   key={`${atlasEpoch}:${selected.id}:${statisticsRevision}`}

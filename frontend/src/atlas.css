@@ -917,3 +917,64 @@
     margin: 10px 0 0;
     font-size: 12px;
 }
+
+/* HERMES_WORLD_ENCYCLOPEDIA_V1 */
+
+.atlas-encyclopedia {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-top: 18px;
+}
+
+.atlas-encyclopedia-section {
+  padding: 16px 0;
+  border-top: 1px solid var(--theme-border);
+  min-width: 0;
+}
+
+.atlas-encyclopedia-section > h4 {
+  margin: 0 0 12px;
+  color: var(--theme-text);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
+
+.atlas-publication {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  margin-top: 14px;
+  border: 1px solid var(--theme-border);
+  border-radius: 9px;
+  background: var(--theme-bg);
+}
+
+.atlas-publication small {
+  color: var(--theme-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.atlas-publication strong {
+  color: var(--theme-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.atlas-inspector .atlas-encyclopedia-note {
+  color: var(--theme-muted);
+  font-size: 11px;
+  margin: 10px 0 0;
+}
+
+.atlas-encyclopedia-section .atlas-indexed-characters {
+  margin: 0;
+}
+
+.atlas-encyclopedia-section .atlas-indexed-characters > button:first-child {
+  margin-top: 0;
+}

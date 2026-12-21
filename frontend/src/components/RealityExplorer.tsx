@@ -2,6 +2,8 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
 import { getBook, type Book } from "../lib/api";
 import { useCover } from "../hooks/useCover";
 import PlanetaryAtlas from "./PlanetaryAtlas";
+import RealityEncyclopedia from "./RealityEncyclopedia";
+import RealityStatisticsPanel from "./RealityStatisticsPanel";
 import {
   searchRealities,
   getRealityIssues,
@@ -457,6 +459,55 @@ export default function RealityExplorer({
   <summary>Catalog information</summary>
   <p>Grand Comics Database. Reality membership does not establish fictional dates, reading sequences or divergence events.</p>
 </details>}
+
+      {selected && (
+        <div className="reality-detail-overview">
+          <section
+            className="reality-detail-encyclopedia"
+            aria-label="World encyclopedia"
+          >
+            {selected.lore?.alternateName && (
+              <h3 className="reality-detail-alias">
+                {selected.lore.alternateName}
+              </h3>
+            )}
+
+            <RealityEncyclopedia
+              key={`${atlasEpoch}:${selected.id}`}
+              reality={selected}
+            />
+          </section>
+
+          <aside
+            className="reality-detail-collection"
+            aria-label="Collection overview"
+          >
+            <h3>Collection overview</h3>
+
+            <div className="reality-detail-count">
+              <strong>
+                {selected.issueCount.toLocaleString()}
+              </strong>
+              <span>Documented catalog associations</span>
+            </div>
+
+            <RealityStatisticsPanel
+              key={`${atlasEpoch}:${selected.id}:${refreshKey}:${revision}`}
+              realityId={selected.id}
+            />
+          </aside>
+        </div>
+      )}
+
+      {selected && (
+        <div className="reality-detail-comics-heading">
+          <h3>Associated comics</h3>
+          <p>
+            Explore documented comic associations and
+            matches from your local library.
+          </p>
+        </div>
+      )}
 
       {actionError && <p role="alert">{actionError}</p>}
 
