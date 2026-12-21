@@ -1,8 +1,9 @@
+import { resolveCollectionCovers } from "../lib/collectionCoverSelection";
 import { useCover } from "../hooks/useCover";
 import { readUniversePreference, writeUniversePreference } from "../lib/universePreferences";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { authFetch, currentAccount } from "../lib/authSession";
-import { getBook, pageUrl, type Book } from "../lib/api";
+import { getBook, type Book } from "../lib/api";
 import type { JourneyStep, IssueEdition } from "../lib/journeyApi";
 import IssueCover from "./IssueCover";
 import IssueMappingEditor from "./IssueMappingEditor";
@@ -44,7 +45,6 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
  } | null>(null);
 
  const [suggestionError,setSuggestionError] = useState("");
- const [previewIssue,setPreviewIssue] = useState("");
 
  const suggestionKey = `${book.id}:${book.modified}:${book.size}`;
  const conflictingPages = admin && suggestionResult?.key === suggestionKey
@@ -68,7 +68,6 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
  useEffect(() => {
    setSuggestionResult(null);
    setSuggestionError("");
-   setPreviewIssue("");
 
    if (!admin || tab !== "issues") return;
 
@@ -90,79 +89,8 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
      const rows = Array.isArray(data.issueSuggestions)
        ? data.issueSuggestions : [];
 
-     const byIssue = new Map<string,Set<number>>();
-     const byPage = new Map<number,Set<string>>();
-     const blocked = new Set<string>();
-     const reviewLocations = new Map<string,Set<number>>();
-
-     for (const row of rows) {
-       if (typeof row.issueId !== "string" || !row.issueId ||
-           !Number.isSafeInteger(row.page) ||
-           row.page < 1 || row.page > book.pageCount) continue;
-
-       if (!byPage.has(row.page)) byPage.set(row.page,new Set());
-       byPage.get(row.page)!.add(row.issueId);
-
-       const evidence = Array.isArray(row.evidence)
-         ? row.evidence.map((e: {kind?: string}) => e.kind)
-         : [];
-
-       if (row.reviewRequired === true &&
-           evidence.includes("ocr_issue_number") &&
-           evidence.includes("omnibus_contents") &&
-           evidence.includes("canonical_identity_metadata")) {
-         if (!reviewLocations.has(row.issueId)) {
-           reviewLocations.set(row.issueId,new Set());
-         }
-         reviewLocations.get(row.issueId)!.add(row.page);
-       }
-
-       const reviewOnlyOCR =
-         row.state === "ambiguous" &&
-         row.reviewRequired === true &&
-         evidence.includes("ocr_issue_number") &&
-         evidence.includes("omnibus_contents") &&
-         evidence.includes("canonical_identity_metadata") &&
-         !evidence.includes("collection_duplicate_candidate");
-
-       if ((row.ambiguous || row.state === "ambiguous") &&
-           !reviewOnlyOCR) {
-         blocked.add(row.issueId);
-         continue;
-       }
-
-       if (!reviewOnlyOCR &&
-           !["probable","verified"].includes(row.state)) continue;
-
-       if (!byIssue.has(row.issueId)) byIssue.set(row.issueId,new Set());
-       byIssue.get(row.issueId)!.add(row.page);
-     }
-
-     const pages: Record<string,number> = Object.create(null);
-
-     for (const [id,candidates] of byIssue) {
-       if (blocked.has(id) || candidates.size !== 1) continue;
-
-       const page = Array.from(candidates)[0];
-
-       if (byPage.get(page)?.size !== 1) continue;
-
-       pages[id] = page;
-     }
-
-     const conflicts: Record<string,number[]> = Object.create(null);
-
-     for (const [id,locations] of reviewLocations) {
-       if (pages[id]) continue;
-       if (locations.size > 1 ||
-           Array.from(locations).some(page =>
-             (byPage.get(page)?.size ?? 0) > 1
-           )) {
-         conflicts[id] = Array.from(locations).sort((a,b) => a-b);
-       }
-     }
-
-     setSuggestionResult({key:suggestionKey,pages,conflicts});
+     const {pages,conflicts} = resolveCollectionCovers(rows,book.pageCount);
+      setSuggestionResult({key:suggestionKey,pages,conflicts});
    }).catch(error => {
      if (!controller.signal.aborted) {
        setSuggestionError(error instanceof Error
@@ -351,7 +279,7 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
 <div className="collection-edition-section-heading">
     <h3>Contained issues</h3>
     {admin && suggestionResult?.key === suggestionKey && (
-      <small>{Object.keys(suggestedPages).length} recognition suggestions</small>
+      <small>{Object.keys(suggestedPages).length} automatically selected covers</small>
     )}
     {admin && suggestionError && (
       <small role="alert">{suggestionError}</small>
@@ -362,83 +290,18 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
       a.comic.series.localeCompare(b.comic.series, "en", {numeric: true}) ||
       a.comic.number.localeCompare(b.comic.number, "en", {numeric: true}) ||
       a.position - b.position
-    ).map(issue=><article key={`${issue.id}:${issue.position}`}>{admin && suggestedPages[issue.issueId] &&
-      !issue.editions.some(e =>
-        e.bookId === book.id && e.status === "verified"
-      ) ? (
-        <div className="collection-suggested-cover">
-          <img
-            src={pageUrl(book.id,suggestedPages[issue.issueId])}
-            alt={`Suggested cover for issue ${issue.comic.number}`}
-            loading="lazy"
-            decoding="async"
-            onError={event => {
-              event.currentTarget.style.display = "none";
-              event.currentTarget.parentElement?.classList.add(
-                "collection-suggested-cover-error"
-              );
-            }}
-          />
-          <span>Suggested cover</span>
-        </div>
-      ) : (
-        <IssueCover issueId={issue.issueId} bookId={book.id}/>
-      )}
-    {admin && conflictingPages[issue.issueId]?.length > 0 &&
-      !issue.editions.some(e =>
-        e.bookId === book.id && e.status === "verified"
-      ) && (
-      <div className="collection-recognition-suggestion">
-        <small>Competing OCR locations - manual review required</small>
-        {conflictingPages[issue.issueId].map(page => (
-          <button type="button" key={page} onClick={() => {
-            setCandidateIssue(issue.issueId);
-            setCandidatePage(page);
-            setPreviewIssue(issue.issueId);
-          }}>
-            Review page {page}
-          </button>
-        ))}
-        {previewIssue === issue.issueId &&
-          candidateIssue === issue.issueId &&
-          candidatePage !== null && (
-          <img
-            src={pageUrl(book.id,candidatePage)}
-            alt="Unverified competing candidate"
-            loading="lazy"
-            decoding="async"
-            className="collection-candidate-preview"
-          />
-        )}
-      </div>
-    )}
-    {admin && suggestedPages[issue.issueId] &&
-      !issue.editions.some(e =>
-        e.bookId === book.id && e.status === "verified"
-      ) && (
-      <div className="collection-recognition-suggestion">
-        <small>Recognition suggestion - review required</small>
-        <p>Candidate page {suggestedPages[issue.issueId]}</p>
-        <button type="button" onClick={() => {
-          setPreviewIssue(previous =>
-            previous === issue.issueId ? "" : issue.issueId
-          );
-          setCandidateIssue(issue.issueId);
-          setCandidatePage(suggestedPages[issue.issueId]);
-        }}>
-          {previewIssue === issue.issueId
-            ? "Hide candidate preview" : "Review suggested cover"}
-        </button>
-        {previewIssue === issue.issueId && (
-          <small>Inspect the suggested artwork above before verification.</small>
-        )}
-      </div>
-    )}<h3>{issue.comic.series} #{issue.comic.number}</h3><p>{issue.completed?"Completed":"Not marked completed"}</p>{issue.editions.filter(e=>e.bookId===book.id).map(e=><div key={e.segment}><p>Pages {e.pageStart??"unknown"}–{e.pageEnd??"unknown"} · {e.status}</p><small>Start: {e.startEvidence||"unknown"} · End: {e.endEvidence||"unknown"} · Cover: {e.coverEvidence||"unknown"}</small><button disabled={e.status!=="verified"||e.pageStart===null} onClick={()=>void open(e)}>Read issue</button></div>)}{currentAccount()?.role==="admin"&&<IssueMappingEditor
+    ).map(issue=><article key={`${issue.id}:${issue.position}`}><IssueCover
+      issueId={issue.issueId}
+      bookId={book.id}
+      fallbackPage={suggestedPages[issue.issueId]}
+    />
+<h3>{issue.comic.series} #{issue.comic.number}</h3><p>{issue.completed?"Completed":"Not marked completed"}</p>{issue.editions.filter(e=>e.bookId===book.id).map(e=><div key={e.segment}><p>Pages {e.pageStart??"unknown"}–{e.pageEnd??"unknown"} · {e.status}</p><small>Start: {e.startEvidence||"unknown"} · End: {e.endEvidence||"unknown"} · Cover: {e.coverEvidence||"unknown"}</small><button disabled={e.status!=="verified"||e.pageStart===null} onClick={()=>void open(e)}>Read issue</button></div>)}{currentAccount()?.role==="admin"&&<IssueMappingEditor
     defaultBook={book}
+    alternativePages={conflictingPages[issue.issueId] ?? []}
     candidatePage={
       candidateIssue === issue.issueId
-        ? candidatePage ?? undefined
-        : undefined
+        ? candidatePage ?? suggestedPages[issue.issueId]
+        : suggestedPages[issue.issueId]
     } issueId={issue.issueId} editions={issue.editions.filter(e=>e.bookId===book.id)} onSaved={()=>setRevision(r=>r+1)}/>}</article>)}</div>}
   <div className="pagination"><button disabled={offset===0||loading} onClick={()=>setOffset(Math.max(0,offset-48))}>Previous issues</button><button disabled={issues.length<48||loading} onClick={()=>setOffset(offset+48)}>Next issues</button></div>
     </section>

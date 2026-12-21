@@ -123,6 +123,7 @@ func MergeNumberedEvidence(
 		return selection
 	}
 
+	markNumberedSequencePreferences(merged, numbered)
 	selection.IssueProposals = merged
 	selection.BoundaryProposals = InferBoundaries(selection)
 

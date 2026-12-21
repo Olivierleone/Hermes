@@ -3,11 +3,11 @@ import { getBooks, pageUrl, type Book } from "../lib/api";
 import { saveIssueSegment, type IssueEdition } from "../lib/journeyApi";
 import { authFetch } from "../lib/authSession";
 
-export default function IssueMappingEditor({issueId, editions, onSaved, defaultBook, candidatePage}: {issueId: string; editions: IssueEdition[]; onSaved: () => void; defaultBook?: Book; candidatePage?: number}) {
+export default function IssueMappingEditor({issueId, editions, onSaved, defaultBook, candidatePage, alternativePages = []}: {issueId: string; editions: IssueEdition[]; onSaved: () => void; defaultBook?: Book; candidatePage?: number; alternativePages?: number[]}) {
  const [books,setBooks] = useState<Book[]>([]); const [selected,setSelected] = useState<IssueEdition | null>(null);
  const [page,setPage] = useState(1); const [preview,setPreview] = useState(false);const [error,setError] = useState("");const [busy,setBusy] = useState(false);
- function select(e: IssueEdition) {setSelected({...e,identityEvidence:"manual"});setPage(e.pageStart ?? 1);setPreview(false);}
- return <details className="issue-mapping-editor"><summary>Administrator · Verify issue mapping</summary>
+ function select(e: IssueEdition) {setSelected({...e,identityEvidence:"manual"});setPage(e.coverPage ?? e.pageStart ?? 1);setPreview(false);}
+ return <details className="issue-mapping-editor"><summary>Modify cover / mapping</summary>
   {defaultBook && (
     <button
       type="button"
@@ -34,6 +34,42 @@ export default function IssueMappingEditor({issueId, editions, onSaved, defaultB
     >
       Review current omnibus
     </button>
+  )}
+
+  {defaultBook && alternativePages.length > 0 && (
+    <div className="issue-candidate-import">
+      <strong>Alternative recognition candidates</strong>
+      {alternativePages.filter(page =>
+        Number.isSafeInteger(page) &&
+        page >= 1 &&
+        page <= defaultBook.pageCount
+      ).map(page => (
+        <button type="button" key={page} disabled={busy}
+          onClick={() => {
+            select(editions.find(e => e.bookId === defaultBook.id) ?? {
+              bookId: defaultBook.id,
+              title: defaultBook.title,
+              modified: defaultBook.modified,
+              size: defaultBook.size,
+              pageCount: defaultBook.pageCount,
+              segment: 1,
+              pageStart: null,
+              pageEnd: null,
+              coverPage: null,
+              identityEvidence: "manual",
+              startEvidence: "",
+              endEvidence: "",
+              coverEvidence: "",
+              status: "unresolved",
+              sharedPages: false,
+            });
+            setPage(page);
+            setPreview(true);
+          }}>
+          Inspect alternative page {page}
+        </button>
+      ))}
+    </div>
   )}
 
   {defaultBook && candidatePage !== undefined && (
@@ -82,7 +118,7 @@ export default function IssueMappingEditor({issueId, editions, onSaved, defaultB
       </button>
 
       <small>
-        No cover or boundary is assigned automatically.
+        Automatic cover selection does not verify reading boundaries.
         Confirm the artwork and use the page selection controls.
       </small>
     </div>
