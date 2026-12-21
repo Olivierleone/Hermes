@@ -21,6 +21,9 @@ func (a *API) registerJourneyRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/issues/{id}/artwork", a.issueArtwork)
 	mux.HandleFunc("GET /api/chronology/{id}/cover", a.chronologyIssueCover)
 	mux.HandleFunc("POST /api/books/{id}/issues/prepare", a.collectionIssues)
+	mux.HandleFunc("POST /api/books/{id}/collection/confirm", a.confirmCollectionFamily)
+	mux.HandleFunc("GET /api/books/{id}/collection/identity", a.collectionIdentity)
+
 	mux.HandleFunc("POST /api/books/{id}/analysis", a.omnibusAnalysis)
 	mux.HandleFunc("GET /api/books/{id}/analysis", a.omnibusAnalysis)
 	mux.HandleFunc("GET /api/books/{id}/analysis/artwork", a.omnibusArtworkCatalog)

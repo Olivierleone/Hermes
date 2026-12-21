@@ -6,6 +6,10 @@ func ValidateCollectionArtwork(
 	contents []IssueReference,
 	refs []MetronSeriesReference,
 ) error {
+	if needsGCDCollectionBridge(contents) {
+		return validateGCDCollectionArtwork(contents, refs)
+	}
+
 	if _, err := planMetronCollection(contents); err != nil {
 		return err
 	}

@@ -89,6 +89,28 @@ func (p *Provider) IdentifyCollectedEdition(ctx context.Context, db *sql.DB, boo
 		collected,
 	)
 
+	// HERMES_COLLECTION_FAMILY_V1
+	// Family candidates are review-only.
+	if resolution.Status != "matched" {
+		family := ResolveCollectionFamily(
+			EditionRequest{
+				Series:    metadata.Series,
+				Publisher: metadata.Publisher,
+				Number:    metadata.Number,
+				Year:      metadata.Year,
+			},
+			collected,
+		)
+
+		if family.Status == "family_candidate" &&
+			family.Edition != nil {
+			result.Status = family.Status
+			result.Reason = family.Reason
+			result.EditionID = family.Edition.ID
+			return result, nil
+		}
+	}
+
 	result.Status = resolution.Status
 	result.Reason = resolution.Reason
 
@@ -114,8 +136,48 @@ func (p *Provider) EnrichCollectedEdition(
 	bookID string,
 	apply bool,
 ) (EnrichmentResult, error) {
+	return p.enrichCollectedEdition(ctx, db, bookID, apply, 0)
+}
+
+// ConfirmCollectionFamily explicitly associates documented
+// collection contents with an archive after administrator review.
+// It does not verify the printing or physical page locations.
+func (p *Provider) ConfirmCollectionFamily(
+	ctx context.Context,
+	db *sql.DB,
+	bookID string,
+	editionID int64,
+) (EnrichmentResult, error) {
+	if editionID < 1 {
+		return EnrichmentResult{}, fmt.Errorf("invalid edition")
+	}
+	return p.enrichCollectedEdition(ctx, db, bookID, true, editionID)
+}
+
+func (p *Provider) enrichCollectedEdition(
+	ctx context.Context,
+	db *sql.DB,
+	bookID string,
+	apply bool,
+	confirmedEditionID int64,
+) (EnrichmentResult, error) {
 	result, err := p.IdentifyCollectedEdition(ctx, db, bookID)
-	if err != nil || result.Status != "matched" || result.EditionID < 1 {
+	if err != nil {
+		return result, err
+	}
+
+	confirmedFamily := confirmedEditionID > 0 &&
+		result.Status == "family_candidate" &&
+		result.EditionID == confirmedEditionID
+
+	if confirmedEditionID > 0 && !confirmedFamily {
+		result.Status = "uncertain"
+		result.Reason = "collection candidate changed"
+		return result, nil
+	}
+
+	if (result.Status != "matched" && !confirmedFamily) ||
+		result.EditionID < 1 {
 		return result, err
 	}
 	edition := &Edition{ID: result.EditionID}
@@ -223,6 +285,11 @@ func (p *Provider) EnrichCollectedEdition(
 		SourceModified: metadata.SourceModified,
 		SourceSize:     metadata.SourceSize,
 		Issues:         issues,
+	}
+
+	if confirmedFamily {
+		input.Source = "Grand Comics Database " + p.Snapshot +
+			" (administrator-confirmed collection family; printing unverified)"
 	}
 
 	if err := database.ValidateCollectedEdition(input); err != nil {

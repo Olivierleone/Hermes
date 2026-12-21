@@ -175,6 +175,21 @@ export default function ReaderPage({
   const firstPage = spread[0] || page;
 
   const [slowTransition, setSlowTransition] = useState(false);
+  const [showInitialLoading, setShowInitialLoading] = useState(false);
+
+  // HERMES_V7_READER_INITIAL_LOADING
+  useEffect(() => {
+    if (error || (book && (vertical || image.pages.length > 0))) {
+      setShowInitialLoading(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setShowInitialLoading(true);
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [book, vertical, image.pages.length, error]);
 
   useEffect(() => {
     setSlowTransition(false);
@@ -723,8 +738,14 @@ export default function ReaderPage({
               setDisplayedPage(visible);
             }}
           />
-        ) : !image.pages.length ? (
-          <div className="loading">Loading page {page}...</div>
+        ) : !book || !image.pages.length ? (
+          <div className="loading" role="status" aria-live="polite">
+            {showInitialLoading
+              ? book
+                ? `Loading page ${page}...`
+                : "Opening comic..."
+              : null}
+          </div>
         ) : (
           <div
             className={`reader-spread spread-${fit}`}
@@ -762,7 +783,9 @@ export default function ReaderPage({
           <button onClick={navigateBackward}
             disabled={firstPage <= 1}>Previous</button>
 
-          <span>{sliderPage ?? spread.join("-")} / {book?.pages || 0}</span>
+          <span>{book
+            ? `${sliderPage ?? (vertical ? page : spread.join("-"))} / ${book.pages}`
+            : "Opening comic"}</span>
 
           <button onClick={navigateForward}
             disabled={!book || !dimensionsReady || lastPage >= book.pages}>Next</button>
@@ -786,6 +809,7 @@ export default function ReaderPage({
           type="range"
           min={1}
           max={book?.pages || 1}
+          disabled={!book}
           value={sliderPage ?? page}
           onChange={e => setSliderPage(Number(e.target.value))}
           onPointerUp={e => commitSlider(Number(e.currentTarget.value))}
@@ -800,11 +824,19 @@ export default function ReaderPage({
 
         <div className="status">
           <span className="dot" />
-          {slowTransition
-            ? `Loading page ${page}...`
-            : cached ? "Cache hit" : "Direct streaming"}
-          {" | "}
-          {milliseconds.toFixed(2)} ms image data ready | {saveStatus}
+          {!book
+            ? showInitialLoading ? "Opening comic..." : ""
+            : vertical
+              ? "Vertical reading"
+              : !image.pages.length
+                ? showInitialLoading ? `Loading page ${page}...` : ""
+                : slowTransition
+                  ? `Loading page ${page}...`
+                  : cached ? "Cache hit" : "Direct streaming"}
+          {!vertical && image.pages.length > 0 && (
+            <>{" | "}{milliseconds.toFixed(2)} ms image data ready</>
+          )}
+          {saveStatus && <>{" | "}{saveStatus}</>}
         </div>
       </footer>
     </div>

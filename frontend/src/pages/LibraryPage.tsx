@@ -37,7 +37,30 @@ type Props = {
 const PAGE_SIZE = 48;
 
 /** Loads Reading Universe only when its navigation view is opened. */
-const ReadingUniversePage = lazy(() => import("./ReadingUniversePage"));
+// HERMES_V7_UNIVERSE_PRELOAD
+const loadReadingUniverse = () => import("./ReadingUniversePage");
+const ReadingUniversePage = lazy(loadReadingUniverse);
+
+function useReadingUniversePreload() {
+  useEffect(() => {
+    const preload = () => {
+      void loadReadingUniverse().catch(() => {
+        // The normal lazy route handles loading failures.
+      });
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(preload, {
+        timeout: 2500,
+      });
+
+      return () => window.cancelIdleCallback(id);
+    }
+
+    const timer = window.setTimeout(preload, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+}
 
 /**
  * Maximum number of cached library queries.
@@ -73,6 +96,8 @@ function libraryCacheKey(
  * @param props - Parent callbacks and refresh trigger.
  */
 export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Props) {
+  useReadingUniversePreload();
+
   const [books, setBooks] = useState<Book[]>([]);
   const [availableFormats, setAvailableFormats] = useState<string[]>([]);
   const bookCache = useRef(
@@ -644,7 +669,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
 
         <div className="sidebar-bottom">
           <SidebarAccount onOpen={() => { setAccountNavigation(value => value + 1); goSettings(); }} />
-          Hermes v0.6.0
+          Hermes v0.7.0-dev2
         </div>
       </aside>
 

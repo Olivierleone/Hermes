@@ -1,0 +1,161 @@
+
+/* Hermes V7 collection detail navigation */
+
+.collection-details-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 24px 0;
+    border-bottom: 1px solid var(--theme-border);
+}
+
+.collection-issue-navigator .collection-details-tabs button {
+    position: relative;
+    padding: 13px 20px;
+    border: none;
+    border-radius: 6px 6px 0 0;
+    background: transparent;
+    color: var(--theme-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.collection-issue-navigator
+.collection-details-tabs button[aria-pressed="true"] {
+    background: var(--theme-surface);
+    color: var(--theme-text);
+}
+
+.collection-details-tabs button[aria-pressed="true"]::after {
+    position: absolute;
+    content: "";
+    inset: auto 0 0;
+    height: 3px;
+    background: var(--theme-accent);
+    border-radius: 3px;
+}
+
+.collection-tab-panel {
+    min-width: 0;
+    margin: 16px 0 24px;
+}
+
+.collection-overview-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.collection-overview-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px;
+    background: var(--theme-surface);
+    border: 1px solid var(--theme-border);
+    border-radius: 10px;
+    min-width: 0;
+}
+
+.collection-overview-stats strong {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+}
+
+.collection-overview-stats small {
+    font-size: 12px;
+    color: var(--theme-muted);
+}
+
+.collection-overview-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+@media (max-width: 600px) {
+    .collection-issue-navigator
+    .collection-details-tabs button {
+        flex: 1;
+        padding: 12px 8px;
+        font-size: 12px;
+    }
+
+    .collection-overview-stats {
+        gap: 6px;
+    }
+
+    .collection-overview-stats > div {
+        padding: 10px;
+    }
+
+    .collection-overview-stats strong {
+        font-size: 15px;
+    }
+}
+
+/* Dev6: review-only recognition suggestions */
+.collection-recognition-suggestion {
+    display: grid;
+    gap: 6px;
+    padding: 10px;
+    margin: 8px 0;
+    border: 1px solid var(--theme-border, #444);
+    border-radius: 8px;
+}
+.collection-recognition-suggestion small {
+    color: var(--theme-muted, #aaa);
+}
+.collection-recognition-suggestion p {
+    margin: 0;
+}
+.collection-candidate-preview {
+    display: block;
+    width: 100%;
+    max-height: 360px;
+    object-fit: contain;
+    border-radius: 5px;
+}
+
+
+/* Dev8: inline unverified recognition artwork */
+.collection-suggested-cover {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: 7px;
+    background: #101014;
+    border: 1px solid rgba(255,255,255,.12);
+}
+
+.collection-suggested-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.collection-suggested-cover > span {
+    position: absolute;
+    bottom: 7px;
+    left: 7px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: rgba(0,0,0,.85);
+    color: #e8c67b;
+    font-size: 11px;
+}
+
+.collection-suggested-cover-error::before {
+    content: "Preview unavailable";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    color: #aaa;
+}

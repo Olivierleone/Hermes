@@ -1,0 +1,895 @@
+/* Hermes 7.3 - Timeline visual foundation.
+   Existing layout, routing and interaction remain intact. */
+
+.timeline-v7 {
+    --timeline-accent: var(--theme-accent, #6d9eff);
+    --timeline-owned: #719fff;
+    --timeline-completed: #53c99a;
+    --timeline-progress: #eab66b;
+    --timeline-collected: #ae92ed;
+}
+
+/* Command bar */
+
+.timeline-v7 .chronology-controls {
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--theme-border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    background: var(--theme-panel, var(--theme-bg));
+    flex-wrap: wrap;
+}
+
+.timeline-v7 .chronology-controls button,
+.timeline-v7 .chronology-controls select {
+    min-height: 34px;
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+.timeline-v7 .chronology-zoom-controls {
+    gap: 6px;
+}
+
+.timeline-v7 .chronology-zoom-controls output {
+    min-width: 50px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Canvas */
+
+.timeline-v7 .chronology-viewport {
+    border-radius: 12px;
+    border: 1px solid var(--theme-border);
+}
+
+
+
+/* Reality lanes */
+
+.timeline-v7 .map-reality-lane {
+    border-radius: 14px;
+    padding: 18px;
+    border: 1px solid var(--theme-border);
+    background: color-mix(
+        in srgb,
+        var(--theme-bg) 92%,
+        var(--timeline-accent) 8%
+    );
+}
+
+.timeline-v7 .map-alternate-lane {
+    border-color: color-mix(
+        in srgb,
+        var(--timeline-collected) 40%,
+        var(--theme-border)
+    );
+    background: color-mix(
+        in srgb,
+        var(--theme-bg) 94%,
+        var(--timeline-collected) 6%
+    );
+}
+
+.timeline-v7 .map-lane-heading {
+    gap: 12px;
+    padding: 10px 0 16px;
+}
+
+.timeline-v7 .map-lane-heading h3 {
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -.025em;
+}
+
+.timeline-v7 .map-lane-kicker {
+    font-size: 10px;
+    letter-spacing: .14em;
+    font-weight: 650;
+}
+
+.timeline-v7 .map-reality-dot {
+    box-shadow: 0 0 0 5px rgba(120, 150, 220, .12);
+}
+
+.timeline-v7 .map-branch-description {
+    font-size: 11px;
+    line-height: 1.6;
+    opacity: .8;
+}
+
+/* Timeline axis */
+
+.timeline-v7 .map-date-label {
+    font-size: 12px;
+    letter-spacing: .035em;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.timeline-v7 .map-axis-line {
+    background: color-mix(
+        in srgb,
+        var(--timeline-accent) 45%,
+        var(--theme-border)
+    );
+}
+
+/* Comic cards */
+
+.timeline-v7 .chronology-node {
+    --reading-color: var(--theme-border);
+
+    border-radius: 10px;
+    border: 1px solid var(--theme-border);
+    overflow: hidden;
+    text-align: left;
+    background: var(--theme-panel, var(--theme-bg));
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .12);
+    transition:
+        border-color 140ms ease,
+        box-shadow 140ms ease;
+}
+
+.timeline-v7 .chronology-node:hover {
+    border-color: var(--timeline-accent);
+}
+
+.timeline-v7 .chronology-node[aria-pressed="true"] {
+    border-color: var(--timeline-accent);
+    box-shadow: 0 0 0 2px var(--timeline-accent);
+}
+
+.timeline-v7 .chronology-node:focus-visible {
+    outline: 2px solid var(--timeline-accent);
+    outline-offset: 3px;
+}
+
+.timeline-v7 .chronology-node-cover {
+    position: relative;
+    overflow: hidden;
+    border-radius: 7px 7px 0 0;
+}
+
+.timeline-v7 .chronology-node-cover img {
+    object-fit: contain;
+}
+
+.timeline-v7 .timeline-story-copy {
+    padding: 10px 11px 12px;
+    border-top: 2px solid var(--reading-color);
+}
+
+.timeline-v7 .timeline-story-copy strong {
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 600;
+}
+
+.timeline-v7 .timeline-story-kind {
+    font-size: 10px;
+    opacity: .8;
+}
+
+.timeline-v7 .timeline-story-copy small {
+    font-size: 11px;
+}
+
+/* Reading status */
+
+.timeline-v7 .chronology-node[data-reading-status="completed"] {
+    --reading-color: var(--timeline-completed);
+}
+
+.timeline-v7 .chronology-node[data-reading-status="owned"] {
+    --reading-color: var(--timeline-owned);
+}
+
+.timeline-v7 .chronology-node[data-reading-status="in-progress"] {
+    --reading-color: var(--timeline-progress);
+}
+
+.timeline-v7 .chronology-node[data-reading-status="in-omnibus"] {
+    --reading-color: var(--timeline-collected);
+}
+
+.timeline-v7 .chronology-node-status {
+    font-size: 10px;
+    font-weight: 650;
+    padding: 5px 8px;
+    border-radius: 5px;
+    background: rgba(12, 17, 27, .94);
+    color: #eef2f9;
+    border-left: 3px solid var(--reading-color);
+}
+
+.timeline-v7 .chronology-node-unmatched {
+    border-style: dashed;
+    box-shadow: none;
+}
+
+/* Connected realities */
+
+.timeline-v7 .multiverse-branch-toggle {
+    border-radius: 8px;
+    padding: 10px;
+    gap: 9px;
+    border-color: color-mix(
+        in srgb,
+        var(--timeline-collected) 45%,
+        var(--theme-border)
+    );
+}
+
+.timeline-v7 .multiverse-branch-symbol {
+    color: var(--timeline-collected);
+}
+
+.timeline-v7 .chronology-legend {
+    font-size: 11px;
+    gap: 12px;
+    padding: 10px 4px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 700px) {
+    .timeline-v7 .chronology-controls {
+        padding: 9px;
+        gap: 8px;
+    }
+
+    .timeline-v7 .map-lane-heading h3 {
+        font-size: 17px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .timeline-v7 .chronology-node {
+        transition: none;
+    }
+}
+
+
+/* HERMES_V7_CENTRAL_AXIS */
+
+/* Scope the new geometry to full horizontal chronology.
+   Other orientations and zoom levels keep their existing layout. */
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact) {
+    --v7-card-width: 150px;
+    --v7-half-height: 262px;
+    --v7-track-color: #ad91e8;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.map-alternate-lane {
+    --v7-track-color: #bf8df4;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.map-date-group {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    width: max-content;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.map-date-label {
+    position: absolute;
+    top: calc(var(--v7-half-height) - 21px);
+    left: 8px;
+    z-index: 2;
+    font-size: 11px;
+    padding: 2px 6px;
+    background: #171321;
+    border-radius: 4px;
+    color: #d3c0f4;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.map-axis-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--v7-half-height);
+    height: 3px;
+    background: var(--v7-track-color);
+    border: 0;
+    opacity: .9;
+    box-shadow: none;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.map-undated-group .map-axis-line {
+    height: 0;
+    background: transparent;
+    border-top: 2px dashed var(--v7-track-color);
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.map-story-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 0 6px;
+    min-height: calc(var(--v7-half-height) * 2);
+    box-sizing: border-box;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.multiverse-node-group {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: var(--v7-card-width);
+    flex: 0 0 var(--v7-card-width);
+    min-width: 0;
+    height: var(--v7-half-height);
+    box-sizing: border-box;
+}
+
+/* Upper cards */
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.multiverse-node-group[data-timeline-side="upper"] {
+    justify-content: flex-end;
+    padding-bottom: 30px;
+}
+
+/* Lower cards */
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.multiverse-node-group[data-timeline-side="lower"] {
+    margin-top: var(--v7-half-height);
+    justify-content: flex-start;
+    padding-top: 30px;
+}
+
+/* Connection stems */
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.multiverse-node-group::before {
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 30px;
+    background: var(--v7-track-color);
+    opacity: .8;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.multiverse-node-group[data-timeline-side="upper"]::before {
+    top: auto;
+    bottom: 0;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.multiverse-node-group[data-timeline-side="lower"]::before {
+    top: 0;
+    bottom: auto;
+}
+
+/* Timeline connection points */
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.multiverse-node-group::after {
+    left: calc(50% - 5px);
+    width: 10px;
+    height: 10px;
+    background: var(--v7-track-color);
+    border: 2px solid #171321;
+    box-sizing: border-box;
+    z-index: 3;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.multiverse-node-group[data-timeline-side="upper"]::after {
+    top: auto;
+    bottom: -5px;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.multiverse-node-group[data-timeline-side="lower"]::after {
+    top: -5px;
+    bottom: auto;
+}
+
+/* Portrait comic cards */
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.chronology-node {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    grid-template-columns: none;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    padding: 7px;
+    gap: 6px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.chronology-node-cover {
+    width: 100%;
+    height: 148px;
+    min-height: 148px;
+    max-height: 148px;
+    flex: none;
+    aspect-ratio: auto;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.chronology-node-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.timeline-story-copy {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 3px;
+    box-sizing: border-box;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.timeline-story-copy strong {
+    font-size: 13px;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.timeline-story-kind {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Keep branch actions readable and separate from cards. */
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.multiverse-branch-toggle {
+    position: relative;
+    z-index: 4;
+    font-size: 10px;
+    margin-top: 5px;
+    background: #21182f;
+}
+
+
+/* HERMES_V7_CARD_ALIGNMENT */
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.timeline-story-copy {
+    min-height: 76px;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.timeline-story-copy strong {
+    min-height: 34px;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.map-date-label {
+    top: calc(var(--v7-half-height) - 20px);
+    font-size: 10px;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.multiverse-node-group {
+    overflow: visible;
+}
+
+/* HERMES_V7_VIEWPORT_REFINEMENT */
+
+.timeline-v7 .chronology-viewport.is-interactive-map {
+    height: clamp(540px, 76vh, 1000px);
+    max-height: none;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact) {
+    --v7-half-height: 250px;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.map-lane-heading {
+    margin-bottom: 24px;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.chronology-node-cover {
+    height: 134px;
+    min-height: 134px;
+    max-height: 134px;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.map-date-label {
+    background: #171321;
+    color: #cbb9ed;
+    letter-spacing: .04em;
+}
+
+.timeline-v7 .chronology-legend {
+    opacity: .75;
+    font-size: 10px;
+}
+
+/* HERMES_V7_COMPACT_MINIMAP */
+
+.timeline-v7 .timeline-minimap {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+}
+
+.timeline-v7 .timeline-minimap svg {
+    height: 48px;
+    margin-top: 6px;
+}
+
+
+/* HERMES_V7_COMPACT_CHRONOLOGY */
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal.map-detail-compact {
+    --v7-card-width: 168px;
+    --v7-half-height: 126px;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal.map-detail-compact
+.chronology-node-cover {
+    display: none;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal.map-detail-compact
+.chronology-node {
+    padding: 8px;
+    min-height: 82px;
+    gap: 0;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal.map-detail-compact
+.timeline-story-copy {
+    min-height: 0;
+    padding: 5px 3px;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal.map-detail-compact
+.timeline-story-copy strong {
+    min-height: 0;
+    font-size: 14px;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal.map-detail-compact
+.multiverse-branch-toggle {
+    padding: 5px 8px;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.map-alternate-lane {
+    --v7-track-color: #dfa76e;
+}
+
+.timeline-v7 .map-view-chronology.map-orientation-horizontal:is(.map-detail-full, .map-detail-compact)
+.map-alternate-lane .map-reality-dot {
+    background: #dfa76e;
+}
+
+.timeline-v7 .chronology-connection {
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+
+/* HERMES_V7_LABELED_JUNCTION */
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal:is(.map-detail-full,.map-detail-compact)
+.multiverse-node-group > .multiverse-branch-toggle {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: max-content;
+    min-width: 110px;
+    max-width: 144px;
+    height: 32px;
+    min-height: 32px;
+    box-sizing: border-box;
+    padding: 5px 9px;
+    margin: 0;
+    gap: 7px;
+    border: 1px solid #ad91e8;
+    border-radius: 7px;
+    background: #261d35;
+    color: #e5d6ff;
+    z-index: 6;
+    overflow: visible;
+    font-size: 11px;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal:is(.map-detail-full,.map-detail-compact)
+.multiverse-node-group[data-timeline-side="lower"] >
+.multiverse-branch-toggle {
+    top: -53px;
+    bottom: auto;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal:is(.map-detail-full,.map-detail-compact)
+.multiverse-node-group[data-timeline-side="upper"] >
+.multiverse-branch-toggle {
+    bottom: -53px;
+    top: auto;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal:is(.map-detail-full,.map-detail-compact)
+.multiverse-branch-toggle::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 21px;
+    background: var(--v7-track-color);
+    pointer-events: none;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal:is(.map-detail-full,.map-detail-compact)
+[data-timeline-side="lower"] > .multiverse-branch-toggle::after {
+    top: 100%;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal:is(.map-detail-full,.map-detail-compact)
+[data-timeline-side="upper"] > .multiverse-branch-toggle::after {
+    bottom: 100%;
+}
+
+.timeline-v7
+.map-orientation-horizontal:is(.map-detail-full,.map-detail-compact)
+.multiverse-branch-toggle > span:not(.multiverse-branch-symbol) {
+    position: static;
+    padding: 0;
+    margin: 0;
+    opacity: 1;
+    visibility: visible;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+
+.timeline-v7
+.map-orientation-horizontal:is(.map-detail-full,.map-detail-compact)
+.multiverse-branch-toggle small {
+    display: none;
+}
+
+.timeline-v7
+.map-orientation-horizontal:is(.map-detail-full,.map-detail-compact)
+.multiverse-branch-symbol {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    flex: 0 0 18px;
+    border: 1px solid #ad91e8;
+    border-radius: 50%;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1;
+}
+
+.timeline-v7 .multiverse-branch-toggle:hover {
+    background: #403052;
+}
+
+.timeline-v7 .multiverse-branch-toggle[aria-expanded="true"] {
+    background: #594174;
+}
+
+
+/* HERMES_V7_LIBRARY_STYLE_COVERS */
+
+/* Match library cover proportions without cropping artwork. */
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal.map-detail-full {
+    --v7-half-height: 370px;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal.map-detail-full
+.chronology-node {
+    padding: 0;
+    border-radius: 8px;
+    background: transparent;
+    gap: 5px;
+    box-shadow: none;
+}
+
+.timeline-v7 .map-detail-full
+.chronology-node-cover.book-cover {
+    position: relative;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: 2 / 3;
+    flex: 0 0 auto;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--theme-surface, #171321);
+    box-shadow: 0 4px 10px #0003;
+    margin: 0;
+}
+
+.timeline-v7 .map-detail-full
+.chronology-node-cover.book-cover img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+    object-position: center;
+    transform: none;
+    border-radius: inherit;
+}
+
+.timeline-v7 .map-detail-full
+.chronology-cover-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.timeline-v7 .timeline-story-copy
+.chronology-node-status {
+    position: static;
+    inset: auto;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 5px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    line-height: 1.3;
+    text-align: left;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal.map-detail-full
+.timeline-story-copy {
+    min-height: 106px;
+    padding: 6px 4px;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal.map-detail-compact {
+    --v7-half-height: 155px;
+}
+
+.timeline-v7 .map-detail-full
+.chronology-node:hover .book-cover {
+    box-shadow:
+        0 0 0 1px var(--timeline-accent),
+        0 8px 20px #0005;
+}
+
+
+/* HERMES_V7_EXACT_COVER_GEOMETRY */
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal.map-detail-full
+.chronology-node-cover.book-cover {
+    display: block !important;
+    position: relative !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: calc(var(--v7-card-width) * 1.5) !important;
+    min-height: calc(var(--v7-card-width) * 1.5) !important;
+    max-height: calc(var(--v7-card-width) * 1.5) !important;
+    flex: none !important;
+    aspect-ratio: 2 / 3 !important;
+    padding: 0 !important;
+    border: 0;
+    border-radius: 8px;
+    overflow: hidden !important;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal.map-detail-full
+.chronology-node-cover.book-cover img {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center !important;
+    transform: none !important;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal.map-detail-full
+.chronology-node {
+    width: var(--v7-card-width) !important;
+    min-width: var(--v7-card-width) !important;
+    max-width: var(--v7-card-width) !important;
+    box-sizing: border-box;
+}
+
+/* HERMES_V7_LIVE_VISUAL_CORRECTION */
+
+.timeline-v7 .map-reality-lane {
+    background: rgba(17, 19, 32, .32);
+}
+
+.timeline-v7 .map-alternate-lane {
+    background: rgba(30, 22, 45, .28);
+}
+
+.timeline-v7 .map-lane-heading {
+    position: relative;
+    flex-shrink: 0;
+    z-index: 5;
+    margin-bottom: 24px;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal.map-detail-full {
+    --v7-half-height: 410px;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal.map-detail-compact {
+    --v7-half-height: 200px;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal
+.map-story-row {
+    overflow: visible;
+}
+
+.timeline-v7
+.map-view-chronology.map-orientation-horizontal
+.timeline-story-copy {
+    background: rgba(16, 19, 31, .84);
+    border-radius: 6px;
+}

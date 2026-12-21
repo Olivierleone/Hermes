@@ -71,8 +71,7 @@ func (a *API) readArtworkCollection(
 
 		if ref.Series == "" ||
 			ref.Number == "" ||
-			ref.StartYear == nil ||
-			ref.RunVolume == nil {
+			ref.StartYear == nil {
 			return artworkCollectionSource{},
 				fmt.Errorf("incomplete collection identity")
 		}
@@ -94,6 +93,16 @@ func (a *API) readArtworkCollection(
 	if len(result.References) < 2 {
 		return artworkCollectionSource{},
 			fmt.Errorf("sourced collection unavailable")
+	}
+
+	if err := rows.Close(); err != nil {
+		return artworkCollectionSource{}, err
+	}
+
+	if err := a.attachCollectionOrigins(
+		ctx, book, result.References,
+	); err != nil {
+		return artworkCollectionSource{}, err
 	}
 
 	payload, err := json.Marshal(struct {

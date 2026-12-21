@@ -17,6 +17,8 @@ import {
 } from "../lib/readingOrderLogic";
 
 import "../reading-orders.css";
+import "../reading-orders-v7.css";
+import ReadingOrderCover from "./ReadingOrderCover";
 
 /** Reader integration for local automatic reading suggestions. */
 type Props = {
@@ -24,6 +26,8 @@ type Props = {
   refreshKey: number;
   onOpen: (book: Book) => void;
 };
+
+// HERMES_LOCAL_ORDERS_V7
 
 const ORDER_PAGE_SIZE = 24;
 const ENTRY_PAGE_SIZE = 48;
@@ -68,40 +72,68 @@ function ReadingOrderCard({
   const progress = readingOrderProgress(order);
   const state = readingOrderState(order);
 
+  const representative = order.entries.find(
+    entry => !entry.missing && Boolean(entry.bookId)
+  );
+
+  const years =
+    order.dateBasis === "publication" && order.startYear !== null
+      ? order.endYear !== null && order.endYear !== order.startYear
+        ? `${order.startYear} - ${order.endYear}`
+        : String(order.startYear)
+      : "";
+
   return (
     <button
       type="button"
-      className="reading-order-card"
+      className="reading-order-card order-catalog-card"
       aria-pressed={selected}
       onClick={onSelect}
+      title={order.name}
     >
-      <span className="cosmic-kicker">
-        {order.kind === "series"
-          ? "SERIES"
-          : order.kind.replaceAll("_", " ").toUpperCase()}
-      </span>
+      <div className="order-catalog-artwork">
+        <ReadingOrderCover
+          bookId={representative?.bookId || ""}
+          title={representative?.title || order.name}
+          missing={false}
+        />
 
-      <strong>{order.name}</strong>
+        <span className="order-catalog-kind">
+          {order.kind.replaceAll("_", " ")}
+        </span>
 
-      <small>{readingOrderSource(order)}</small>
+        <span className="order-catalog-hover">
+          Explore reading order
+        </span>
+      </div>
 
-      <span className={`reading-order-status status-${state}`}>
-        {orderStatus(order)}
-      </span>
+      <div className="order-catalog-copy">
+        <strong>{order.name}</strong>
 
-      <progress
-        aria-label={`${order.name} known reading progress`}
-        value={progress.completed}
-        max={Math.max(progress.total, 1)}
-      />
+        <small>
+          {[order.publisher, years].filter(Boolean).join(" | ")
+            || "Local collection"}
+        </small>
 
-      <span className="reading-order-meta">
-        {progress.completed} / {progress.total} known positions
+        <progress
+          aria-label={`${order.name} known reading progress`}
+          value={progress.completed}
+          max={Math.max(progress.total, 1)}
+        />
+
+        <span className="order-catalog-counts">
+          <span>{progress.completed}/{progress.total} read</span>
+          <span>{progress.percent}%</span>
+        </span>
 
         {order.missingCount > 0 && (
-          <> | {order.missingCount} missing</>
+          <small>{order.missingCount} known missing</small>
         )}
-      </span>
+
+        <span className={`reading-order-status status-${state}`}>
+          {orderStatus(order)}
+        </span>
+      </div>
     </button>
   );
 }
@@ -118,41 +150,105 @@ function ReadingOrderDetail({
 }) {
   const [page, setPage] = useState(0);
 
+  const [layout, setLayout] =
+    useState<"grid" | "list">("grid");
+
+  const [filter, setFilter] =
+    useState<"all" | "unread" | "completed" | "missing">("all");
+
+  const [search, setSearch] = useState("");
+
+  const progress = readingOrderProgress(order);
+  const state = readingOrderState(order);
+
+  const filtered = order.entries.filter(entry => {
+    if (!entry.title.toLowerCase().includes(
+      search.trim().toLowerCase()
+    )) return false;
+
+    switch (filter) {
+      case "completed":
+        return entry.completed && !entry.missing;
+      case "unread":
+        return !entry.completed && !entry.missing;
+      case "missing":
+        return entry.missing;
+      default:
+        return true;
+    }
+  });
+
   const totalPages = Math.max(
     1,
-    Math.ceil(order.entries.length / ENTRY_PAGE_SIZE),
+    Math.ceil(filtered.length / ENTRY_PAGE_SIZE),
   );
 
   const currentPage = Math.min(page, totalPages - 1);
-  const state = readingOrderState(order);
 
-  const entries = order.entries.slice(
+  const entries = filtered.slice(
     currentPage * ENTRY_PAGE_SIZE,
     (currentPage + 1) * ENTRY_PAGE_SIZE,
   );
 
   return (
-    <section className="reading-order-detail">
-      <header className="reading-order-detail-header">
+    <section className="reading-order-detail local-order-v7">
+      <header className="local-order-banner">
         <div>
-          <span className="cosmic-kicker">SUGGESTED READING ORDER</span>
+          <span className="cosmic-kicker">
+            AUTOMATIC READING SUGGESTION
+          </span>
+
           <h3>{order.name}</h3>
 
           <p>{order.publisher || "Local collection"}</p>
-
-          <p>{readingOrderSource(order)}</p>
+          <small>{readingOrderSource(order)}</small>
         </div>
 
         {state === "available" && (
           <button
             type="button"
+            className="local-order-primary"
             disabled={opening}
             onClick={() => onOpen(order.nextBookId)}
           >
-            {opening ? "Opening..." : "Read next known issue"}
+            {opening
+              ? "Opening..."
+              : progress.completed > 0
+                ? "Continue reading"
+                : "Start reading"}
           </button>
         )}
+
+        <div className="local-order-banner-progress">
+          <span>
+            {progress.completed} / {progress.total}
+            {" known or expected positions completed"}
+          </span>
+
+          <progress
+            aria-label="Reading order progress"
+            value={progress.completed}
+            max={Math.max(1, progress.total)}
+          />
+        </div>
       </header>
+
+      <div className="local-order-stats">
+        <div>
+          <strong>{progress.percent}%</strong>
+          <small>Known order progress</small>
+        </div>
+
+        <div>
+          <strong>{progress.completed}/{progress.total}</strong>
+          <small>Completed positions</small>
+        </div>
+
+        <div>
+          <strong>{order.missingCount}</strong>
+          <small>Known missing positions</small>
+        </div>
+      </div>
 
       <div className={`reading-order-notice status-${state}`}>
         {orderStatus(order)}.
@@ -174,7 +270,6 @@ function ReadingOrderDetail({
         order.startYear !== null && (
           <p className="reading-order-meta">
             Known publication years: {order.startYear}
-
             {order.endYear !== null &&
               order.endYear !== order.startYear && (
                 <> - {order.endYear}</>
@@ -182,30 +277,97 @@ function ReadingOrderDetail({
           </p>
         )}
 
-      <div className="reading-order-entry-list">
+      <div className="local-order-toolbar">
+        <input
+          type="search"
+          placeholder="Search this reading order..."
+          aria-label="Search this reading order"
+          value={search}
+          maxLength={500}
+          onChange={event => {
+            setSearch(event.target.value);
+            setPage(0);
+          }}
+        />
+
+        <div className="local-order-filter-tabs">
+          {(["all", "unread", "completed", "missing"] as const)
+            .map(value => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={filter === value}
+                onClick={() => {
+                  setFilter(value);
+                  setPage(0);
+                }}
+              >
+                {value.charAt(0).toUpperCase() + value.slice(1)}
+              </button>
+            ))}
+        </div>
+
+        <div className="local-order-layout-switch">
+          <button
+            type="button"
+            aria-pressed={layout === "grid"}
+            onClick={() => setLayout("grid")}
+          >Grid</button>
+
+          <button
+            type="button"
+            aria-pressed={layout === "list"}
+            onClick={() => setLayout("list")}
+          >List</button>
+        </div>
+      </div>
+
+      <p className="reading-order-meta">
+        {filtered.length} matching entries
+        {" / "}
+        {order.entries.length} documented entries
+      </p>
+
+      <div className={`local-order-entries layout-${layout}`}>
         {entries.map((entry, index) => (
-          <div
+          <article
             key={`${entry.bookId}-${entry.position}-${index}`}
-            className="reading-order-entry"
+            className={[
+              "local-order-entry",
+              entry.missing ? "is-missing" : "",
+              entry.completed ? "is-completed" : "",
+              !entry.missing &&
+                !entry.completed &&
+                entry.bookId === order.nextBookId
+                ? "is-current" : "",
+            ].join(" ")}
           >
-            <span className="reading-order-position">
+            <span className="local-order-number">
               {entry.position || "?"}
             </span>
 
-            <div className="reading-order-entry-title">
+            <ReadingOrderCover
+              bookId={entry.bookId || ""}
+              title={entry.title}
+              missing={entry.missing}
+            />
+
+            <div className="local-order-copy">
               <strong>{entry.title}</strong>
 
-              <small>
+              {entry.publicationYear !== null && (
+                <small>Published {entry.publicationYear}</small>
+              )}
+
+              <span className="local-order-status">
                 {entry.missing
-                  ? "Missing issue identity or local copy"
+                  ? "Missing issue"
                   : entry.completed
                     ? "Completed"
-                    : "Owned"}
-
-                {entry.publicationYear !== null && (
-                  <> | Published {entry.publicationYear}</>
-                )}
-              </small>
+                    : entry.bookId === order.nextBookId
+                      ? "Up next"
+                      : "Owned - unread"}
+              </span>
             </div>
 
             {!entry.missing && entry.bookId ? (
@@ -214,13 +376,21 @@ function ReadingOrderDetail({
                 disabled={opening}
                 onClick={() => onOpen(entry.bookId)}
               >
-                {entry.completed ? "Read again" : "Read"}
+                {entry.completed ? "Read again" : "Read comic"}
               </button>
             ) : (
-              <span className="reading-order-missing">Missing</span>
+              <small className="reading-order-missing">
+                No matched local copy
+              </small>
             )}
-          </div>
+          </article>
         ))}
+
+        {entries.length === 0 && (
+          <p className="local-order-empty">
+            No entries match your filters.
+          </p>
+        )}
       </div>
 
       {totalPages > 1 && (
@@ -228,18 +398,14 @@ function ReadingOrderDetail({
           <button
             disabled={currentPage === 0}
             onClick={() => setPage(currentPage - 1)}
-          >
-            Previous
-          </button>
+          >Previous</button>
 
           <span>Page {currentPage + 1} of {totalPages}</span>
 
           <button
             disabled={currentPage + 1 >= totalPages}
             onClick={() => setPage(currentPage + 1)}
-          >
-            Next
-          </button>
+          >Next</button>
         </div>
       )}
     </section>
@@ -480,7 +646,7 @@ function LocalReadingOrdersPanel({
                   </p>
                 </div>
               ) : (
-                <div className="reading-order-grid">
+                <div className="reading-order-grid order-catalog-grid">
                   {visible.map(order => (
                     <ReadingOrderCard
                       key={order.id}

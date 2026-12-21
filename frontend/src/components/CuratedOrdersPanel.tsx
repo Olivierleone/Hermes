@@ -1,3 +1,4 @@
+import ReadingOrderCover from "./ReadingOrderCover";
 import { useEffect, useRef, useState } from "react";
 import JourneyView from "./JourneyView";
 
@@ -62,6 +63,113 @@ function Coverage({ order }: { order: CuratedOrderSummary }) {
         {order.missingCount} unmatched | {order.unresolvedCount} unresolved
       </small>
     </div>
+  );
+}
+
+// HERMES_V7_CURATED_CATALOG
+
+function displayOrderName(name: string) {
+  return name.replace(/\\.cbl$/i, "").trim() || name;
+}
+
+function CuratedCatalogCard({
+  order,
+  onSelect,
+}: {
+  order: CuratedOrderSummary;
+  onSelect: () => void;
+}) {
+  const title = displayOrderName(order.name);
+
+  const hasArtwork =
+    order.nextStatus === "matched" &&
+    Boolean(order.nextBookId);
+
+  const percent = order.entryCount > 0
+    ? Math.min(100, Math.round(
+        order.completedCount / order.entryCount * 100
+      ))
+    : 0;
+
+  return (
+    <button
+      type="button"
+      className="reading-order-card order-catalog-card curated-catalog-card"
+      onClick={onSelect}
+      title={order.name}
+    >
+      <div className="order-catalog-artwork">
+        {hasArtwork ? (
+          <>
+            <ReadingOrderCover
+              bookId={order.nextBookId}
+              title={`Next matched comic for ${title}`}
+              missing={false}
+            />
+
+            <span className="curated-artwork-caption">
+              Next comic
+            </span>
+          </>
+        ) : (
+          <div className="curated-title-artwork">
+            <svg width="46" height="52" viewBox="0 0 46 52"
+              fill="none" aria-hidden="true">
+              <rect x="7" y="3" width="32" height="46"
+                rx="4" stroke="currentColor" strokeWidth="1.5"/>
+              <path d="M14 3V49M20 17H33M20 23H33"
+                stroke="currentColor" strokeWidth="1.5"/>
+            </svg>
+            <strong>{title}</strong>
+            <small>Curated reading order</small>
+          </div>
+        )}
+
+        <span className="order-catalog-kind">
+          {order.publisherHint || "Curated"}
+        </span>
+
+        <span className="order-catalog-hover">
+          Explore reading order
+        </span>
+      </div>
+
+      <div className="order-catalog-copy">
+        <strong>{title}</strong>
+
+        <small>{order.entryCount} reading positions</small>
+
+        <progress
+          className="curated-catalog-coverage"
+          aria-label={`${title} collection coverage`}
+          value={order.matchedCount}
+          max={Math.max(order.entryCount, 1)}
+        />
+
+        <span className="order-catalog-counts">
+          <span>{order.matchedCount}/{order.entryCount} matched</span>
+        </span>
+
+        <progress
+          aria-label={`${title} reading progress`}
+          value={order.completedCount}
+          max={Math.max(order.entryCount, 1)}
+        />
+
+        <span className="order-catalog-counts">
+          <span>{order.completedCount}/{order.entryCount} read</span>
+          <span>{percent}%</span>
+        </span>
+
+        <small>
+          {order.missingCount} unmatched
+          {order.unresolvedCount > 0 &&
+            ` | ${order.unresolvedCount} unresolved`}
+        </small>
+
+        <small>Next: {statusLabel(order.nextStatus)}</small>
+      </div>
+    </button>
   );
 }
 
@@ -334,31 +442,17 @@ export default function CuratedOrdersPanel({
                 </p>
               </div>
             ) : (
-              <div className="reading-order-grid">
+              <div className="reading-order-grid order-catalog-grid">
                 {result.orders.map(item => (
-                  <button
+                  <CuratedCatalogCard
                     key={item.id}
-                    className="reading-order-card"
-                    onClick={() => {
+                    order={item}
+                    onSelect={() => {
                       setDetail(null);
                       setEntryPage(0);
                       setSelectedId(item.id);
                     }}
-                  >
-                    <span className="cosmic-kicker">
-                      {item.publisherHint || "CURATED"}
-                    </span>
-
-                    <strong>{item.name}</strong>
-
-                    <small>{item.sourceName}</small>
-
-                    <Coverage order={item} />
-
-                    <small>
-                      Next: {statusLabel(item.nextStatus)}
-                    </small>
-                  </button>
+                  />
                 ))}
               </div>
             )}

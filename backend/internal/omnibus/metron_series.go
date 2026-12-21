@@ -14,6 +14,7 @@ const MaxMetronSeriesReferences = 2000
 // MetronSeriesReference represents external catalog evidence.
 // MetronID is not a Hermes canonical issue identity.
 type MetronSeriesReference struct {
+	GCDID       string `json:"gcdId,omitempty"`
 	MetronID    int    `json:"metronId"`
 	SeriesID    int    `json:"seriesId"`
 	Series      string `json:"series"`
@@ -232,6 +233,7 @@ func (p *MetronHashProvider) decodeSeriesReferences(
 		}
 
 		gcdID := decodeMetronID(record.GCDID)
+		reference.GCDID = gcdID
 
 		if gcdID != "" && p.resolveGCDIdentity != nil {
 			if canonicalID, ok := p.resolveGCDIdentity(gcdID); ok {

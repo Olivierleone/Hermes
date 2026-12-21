@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useCover } from "../hooks/useCover";
+import IssueCover from "./IssueCover";
 
 import {
   getBookMetadata,
@@ -167,6 +169,38 @@ export default function ChronologyStoryInspector({
     refresh: refreshLocation,
   } = useIssueLocation(node);
 
+
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        onClose();
+      }
+    }
+
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [onClose]);
+
+  const cover = useCover(
+    node.bookId || "",
+    node.coverModified,
+    node.coverSize,
+    Boolean(node.bookId && !node.collectedEdition),
+  );
+
+  const readingState = !node.bookId
+    ? "Not matched"
+    : node.collectedEdition
+      ? "Available in omnibus"
+      : node.completed
+        ? "Completed"
+        : node.currentPage > 0
+          ? "In progress"
+          : "Owned - unread";
+
   const canReadIssue = Boolean(
     node.collectedEdition &&
     location?.status === "located" &&
@@ -256,7 +290,7 @@ export default function ChronologyStoryInspector({
 
   return (
     <aside
-      className="chronology-selection story-inspector"
+      className="chronology-selection story-inspector story-inspector-v7"
       aria-label="Selected story details"
     >
       <button
@@ -265,10 +299,40 @@ export default function ChronologyStoryInspector({
         aria-label="Close story details"
         onClick={onClose}
       >
-        Close
+        <span aria-hidden="true">&#215;</span>
       </button>
 
-      <header className="story-inspector-header">
+      <div className="story-inspector-hero">
+        <div
+          className="story-inspector-artwork book-cover"
+          ref={cover.containerRef}
+          data-inspector-artwork={node.id}
+        >
+          {node.collectedEdition ? (
+            <IssueCover
+              chronology={!node.issueId}
+              issueId={node.issueId || node.id}
+            />
+          ) : node.bookId && cover.state === "image" ? (
+            <img
+              src={cover.url}
+              alt={`${node.seriesName} ${node.issueNumber}`}
+              loading="lazy"
+              decoding="async"
+              onError={cover.onImageError}
+            />
+          ) : (
+            <div className="story-inspector-artwork-placeholder">
+              <strong>{node.seriesName || node.title}</strong>
+              {node.issueNumber && (
+                <span>#{node.issueNumber}</span>
+              )}
+              <small>Artwork unavailable</small>
+            </div>
+          )}
+        </div>
+
+        <header className="story-inspector-header">
         <span className="cosmic-kicker">
           {page.continuity.name}
         </span>
@@ -297,7 +361,54 @@ export default function ChronologyStoryInspector({
             page.continuity.calendar,
           )}
         </p>
-      </header>
+        <span
+          className="story-inspector-reading-state"
+          data-state={readingState.toLowerCase().replaceAll(" ", "-")}
+        >
+          {readingState}
+        </span>
+
+        {node.bookId && !node.collectedEdition &&
+          !node.completed && node.currentPage > 0 && (
+            <small className="story-inspector-muted">
+              Last read: page {node.currentPage}
+            </small>
+          )}
+        </header>
+      </div>
+
+
+
+      {node.bookId && (
+        <button
+          type="button"
+          className="story-inspector-read"
+          disabled={opening}
+          onClick={canReadIssue ? onOpenIssue : onOpen}
+        >
+          {opening
+            ? "Opening..."
+            : node.collectedEdition
+              ? canReadIssue
+                ? "Read issue"
+                : "Open omnibus"
+              : node.completed
+                ? "Read again"
+                : node.currentPage > 0
+                  ? "Resume reading"
+                  : "Read comic"}
+        </button>
+      )}
+
+      {canReadIssue && (
+        <button
+          type="button"
+          disabled={opening}
+          onClick={onOpen}
+        >
+          Resume omnibus
+        </button>
+      )}
 
       <section className="story-inspector-overview">
         <h4>Story overview</h4>
@@ -357,47 +468,6 @@ export default function ChronologyStoryInspector({
           </p>
         )}
       </section>
-
-      <section className="story-inspector-availability">
-        <strong>
-          {node.bookId
-            ? node.collectedEdition
-              ? "Available in your omnibus"
-              : "Available in your library"
-            : "Local issue not matched"}
-        </strong>
-      </section>
-
-      {node.bookId && (
-        <button
-          type="button"
-          className="story-inspector-read"
-          disabled={opening}
-          onClick={canReadIssue ? onOpenIssue : onOpen}
-        >
-          {opening
-            ? "Opening..."
-            : node.collectedEdition
-              ? canReadIssue
-                ? "Read issue"
-                : "Open omnibus"
-              : node.completed
-                ? "Read again"
-                : node.currentPage > 0
-                  ? "Resume reading"
-                  : "Read comic"}
-        </button>
-      )}
-
-      {canReadIssue && (
-        <button
-          type="button"
-          disabled={opening}
-          onClick={onOpen}
-        >
-          Resume omnibus
-        </button>
-      )}
 
       <ComicPreview
         key={JSON.stringify([

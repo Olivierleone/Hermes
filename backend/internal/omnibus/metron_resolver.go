@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-const MetronCollectionResolverVersion = "metron-collection-v1"
+const MetronCollectionResolverVersion = "metron-collection-v2"
 
 const MaxMetronCollectionSeries = 32
 
@@ -116,7 +116,7 @@ func (p *MetronHashProvider) searchCollectionSeries(
 				continue
 			}
 
-			if row.Volume > 0 &&
+			if group.Volume > 0 && row.Volume > 0 &&
 				row.Volume != group.Volume {
 				continue
 			}
@@ -293,6 +293,10 @@ func (p *MetronHashProvider) resolveCollectionIdentities(
 	contents []IssueReference,
 	requireArtwork bool,
 ) ([]MetronSeriesReference, error) {
+	if needsGCDCollectionBridge(contents) {
+		return p.resolveGCDCollection(ctx, contents, requireArtwork)
+	}
+
 	groups, err := planMetronCollection(contents)
 
 	if err != nil {

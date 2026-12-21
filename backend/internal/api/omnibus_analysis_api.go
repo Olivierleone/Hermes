@@ -45,6 +45,19 @@ func (a *API) analysisFingerprint(book database.BookRecord) string {
 
 	}
 
+	collectionCtx, collectionCancel := context.WithTimeout(
+		context.Background(), time.Second,
+	)
+	defer collectionCancel()
+
+	collection, collectionErr := a.readArtworkCollection(
+		collectionCtx, book,
+	)
+
+	if collectionErr == nil {
+		ocrMode += ":collection:" + collection.Fingerprint
+	}
+
 	hash := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%s\x00%d\x00%d\x00%s\x00%s\x00%s", book.ID, book.Path, book.Modified, book.Size, omnibus.DetectorVersion, snapshot, ocrMode)))
 	return hex.EncodeToString(hash[:])
 }
@@ -89,10 +102,39 @@ func (a *API) omnibusAnalysis(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 503, "Analysis checkpoint unavailable")
 		return
 	}
-	writeJSON(w, 200, map[string]any{"status": job.Status, "version": job.Version, "nextPage": checkpoint.NextPage, "totalPages": book.PageCount, "skippedPages": len(checkpoint.Skipped), "proposals": job.Proposals, "catalog": checkpoint.Catalog, "ocr": checkpoint.OCR, "numbered": checkpoint.Numbered,
+	if job.Status == "complete" {
+		checkpoint.Catalog = a.analysisCatalog(r.Context(), book.ID)
+
+		if err := refreshCheckpointEvidence(&checkpoint); err != nil {
+			writeError(w, 503, "Recognition evidence unavailable")
+			return
+		}
+	}
+
+	var issueSuggestions []omnibus.IssueProposal
+
+	if job.Status == "complete" &&
+		checkpoint.Catalog != nil &&
+		(checkpoint.Catalog.Status == "matched" ||
+			checkpoint.Catalog.Status == "family_confirmed") &&
+		checkpoint.Selection != nil {
+
+		issueSuggestions = checkpoint.Selection.IssueProposals
+	}
+
+	writeJSON(w, 200, map[string]any{
+		"issueSuggestions": issueSuggestions,
+		"status":           job.Status, "version": job.Version, "nextPage": checkpoint.NextPage, "totalPages": book.PageCount, "skippedPages": len(checkpoint.Skipped), "proposals": job.Proposals, "catalog": checkpoint.Catalog, "ocr": checkpoint.OCR, "numbered": checkpoint.Numbered,
 		"artwork":       checkpoint.Artwork,
 		"artworkStatus": checkpoint.ArtworkStatus,
 		"artworkFusion": checkpoint.ArtworkFusion,
+		"automaticAcceptance": a.analysisAcceptanceReport(
+			r.Context(),
+			book.ID,
+			book.PageCount,
+			job.Status,
+			checkpoint,
+		),
 		"collectionArtworkEnabled": collectionArtworkRecoveryEnabled() &&
 			artworkRecognitionEnabled(),
 		"collectionArtworkRecovery": checkpoint.CollectionArtworkRecovery,
@@ -100,9 +142,10 @@ func (a *API) omnibusAnalysis(w http.ResponseWriter, r *http.Request) {
 		"notice":                    "Visual and OCR results are proposals only. Issue identity and story boundaries are not verified."})
 }
 
-// RunOmnibusAnalysis services only explicitly requested comic jobs. It shares
-// the native archive cache and background exclusion gate; no library scan runs.
+// RunOmnibusAnalysis services requested and optional automatically discovered jobs. It shares
+// the native archive cache and background exclusion gate.
 func (a *API) RunOmnibusAnalysis(ctx context.Context) {
+	var discovery omnibusDiscoveryState
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -113,6 +156,7 @@ func (a *API) RunOmnibusAnalysis(ctx context.Context) {
 			if activity.Reader.Busy() || !activity.Background.TryBeginMetadata() {
 				continue
 			}
+			a.discoverOmnibusJobs(ctx, &discovery)
 			a.runOmnibusSlice(ctx)
 			activity.Background.EndMetadata()
 		}

@@ -11,6 +11,7 @@ import (
 // are supplied by the caller; the native scanner never reaches a network or
 // writes a catalog association.
 type IssueReference struct {
+	GCDID           string `json:"gcdId,omitempty"`
 	ID              string `json:"id"`
 	Series          string `json:"series"`
 	Number          string `json:"number"`
