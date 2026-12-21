@@ -4,19 +4,38 @@ import { getBook, type Book } from "./api";
 export type IssueEdition = {
  bookId: string; title: string; segment: number; pageStart: number | null; pageEnd: number | null;
  coverPage: number | null; identityEvidence: string; startEvidence: string; endEvidence: string;
- coverEvidence: string; modified: number; size: number; pageCount: number; status: string; sharedPages: boolean;
+ coverEvidence: string; modified: string; size: number; pageCount: number; status: string; sharedPages: boolean;
 };
 export type JourneyStep = {
  id: string; issueId: string; position: number;
  comic: { series: string; number: string; numberKind: string; publisher: string; startYear: number | null };
  completed: boolean; skipped: boolean; preferredBook: string; status: string; editions: IssueEdition[];
- resume: {bookId:string;page:number;modified:number;size:number} | null;
+ resume: {bookId:string;page:number;modified:string;size:number} | null;
 };
 export type Journey = { id: string; name: string; source: string; version: string; current: string; total: number; completed: number; steps: JourneyStep[]; offset: number };
 export type JourneyContext = { id: string; stepId: string; issueId: string; name: string; position: number; total: number; start: number; end: number | null };
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
  const response = await authFetch(url, init);
- if (!response.ok) throw new Error(`Journey request failed (${response.status}).`);
+ if (!response.ok) {
+    const body = await response.text();
+    console.error("Hermes journey request failed", {
+      url,
+      status: response.status,
+      response: body
+    });
+
+    let message = body;
+    try {
+      const parsed = JSON.parse(body);
+      message = parsed.error ?? parsed.message ?? body;
+    } catch {
+      // Preserve non-JSON error responses.
+    }
+
+    throw new Error(
+      `Request failed (${response.status}): ${message}`
+    );
+  }
  return response.json() as Promise<T>;
 }
 export const startJourney = (order: number, signal?: AbortSignal) => request<{id: string}>(`/api/catalog/orders/${order}/journey`, {method: "POST", signal});
@@ -24,7 +43,7 @@ export const getJourney = (id: string, offset = 0, signal?: AbortSignal) => requ
 export const journeyState = (id: string, stepId: string, action: string, signal?: AbortSignal) => request(`/api/journeys/${encodeURIComponent(id)}/state`, {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({stepId, action}), signal});
 export const journeyPosition = (id: string, direction: string, step = "", signal?: AbortSignal) => request<{position: number | null}>(`/api/journeys/${encodeURIComponent(id)}/position?direction=${direction}&step=${encodeURIComponent(step)}`, {signal});
 export const saveIssueSegment = (id: string, edition: IssueEdition) => request(`/api/issues/${encodeURIComponent(id)}/segments`, {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(edition)});
-export const saveJourneyResume = (id:string,step:string,bookId:string,page:number,modified:number,size:number,signal?:AbortSignal) => request(`/api/journeys/${encodeURIComponent(id)}/resume/${encodeURIComponent(step)}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookId,page,modified,size}),signal});
+export const saveJourneyResume = (id:string,step:string,bookId:string,page:number,modified:string,size:number,signal?:AbortSignal) => request(`/api/journeys/${encodeURIComponent(id)}/resume/${encodeURIComponent(step)}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookId,page,modified,size}),signal});
 
 export function playableEdition(step: JourneyStep): IssueEdition | undefined {
  const editions = step.editions.filter(e => e.status === "verified" && e.pageStart !== null);
@@ -42,3 +61,21 @@ export async function journeyBook(journey: Journey, step: JourneyStep, chosen?: 
  return {...book, readerEntry: {page, sourceModified: book.modified, sourceSize: book.size,
   journey: {id: journey.id, stepId: step.id, issueId: step.issueId, name: journey.name, position: step.position, total: journey.total, start:edition.pageStart, end: edition.pageEnd}}};
 }
+
+
+export type IssueCoverPageOverride = {
+  bookId: string;
+  segment: number;
+  coverPage: number;
+  modified: string;
+  size: number;
+};
+
+export const saveIssueCoverPage = (
+  id: string,
+  cover: IssueCoverPageOverride
+) => request(`/api/issues/${encodeURIComponent(id)}/cover`, {
+  method: "PUT",
+  headers: {"Content-Type": "application/json"},
+  body: JSON.stringify(cover)
+});

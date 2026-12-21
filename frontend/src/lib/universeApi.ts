@@ -12,7 +12,7 @@ export type UniverseSummary = {
   readingCount: number;
   timelineCount: number;
   coverBookId: string;
-  coverModified: number;
+  coverModified: string;
   coverSize: number;
 };
 
@@ -63,7 +63,7 @@ export type ChronologyNode = {
   sourceReference: string;
   matchStatus: string;
   bookId: string | null;
-  coverModified: number;
+  coverModified: string;
   coverSize: number;
   /** True when the original issue is available in a collection. */
   collectedEdition?: boolean;
@@ -387,7 +387,7 @@ export type RealityOwnership = {
   status: string;
   bookId: string;
   evidence: string;
-  coverModified: number;
+  coverModified: string;
   coverSize: number;
   collectedEdition: boolean;
   completed: boolean;
@@ -511,7 +511,7 @@ export type ChronologyIssueLocation = {
   coverPage: number | null;
   evidence?: string;
   collectedEdition: boolean;
-  sourceModified: number;
+  sourceModified: string;
   sourceSize: number;
 };
 

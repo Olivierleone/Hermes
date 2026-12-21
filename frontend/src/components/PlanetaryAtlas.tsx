@@ -115,7 +115,7 @@ export function atlasPosition(index: number, count: number) {
     y: 600 + Math.sin(angle) * (inner ? 245 : 430),
   };
 }
-export default function PlanetaryAtlas({realities, onExplore, onTimeline, onOrders, onRefresh, refreshing=false}: {realities: RealitySummary[]; onExplore:(reality: RealitySummary)=>void; onTimeline?:()=>void; onOrders?:()=>void; onRefresh?:()=>void; refreshing?:boolean; artwork?: {coverBookId:string;coverModified:number;coverSize:number}}) {
+export default function PlanetaryAtlas({realities, onExplore, onTimeline, onOrders, onRefresh, refreshing=false}: {realities: RealitySummary[]; onExplore:(reality: RealitySummary)=>void; onTimeline?:()=>void; onOrders?:()=>void; onRefresh?:()=>void; refreshing?:boolean; artwork?: {coverBookId:string;coverModified:string;coverSize:number}}) {
 
  const root=useRef<HTMLDivElement>(null);const [search,setSearch]=useState("");const [list,setList]=useState(false);
  const [selectedId,setSelectedId]=useState<number | null>(null);

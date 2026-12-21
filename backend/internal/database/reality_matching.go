@@ -11,7 +11,7 @@ type RealityOwnership struct {
 	Status           string `json:"status"`
 	BookID           string `json:"bookId"`
 	Evidence         string `json:"evidence"`
-	CoverModified    int64  `json:"coverModified"`
+	CoverModified    int64  `json:"coverModified,string"`
 	CoverSize        int64  `json:"coverSize"`
 	CollectedEdition bool   `json:"collectedEdition"`
 	Completed        bool   `json:"completed"`

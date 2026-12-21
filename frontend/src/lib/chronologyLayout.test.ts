@@ -32,7 +32,7 @@ function node(
     sourceReference: "",
     matchStatus: "missing",
     bookId: null,
-    coverModified: 0,
+    coverModified: "0",
     coverSize: 0,
     completed: false,
     currentPage: 0,

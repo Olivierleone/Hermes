@@ -16,7 +16,7 @@ type ChronologyIssueLocation struct {
 	CoverPage        *int   `json:"coverPage"`
 	Evidence         string `json:"evidence,omitempty"`
 	CollectedEdition bool   `json:"collectedEdition"`
-	SourceModified   int64  `json:"sourceModified"`
+	SourceModified   int64  `json:"sourceModified,string"`
 	SourceSize       int64  `json:"sourceSize"`
 }
 

@@ -53,11 +53,32 @@ func (a *API) issueCover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var selected *database.IssueEdition
+
+	// Prefer a deliberate manual cover selection.
 	for i := range editions {
 		e := &editions[i]
-		if e.Status != "stale" && e.Status != "conflict" && e.CoverPage != nil && (r.URL.Query().Get("book") == "" || r.URL.Query().Get("book") == e.BookID) {
+		if e.Status != "stale" &&
+			e.CoverPage != nil &&
+			e.CoverEvidence == "manual" &&
+			(r.URL.Query().Get("book") == "" ||
+				r.URL.Query().Get("book") == e.BookID) {
 			selected = e
 			break
+		}
+	}
+
+	// Otherwise retain the existing verified cover selection.
+	if selected == nil {
+		for i := range editions {
+			e := &editions[i]
+			if e.Status != "stale" &&
+				e.Status != "conflict" &&
+				e.CoverPage != nil &&
+				(r.URL.Query().Get("book") == "" ||
+					r.URL.Query().Get("book") == e.BookID) {
+				selected = e
+				break
+			}
 		}
 	}
 	if selected == nil {

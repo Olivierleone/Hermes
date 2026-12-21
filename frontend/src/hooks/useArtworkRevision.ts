@@ -69,7 +69,7 @@ export function useArtworkRevision(id: string): string {
 /** Returns a cover URL that reacts to manual artwork changes. */
 export function useArtworkUrl(
   id: string,
-  modified: number,
+  modified: string,
   size: number
 ): string {
   const revision = useArtworkRevision(id);

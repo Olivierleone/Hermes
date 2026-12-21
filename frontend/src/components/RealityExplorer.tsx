@@ -26,7 +26,7 @@ type Props = {
   onOpen: (book: Book) => void;
   onTimeline?: () => void;
   onOrders?: () => void;
-  artwork?: {coverBookId:string;coverModified:number;coverSize:number};
+  artwork?: {coverBookId:string;coverModified:string;coverSize:number};
 };
 
 const PAGE_SIZE = 48;

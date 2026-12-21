@@ -117,7 +117,7 @@ type IssueEdition struct {
 	StartEvidence    string `json:"startEvidence"`
 	EndEvidence      string `json:"endEvidence"`
 	CoverEvidence    string `json:"coverEvidence"`
-	Modified         int64  `json:"modified"`
+	Modified         int64  `json:"modified,string"`
 	Size             int64  `json:"size"`
 	PageCount        int    `json:"pageCount"`
 	Status           string `json:"status"`
@@ -140,7 +140,7 @@ type JourneyStep struct {
 type JourneyResume struct {
 	BookID   string `json:"bookId"`
 	Page     int    `json:"page"`
-	Modified int64  `json:"modified"`
+	Modified int64  `json:"modified,string"`
 	Size     int64  `json:"size"`
 }
 

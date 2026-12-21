@@ -21,7 +21,7 @@ type UniverseSummary struct {
 	ReadingCount   int    `json:"readingCount"`
 	TimelineCount  int    `json:"timelineCount"`
 	CoverBookID    string `json:"coverBookId"`
-	CoverModified  int64  `json:"coverModified"`
+	CoverModified  int64  `json:"coverModified,string"`
 	CoverSize      int64  `json:"coverSize"`
 }
 

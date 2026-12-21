@@ -18,7 +18,11 @@ func GetIssueEditions(ctx context.Context, db *sql.DB, id string) ([]IssueEditio
 
 // loadIssueEditions batches the bounded visible page. No per-issue archive or
 // database requests are needed. Explicit corrections override automatic evidence.
-func loadIssueEditions(ctx context.Context, db *sql.DB, ids []string) (map[string][]IssueEdition, error) {
+type issueEditionQuerier interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}
+
+func loadIssueEditions(ctx context.Context, db issueEditionQuerier, ids []string) (map[string][]IssueEdition, error) {
 	result := map[string][]IssueEdition{}
 	if len(ids) == 0 {
 		return result, nil
@@ -157,7 +161,15 @@ func loadIssueEditions(ctx context.Context, db *sql.DB, ids []string) (map[strin
 		err = rows.Err()
 	}
 	rows.Close()
-	return result, err
+	if err != nil {
+		return result, err
+	}
+
+	if err := applyIssueCoverPageOverrides(ctx, db, result, marks, args); err != nil {
+		return result, err
+	}
+
+	return result, nil
 }
 
 // SaveIssueSegment validates a deliberate administrator correction against the

@@ -11,7 +11,7 @@ import {
 export type ReaderEntry = {
   journey?: import("./journeyApi").JourneyContext;
   page: number;
-  sourceModified: number;
+  sourceModified: string;
   sourceSize: number;
 };
 
@@ -23,7 +23,7 @@ export type Book = {
   relativePath: string;
   format: string;
   size: number;
-  modified: number;
+  modified: string;
   pageCount: number;
   currentPage: number;
   completed: boolean;
@@ -118,7 +118,7 @@ export function getBook(id: string, signal?: AbortSignal) {
  * @param size - File size in bytes.
  * @returns Relative cover URL.
  */
-export function coverUrl(id: string, modified: number, size: number) {
+export function coverUrl(id: string, modified: string, size: number) {
   return `/api/books/${encodeURIComponent(id)}/cover?v=${modified}-${size}-1`;
 }
 
@@ -634,7 +634,7 @@ export type SeriesSummary = {
   completedCount: number;
   readingCount: number;
   coverBookId: string;
-  coverModified: number;
+  coverModified: string;
   coverSize: number;
 };
 

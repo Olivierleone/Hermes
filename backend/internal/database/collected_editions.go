@@ -30,7 +30,7 @@ type CollectedEdition struct {
 	BookID         string           `json:"bookId"`
 	Source         string           `json:"source"`
 	Reference      string           `json:"reference"`
-	SourceModified int64            `json:"sourceModified"`
+	SourceModified int64            `json:"sourceModified,string"`
 	SourceSize     int64            `json:"sourceSize"`
 	Issues         []CollectedIssue `json:"issues"`
 }

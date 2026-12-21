@@ -16,6 +16,7 @@ func (a *API) registerJourneyRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/journeys/{id}/resume/{step}", a.saveJourneyResume)
 	mux.HandleFunc("GET /api/issues/{id}/editions", a.issueEditions)
 	mux.HandleFunc("PUT /api/issues/{id}/segments", a.saveIssueSegment)
+	mux.HandleFunc("PUT /api/issues/{id}/cover", a.saveIssueCoverPage)
 	mux.HandleFunc("GET /api/issues/{id}/cover", a.issueCover)
 	mux.HandleFunc("PUT /api/issues/{id}/artwork", a.issueArtwork)
 	mux.HandleFunc("DELETE /api/issues/{id}/artwork", a.issueArtwork)
@@ -140,5 +141,22 @@ func (a *API) saveIssueSegment(w http.ResponseWriter, r *http.Request) {
 		journeyFailure(w, err)
 		return
 	}
+	writeJSON(w, 200, map[string]bool{"ok": true})
+}
+
+func (a *API) saveIssueCoverPage(w http.ResponseWriter, r *http.Request) {
+	var body database.IssueCoverPageOverride
+
+	if !decodeAuth(w, r, &body) {
+		return
+	}
+
+	if err := database.SaveIssueCoverPage(
+		r.Context(), a.db, r.PathValue("id"), body,
+	); err != nil {
+		journeyFailure(w, err)
+		return
+	}
+
 	writeJSON(w, 200, map[string]bool{"ok": true})
 }

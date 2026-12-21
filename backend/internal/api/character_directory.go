@@ -26,7 +26,7 @@ type directoryCharacter struct {
 type characterBook struct {
 	ID       string `json:"id"`
 	Title    string `json:"title"`
-	Modified int64  `json:"modified"`
+	Modified int64  `json:"modified,string"`
 	Size     int64  `json:"size"`
 }
 

@@ -31,7 +31,7 @@ const node: ChronologyNode = {
   sourceReference: "",
   matchStatus: "matched",
   bookId: "omnibus",
-  coverModified: 100,
+  coverModified: "100",
   coverSize: 5000,
   collectedEdition: true,
   completed: false,
@@ -47,7 +47,7 @@ const location: ChronologyIssueLocation = {
   coverPage: 9,
   evidence: "explicit_issue_folder",
   collectedEdition: true,
-  sourceModified: 100,
+  sourceModified: "100",
   sourceSize: 5000,
 };
 
@@ -79,7 +79,7 @@ describe("original issue preview", () => {
   it("rejects a changed archive timestamp", () => {
     expect(resolveIssuePreview(node, {
       ...location,
-      sourceModified: 101,
+      sourceModified: "101",
     })).toBeNull();
   });
 

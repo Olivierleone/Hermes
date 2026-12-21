@@ -64,7 +64,10 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
    }
  }, [admin, tab]);
  const [issues,setIssues]=useState<JourneyStep[]>([]);const [offset,setOffset]=useState(0);const [revision,setRevision]=useState(0);const [error,setError]=useState("");const [loading,setLoading]=useState(true);
- useEffect(()=>{const controller=new AbortController();setLoading(true);void authFetch(`/api/books/${encodeURIComponent(book.id)}/issues/prepare?offset=${offset}`,{method:"POST",signal:controller.signal}).then(async r=>{if(!r.ok)throw new Error("Unable to load contained issues");const data=await r.json();if(!controller.signal.aborted)setIssues(data);}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();},[book.id,offset,revision]);
+ const [loadedIssuePage,setLoadedIssuePage]=useState("");
+ const issuePageKey = JSON.stringify([book.id,offset]);
+ const refreshingIssues = loading && loadedIssuePage === issuePageKey;
+ useEffect(()=>{const controller=new AbortController();setLoading(true);void authFetch(`/api/books/${encodeURIComponent(book.id)}/issues/prepare?offset=${offset}`,{method:"POST",signal:controller.signal}).then(async r=>{if(!r.ok)throw new Error("Unable to load contained issues");const data=await r.json();if(!controller.signal.aborted){setIssues(data);setLoadedIssuePage(issuePageKey);}}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();},[book.id,offset,revision]);
  useEffect(() => {
    setSuggestionResult(null);
    setSuggestionError("");
@@ -99,7 +102,7 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
    });
 
    return () => controller.abort();
- }, [admin,tab,book.id,book.modified,book.size,book.pageCount,revision]);
+ }, [admin,tab,book.id,book.modified,book.size,book.pageCount]);
 
  async function open(e:IssueEdition){try{const current=await getBook(e.bookId);if(e.status!=="verified"||e.pageStart===null||current.modified!==e.modified||current.size!==e.size)throw new Error("Location changed. Revalidate the mapping.");onOpen({...current,readerEntry:{page:e.pageStart,sourceModified:e.modified,sourceSize:e.size}});}catch(e){setError(e instanceof Error?e.message:"Unable to open issue");}}
  return <section className="collection-issue-navigator"><div className="collection-edition-breadcrumb">
@@ -286,7 +289,7 @@ export default function CollectionIssueNavigator({book,onOpen,onClose}: {book:Bo
     )}
     <span>Original publications</span>
   </div>
-  {error&&<p role="alert">{error}</p>}{loading?<p role="status">Loading sourced contents…</p>:issues.length===0?<p>No documented contained issues on this page. No page ranges have been inferred.</p>:<div className="collection-issue-grid">{[...issues].sort((a, b) =>
+  {error&&<p role="alert">{error}</p>}{(loading&&!refreshingIssues)||loadedIssuePage!==issuePageKey?<p role="status">Loading sourced contents…</p>:issues.length===0?<p>No documented contained issues on this page. No page ranges have been inferred.</p>:<div className="collection-issue-grid">{[...issues].sort((a, b) =>
       a.comic.series.localeCompare(b.comic.series, "en", {numeric: true}) ||
       a.comic.number.localeCompare(b.comic.number, "en", {numeric: true}) ||
       a.position - b.position

@@ -54,7 +54,7 @@ export default function ReadingOrderCover({
 
   const cover = useCover(
     current?.id ?? "",
-    current?.modified ?? 0,
+    current?.modified ?? "0",
     current?.size ?? 0,
     Boolean(current && !missing),
   );

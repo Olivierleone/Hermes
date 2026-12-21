@@ -7,7 +7,7 @@ type Props = Omit<
   "src"
 > & {
   bookId: string;
-  modified: number;
+  modified: string;
   size: number;
 };
 

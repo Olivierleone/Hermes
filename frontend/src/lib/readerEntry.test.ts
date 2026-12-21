@@ -15,7 +15,7 @@ const book: Book = {
   relativePath: "Example.cbz",
   format: "cbz",
   size: 5000,
-  modified: 100,
+  modified: "100",
   pageCount: 800,
   currentPage: 250,
   completed: false,
@@ -28,7 +28,7 @@ const location: ChronologyIssueLocation = {
   pageStart: 141,
   coverPage: 142,
   collectedEdition: true,
-  sourceModified: 100,
+  sourceModified: "100",
   sourceSize: 5000,
 };
 
@@ -36,7 +36,7 @@ describe("direct issue reading", () => {
   it("opens the issue start rather than the cover", () => {
     expect(createIssueReaderEntry(book, location)).toEqual({
       page: 141,
-      sourceModified: 100,
+      sourceModified: "100",
       sourceSize: 5000,
     });
   });
@@ -60,7 +60,7 @@ describe("direct issue reading", () => {
   it("rejects changed source fingerprints", () => {
     expect(createIssueReaderEntry(book, {
       ...location,
-      sourceModified: 101,
+      sourceModified: "101",
     })).toBeNull();
 
     expect(createIssueReaderEntry(book, {
@@ -122,7 +122,7 @@ describe("direct issue reading", () => {
 
     expect(() => resolveReaderEntry({
       ...book,
-      modified: 101,
+      modified: "101",
     }, {
       completed: false,
       currentPage: 250,

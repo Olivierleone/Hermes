@@ -31,7 +31,7 @@ export type CoverDisplayState =
  */
 export function useCover(
   id: string,
-  modified: number,
+  modified: string,
   size: number,
   enabled: boolean
 ) {

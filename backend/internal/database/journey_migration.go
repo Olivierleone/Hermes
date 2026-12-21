@@ -91,6 +91,19 @@ CREATE TABLE IF NOT EXISTS issue_cover_overrides (
  evidence TEXT NOT NULL DEFAULT 'manual_upload',
  updated_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
+CREATE TABLE IF NOT EXISTS issue_cover_page_overrides (
+ issue_id TEXT NOT NULL REFERENCES issue_identities(id),
+ book_id TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+ segment INTEGER NOT NULL CHECK(segment BETWEEN 1 AND 1000),
+ cover_page INTEGER NOT NULL CHECK(cover_page >= 1),
+ source_modified INTEGER NOT NULL,
+ source_size INTEGER NOT NULL,
+ updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
+ PRIMARY KEY(issue_id, book_id, segment)
+);
+CREATE INDEX IF NOT EXISTS idx_issue_cover_page_book
+ ON issue_cover_page_overrides(book_id);
+
 CREATE TABLE IF NOT EXISTS user_journey_resume (
  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  journey_id TEXT NOT NULL,

@@ -37,7 +37,7 @@ type ChronologyNode struct {
 	SourceReference    string  `json:"sourceReference"`
 	MatchStatus        string  `json:"matchStatus"`
 	BookID             *string `json:"bookId"`
-	CoverModified      int64   `json:"coverModified"`
+	CoverModified      int64   `json:"coverModified,string"`
 	CoverSize          int64   `json:"coverSize"`
 	CollectedEdition   bool    `json:"collectedEdition"`
 	Completed          bool    `json:"completed"`

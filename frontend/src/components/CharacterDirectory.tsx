@@ -15,7 +15,7 @@ interface DirectoryCharacter {
 interface CharacterBook {
   id: string;
   title: string;
-  modified: number;
+  modified: string;
   size: number;
 }
 

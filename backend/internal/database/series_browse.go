@@ -13,7 +13,7 @@ type SeriesSummary struct {
 	CompletedCount int    `json:"completedCount"`
 	ReadingCount   int    `json:"readingCount"`
 	CoverBookID    string `json:"coverBookId"`
-	CoverModified  int64  `json:"coverModified"`
+	CoverModified  int64  `json:"coverModified,string"`
 	CoverSize      int64  `json:"coverSize"`
 }
 

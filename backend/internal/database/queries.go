@@ -13,7 +13,7 @@ type BookRecord struct {
 	RelativePath string `json:"relativePath"`
 	Format       string `json:"format"`
 	Size         int64  `json:"size"`
-	Modified     int64  `json:"modified"`
+	Modified     int64  `json:"modified,string"`
 	PageCount    int    `json:"pageCount"`
 	CurrentPage  int    `json:"currentPage"`
 	Completed    bool   `json:"completed"`
