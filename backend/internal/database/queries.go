@@ -94,6 +94,15 @@ func ListBooksForUser(userID string,
 	countJoin := ""
 	if len(status) > 0 {
 		switch strings.ToLower(status[0]) {
+		case "favourites":
+			if userID == "" {
+				return result, ErrFavouriteAccount
+			}
+			conditions = append(conditions, `EXISTS (
+                SELECT 1 FROM user_favourites f
+                WHERE f.user_id = ? AND f.book_id = books.id
+            )`)
+			args = append(args, userID)
 		case "unread":
 			conditions = append(conditions, "account_progress.book_id IS NULL")
 			countJoin = progressJoin

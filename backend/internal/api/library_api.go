@@ -98,6 +98,8 @@ func (a *API) registerPrivate(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/books/{id}/page/{index}", a.page)
 	mux.HandleFunc("POST /api/books/{id}/prepare", a.prepareArchive)
 	mux.HandleFunc("GET /api/books/{id}/progress", a.getProgress)
+	mux.HandleFunc("GET /api/favourites", a.listFavourites)
+	mux.HandleFunc("PUT /api/books/{id}/favourite", a.saveFavourite)
 	mux.HandleFunc("PUT /api/books/{id}/progress", a.saveProgress)
 	mux.HandleFunc("POST /api/books/{id}/complete", a.completeBook)
 	mux.HandleFunc("DELETE /api/books/{id}/progress", a.resetProgress)

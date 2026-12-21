@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import LibraryPage from "./pages/LibraryPage";
 import ReaderPage from "./pages/ReaderPage";
 import AuthGate from "./components/AuthGate";
+import FavouritesProvider from "./components/FavouritesProvider";
 import type { Book } from "./lib/api";
 import "./style.css";
 import "./library.css";
@@ -67,4 +68,4 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<AuthGate><App /></AuthGate>);
+createRoot(document.getElementById("root")!).render(<AuthGate><FavouritesProvider><App /></FavouritesProvider></AuthGate>);

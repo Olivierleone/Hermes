@@ -46,6 +46,11 @@ func Open(filename string) (*sql.DB, error) {
 		return nil, fmt.Errorf("account migration: %w", err)
 	}
 
+	if err := migrateFavourites(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("favourites migration: %w", err)
+	}
+
 	if err := migrateLibraries(db); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("library migration: %w", err)

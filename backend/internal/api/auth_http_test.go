@@ -67,6 +67,106 @@ func TestAuthenticatedBoundary(t *testing.T) {
 	}
 	admin, ac := login("owner")
 	reader, rc := login("reader")
+
+	// Favourites must remain private to the authenticated account.
+	favouritePath := "/api/books/fixture/favourite"
+	favouriteInput := map[string]bool{"favourite": true}
+
+	if w := request("GET", "/api/favourites", nil, nil, "", ""); w.Code != 401 {
+		t.Fatal("anonymous favourites read accepted")
+	}
+
+	if w := request("PUT", favouritePath, favouriteInput, nil, "", ""); w.Code != 401 {
+		t.Fatal("anonymous favourite write accepted")
+	}
+
+	if w := request("PUT", favouritePath, favouriteInput, reader, "", "https://hermes.test"); w.Code != 403 {
+		t.Fatal("favourite write without CSRF accepted")
+	}
+
+	if w := request("PUT", favouritePath, favouriteInput, reader, rc, "https://evil.test"); w.Code != 403 {
+		t.Fatal("foreign favourite origin accepted")
+	}
+
+	if w := request("PUT", favouritePath, map[string]any{
+		"favourite": true,
+		"userId":    "admin",
+	}, reader, rc, "https://hermes.test"); w.Code != 400 {
+		t.Fatal("client-supplied favourite owner accepted")
+	}
+
+	if w := request("PUT", favouritePath, map[string]any{}, reader, rc, "https://hermes.test"); w.Code != 400 {
+		t.Fatal("missing favourite status accepted")
+	}
+
+	for i := 0; i < 2; i++ {
+		if w := request("PUT", favouritePath, favouriteInput, reader, rc, "https://hermes.test"); w.Code != 200 {
+			t.Fatalf("reader favourite save: %d %s", w.Code, w.Body)
+		}
+	}
+
+	checkFavourites := func(cookie *http.Cookie, expected int) {
+		t.Helper()
+
+		w := request("GET", "/api/favourites", nil, cookie, "", "")
+		var body struct {
+			BookIDs []string `json:"bookIds"`
+		}
+
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &body) != nil {
+			t.Fatalf("favourites response: %d %s", w.Code, w.Body)
+		}
+
+		if len(body.BookIDs) != expected {
+			t.Fatalf("incorrect favourites: %v", body.BookIDs)
+		}
+
+		if expected == 1 && body.BookIDs[0] != "fixture" {
+			t.Fatal("incorrect favourite book")
+		}
+
+		w = request("GET", "/api/books?status=favourites&limit=48", nil, cookie, "", "")
+
+		var page database.LibraryResult
+
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &page) != nil {
+			t.Fatalf("favourites page: %d %s", w.Code, w.Body)
+		}
+
+		if page.Total != expected || len(page.Books) != expected {
+			t.Fatal("incorrect favourites pagination")
+		}
+
+		if expected == 1 && page.Books[0].ID != "fixture" {
+			t.Fatal("incorrect favourite page book")
+		}
+	}
+
+	checkFavourites(reader, 1)
+	checkFavourites(admin, 0)
+
+	if w := request("PUT", favouritePath, favouriteInput, admin, ac, "https://hermes.test"); w.Code != 200 {
+		t.Fatalf("admin favourite save: %d %s", w.Code, w.Body)
+	}
+
+	checkFavourites(admin, 1)
+
+	for i := 0; i < 2; i++ {
+		if w := request("PUT", favouritePath, map[string]bool{
+			"favourite": false,
+		}, reader, rc, "https://hermes.test"); w.Code != 200 {
+			t.Fatalf("reader favourite removal: %d %s", w.Code, w.Body)
+		}
+	}
+
+	checkFavourites(reader, 0)
+	checkFavourites(admin, 1)
+
+	if w := request("PUT", "/api/books/missing/favourite", favouriteInput, reader, rc, "https://hermes.test"); w.Code != 404 {
+		t.Fatalf("missing favourite book: %d %s", w.Code, w.Body)
+	}
+
+	t.Log("FAVOURITES SECURITY AND ACCOUNT ISOLATION: PASS")
 	if w := request("POST", "/api/admin/users", map[string]string{"username": "new-reader", "password": "synthetic-password", "role": "reader"}, admin, ac, "https://hermes.test"); w.Code != 201 {
 		t.Fatalf("account creation %d %s", w.Code, w.Body)
 	}

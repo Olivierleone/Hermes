@@ -942,3 +942,34 @@ export async function prepareArchive(
     throw new Error(`Archive preparation failed: ${response.status}`);
   }
 }
+
+/** Retrieves all available favourite book IDs for the current account. */
+export function getFavourites(signal?: AbortSignal) {
+  return libraryRequest<{ bookIds: string[] }>(
+    "/api/favourites",
+    {
+      signal,
+      cache: "no-store",
+    }
+  );
+}
+
+/** Updates a personal favourite using the authenticated session. */
+export function saveFavourite(
+  id: string,
+  favourite: boolean
+) {
+  return libraryRequest<{
+    bookId: string;
+    favourite: boolean;
+  }>(
+    `/api/books/${encodeURIComponent(id)}/favourite`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ favourite }),
+    }
+  );
+}

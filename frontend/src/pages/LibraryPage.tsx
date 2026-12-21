@@ -6,6 +6,7 @@ import {
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import BookCard from "../components/BookCard";
+import { useFavourites } from "../components/FavouritesProvider";
 import HermesLogo from "../components/HermesLogo";
 import ContinueReading from "../components/ContinueReading";
 import RecentlyAdded from "../components/RecentlyAdded";
@@ -98,6 +99,7 @@ function libraryCacheKey(
 export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Props) {
   useReadingUniversePreload();
 
+  const favourites = useFavourites();
   const [books, setBooks] = useState<Book[]>([]);
   const [availableFormats, setAvailableFormats] = useState<string[]>([]);
   const bookCache = useRef(
@@ -132,10 +134,10 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
   const [search, setSearch] = useState(() => sessionStorage.getItem("hermes.library.search") || "");
   const [format, setFormat] = useState(() => sessionStorage.getItem("hermes.library.format") || "");
   const [status, setStatus] = useState(() => sessionStorage.getItem("hermes.library.status") || "");
-  const [view, setView] = useState<"home" | "library" | "reading" | "settings" | "series" | "universe">(() => {
+  const [view, setView] = useState<"home" | "library" | "reading" | "settings" | "series" | "universe" | "favourites">(() => {
     const saved = sessionStorage.getItem("hermes.library.view");
 
-    return saved === "library" || saved === "reading" || saved === "settings" || saved === "series" || saved === "universe" ? saved
+    return saved === "library" || saved === "reading" || saved === "settings" || saved === "series" || saved === "universe" || saved === "favourites" ? saved
       : "home";
   });
   const [page, setPage] = useState(() => Math.max(0, parseInt(sessionStorage.getItem("hermes.library.page") || "0", 10) || 0));
@@ -248,17 +250,20 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
   // Fetch books only while browsing a collection.
   // Cancel obsolete requests when navigation or filters change.
   useEffect(() => {
-    if (view !== "library") {
+    if (view !== "library" && view !== "favourites") {
       return;
     }
 
     const controller = new AbortController();
 
+    const effectiveStatus = view === "favourites" ? "favourites" : status;
+    const effectiveLibraryId = view === "favourites" ? "" : selectedLibraryId;
+
     const key = libraryCacheKey(
-      selectedLibraryId, search, format, status, page
+      effectiveLibraryId, search, format, effectiveStatus, page
     );
 
-    const cached = bookCache.current.get(key);
+    const cached = view === "favourites" ? undefined : bookCache.current.get(key);
     const searchChanged = previousSearch.current !== search;
     previousSearch.current = search;
 
@@ -279,8 +284,8 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           PAGE_SIZE,
           page * PAGE_SIZE,
           controller.signal,
-          status,
-          selectedLibraryId
+          effectiveStatus,
+          effectiveLibraryId
         );
 
         if (controller.signal.aborted) return;
@@ -336,7 +341,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
       clearTimeout(timer);
       controller.abort();
     };
-  }, [view, search, format, page, refreshKey, status, selectedLibraryId, librariesRefreshKey]);
+  }, [view, search, format, page, refreshKey, status, selectedLibraryId, librariesRefreshKey, view === "favourites" ? favourites.revision : 0]);
 
   useEffect(() => {
     sessionStorage.setItem("hermes.library.view", view);
@@ -395,6 +400,24 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
   /**
    * Opens global reading history without a collection selection.
    */
+  function goFavourites() {
+    setMobileNavOpen(false);
+    if (view === "favourites") return;
+
+    setSelectedLibraryId("");
+    setView("favourites");
+    setSearch("");
+    setFormat("");
+    setStatus("");
+    setPage(0);
+    setBooks([]);
+    setAvailableFormats([]);
+    setTotal(0);
+    setError("");
+    setLoading(true);
+    window.scrollTo(0, 0);
+  }
+
   function goReading() {
     setMobileNavOpen(false);
     setSelectedLibraryId("");
@@ -603,6 +626,22 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
         </button>
 
         <button
+          type="button"
+          className={view === "favourites"
+            ? "sidebar-active sidebar-library-item"
+            : "sidebar-link sidebar-library-item"}
+          aria-current={view === "favourites" ? "page" : undefined}
+          onClick={goFavourites}
+        >
+          <span className="sidebar-library-name">Favourites</span>
+          {favourites.ready && (
+            <span className="sidebar-library-count">
+              {favourites.ids.size.toLocaleString()}
+            </span>
+          )}
+        </button>
+
+        <button
           className={view === "reading" ? "sidebar-active" : "sidebar-link"}
           onClick={goReading}
         >
@@ -674,6 +713,18 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
       </aside>
 
       <main className="library-main" inert={mobileNavOpen}>
+        {favourites.error && (
+          <div className="library-message" role="alert">
+            <span>{favourites.error}</span>{" "}
+            <button
+              type="button"
+              disabled={favourites.pending.size > 0}
+              onClick={favourites.reload}
+            >
+              Retry
+            </button>
+          </div>
+        )}
         <PersistentUniverse active={view === "universe"}>
 <Suspense fallback={
             <div className="library-message">Loading Reading Universe...</div>
@@ -762,12 +813,12 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           />
         )}
 
-        {view === "library" && (
+        {(view === "library" || view === "favourites") && (
           <>
 
         <div className="library-heading">
           <div>
-            <h1>{selectedLibrary?.name ?? "Your library"}</h1>
+            <h1>{view === "favourites" ? "Favourites" : selectedLibrary?.name ?? "Your library"}</h1>
             <p>{total.toLocaleString()} books</p>
           </div>
         </div>
@@ -775,7 +826,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
         <div className="library-toolbar">
           <input
             className="search-input"
-            placeholder="Search your collection..."
+            placeholder={view === "favourites" ? "Search favourites..." : "Search your collection..."}
             value={search}
             onChange={e => {
               setSearch(e.target.value);
@@ -799,6 +850,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
           </div>
         </div>
 
+        {view !== "favourites" && (
         <div className="reading-status-filters format-filters">
           {[
             ["", "All statuses"],
@@ -818,16 +870,26 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
             </button>
           ))}
         </div>
+        )}
 
         {error ? (
           <div className="library-message">{error}</div>
         ) : loading ? (
           <div className="library-message">Loading library...</div>
         ) : books.length === 0 ? (
-          <div className="library-message">No books found.</div>
+                    <div className="library-message">
+            {view === "favourites" && !search && !format
+              ? "No favourites yet. Select the heart on any book to save it here."
+              : "No books found."}
+          </div>
         ) : (
           <div className="book-grid">
-            {books.map(book => (
+                        {books.filter(book =>
+              view !== "favourites" ||
+              !favourites.ready ||
+              favourites.ids.has(book.id) ||
+              favourites.pending.has(book.id)
+            ).map(book => (
               <BookCard
                 key={book.id}
                 book={book}

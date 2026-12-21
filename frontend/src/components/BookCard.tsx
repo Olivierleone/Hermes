@@ -1,3 +1,4 @@
+import { useFavourites } from "./FavouritesProvider";
 import MetadataEditor from "./MetadataEditor";
 import { isAdministrator } from "../lib/authSession";
 import { useArchivePreparation } from "../hooks/useArchivePreparation";
@@ -29,6 +30,10 @@ export default function BookCard({
   onOpen,
   onProgressChange,
 }: Props) {
+
+  const favourites = useFavourites();
+  const favourited = favourites.ids.has(book.id);
+  const favouritePending = favourites.pending.has(book.id);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [metadataOpen, setMetadataOpen] = useState(false);
@@ -202,6 +207,31 @@ export default function BookCard({
                 : ""}
           </span>
         </div>
+      </button>
+
+      <button
+        type="button"
+        className={`book-favourite-button${favourited ? " is-favourite" : ""}`}
+        aria-label={`${favourited ? "Remove from" : "Add to"} favourites: ${book.title}`}
+        aria-pressed={favourited}
+        aria-busy={favouritePending}
+        disabled={!favourites.ready || favouritePending}
+        title={favourited ? "Remove from favourites" : "Add to favourites"}
+        onClick={() => void favourites.toggle(book.id)}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill={favourited ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
+        </svg>
       </button>
 
       {readable && (

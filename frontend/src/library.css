@@ -3401,3 +3401,128 @@ button.library-brand:focus-visible {
     padding-left: 44px;
   }
 }
+
+/* HERMES_V7_FAVOURITES */
+
+.library-shell .book-favourite-button {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 9;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--theme-border);
+  border-radius: 8px;
+  background: var(--theme-raised);
+  color: var(--theme-text);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 150ms ease,
+    color 150ms ease,
+    background 150ms ease;
+}
+
+.book-card-wrapper:hover > .book-favourite-button,
+.book-card-wrapper:focus-within > .book-favourite-button,
+.library-shell .book-favourite-button.is-favourite {
+  opacity: 1;
+}
+
+.library-shell .book-favourite-button.is-favourite,
+.library-shell .book-favourite-button:hover:not(:disabled) {
+  color: var(--favourite-active, #ff526f);
+}
+
+.library-shell .book-favourite-button:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+.library-shell .book-favourite-button:disabled {
+  cursor: default;
+}
+
+.library-shell .book-favourite-button[aria-busy="true"] {
+  opacity: 0.65;
+}
+
+.book-card-wrapper:has(> .book-favourite-button)
+.book-card .book-completed {
+  top: 49px;
+  left: 8px;
+  right: auto;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .library-shell .book-favourite-button {
+    opacity: 1;
+    width: 40px;
+    height: 40px;
+  }
+
+  .book-card-wrapper:has(> .book-favourite-button)
+  .book-card .book-completed {
+    top: 55px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library-shell .book-favourite-button {
+    transition: none;
+  }
+}
+
+/* Favourite theme integration */
+
+.library-shell .book-favourite-button:hover:not(:disabled) {
+  background: var(--theme-surface);
+  border-color: var(--theme-accent);
+}
+
+.library-shell .book-favourite-button.is-favourite {
+  border-color: var(--favourite-active, #ff526f);
+}
+
+.library-shell[data-theme="comic-paper"] {
+  --favourite-active: #b91c1c;
+}
+
+.library-shell[data-theme="comic-paper"] .book-favourite-button {
+  border-width: 2px;
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 var(--theme-border);
+}
+
+.library-shell[data-theme="arcade"] {
+  --favourite-active: #ff476f;
+}
+
+.library-shell[data-theme="arcade"] .book-favourite-button {
+  border-radius: 0;
+}
+
+.library-shell[data-theme="olympian"] {
+  --favourite-active: #f07878;
+}
+
+.library-shell[data-theme="vaporwave"] {
+  --favourite-active: #ff9de2;
+}
+
+.library-shell[data-theme="gothic"] {
+  --favourite-active: #e76b87;
+}
+
+.library-shell[data-theme="blueprint"] {
+  --favourite-active: #ff9b9b;
+}
+
+.library-shell[data-theme="blueprint"] .book-favourite-button {
+  border-style: dashed;
+  border-radius: 0;
+}
