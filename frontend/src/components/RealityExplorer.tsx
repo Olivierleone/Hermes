@@ -11,6 +11,12 @@ import {
   type RealityIssuesResult,
 } from "../lib/universeApi";
 
+import {
+  readAtlasPreferences,
+  updateAtlasPreferences,
+} from "../lib/atlasPreferences";
+import { sessionEpoch } from "../lib/authSession";
+
 import "../reality.css";
 
 /** Contextual navigation exposed to the parent workspace. */
@@ -144,9 +150,14 @@ export default function RealityExplorer({
   refreshKey,
   onOpen,
 }: Props) {
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const [realityPage, setRealityPage] = useState(0);
+  const [initialAtlas] = useState(() =>
+    readAtlasPreferences(franchise),
+  );
+  const [atlasEpoch] = useState(() => sessionEpoch());
+
+  const [search, setSearch] = useState(initialAtlas.search);
+  const [query, setQuery] = useState(initialAtlas.search);
+  const [realityPage, setRealityPage] = useState(initialAtlas.page);
   const [discovery, setDiscovery] = useState<{
     identity: string;
     result: RealitySearchResult;
@@ -187,6 +198,18 @@ export default function RealityExplorer({
   }>>([]);
   const restoreScroll = useRef(false);
   const explorerRoot = useRef<HTMLElement>(null);
+
+  /** Saves the committed search and page as one navigation state. */
+  useEffect(() => {
+    updateAtlasPreferences(
+      franchise,
+      {
+        search: query,
+        page: realityPage,
+      },
+      atlasEpoch,
+    );
+  }, [franchise, query, realityPage, atlasEpoch]);
 
   useEffect(() => {
     onDepthChange(Boolean(selected));
@@ -464,6 +487,8 @@ export default function RealityExplorer({
           )}
 
           <PlanetaryAtlas
+            franchise={franchise}
+            discoveryIdentity={discoveryIdentity}
             refreshing={discoveryBusy}
             discoveryFailed={discoveryFailed}
             onRefresh={() => {

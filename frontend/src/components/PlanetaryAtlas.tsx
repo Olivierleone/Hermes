@@ -3,6 +3,11 @@ import RealityCharacters from "./RealityCharacters";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RealitySummary } from "../lib/universeApi";
 
+import {
+  readAtlasPreferences,
+  updateAtlasPreferences,
+} from "../lib/atlasPreferences";
+import { sessionEpoch } from "../lib/authSession";
 import "../atlas.css";
 
 // Positions are decorative, never chronology or relationship evidence.
@@ -115,10 +120,23 @@ export function atlasPosition(index: number, count: number) {
     y: 600 + Math.sin(angle) * (inner ? 245 : 430),
   };
 }
-export default function PlanetaryAtlas({realities, search, onSearchChange, discoveryFailed=false, onExplore, onTimeline, onOrders, onRefresh, refreshing=false}: {realities: RealitySummary[]; search: string; onSearchChange: (value: string) => void; discoveryFailed?: boolean; onExplore:(reality: RealitySummary)=>void; onTimeline?:()=>void; onOrders?:()=>void; onRefresh?:()=>void; refreshing?:boolean; artwork?: {coverBookId:string;coverModified:string;coverSize:number}}) {
+export default function PlanetaryAtlas({franchise, discoveryIdentity, realities, search, onSearchChange, discoveryFailed=false, onExplore, onTimeline, onOrders, onRefresh, refreshing=false}: {franchise: string; discoveryIdentity: string; realities: RealitySummary[]; search: string; onSearchChange: (value: string) => void; discoveryFailed?: boolean; onExplore:(reality: RealitySummary)=>void; onTimeline?:()=>void; onOrders?:()=>void; onRefresh?:()=>void; refreshing?:boolean; artwork?: {coverBookId:string;coverModified:string;coverSize:number}}) {
 
- const root=useRef<HTMLDivElement>(null);const [list,setList]=useState(false);
- const [selectedId,setSelectedId]=useState<number | null>(null);
+ const root = useRef<HTMLDivElement>(null);
+
+ const [initialAtlas] = useState(() =>
+   readAtlasPreferences(franchise),
+ );
+ const [atlasEpoch] = useState(() => sessionEpoch());
+
+ const [list, setList] = useState(initialAtlas.list);
+ const [selectedId, setSelectedId] = useState<number | null>(
+   initialAtlas.selectedId,
+ );
+ const [zoom, setZoom] = useState(initialAtlas.zoom);
+ const [pan, setPan] = useState(initialAtlas.pan);
+
+ const previousDiscovery = useRef(discoveryIdentity);
 
  const selected = useMemo(
    () => realities.find(r => r.id === selectedId) ?? null,
@@ -127,7 +145,7 @@ export default function PlanetaryAtlas({realities, search, onSearchChange, disco
 
  function setSelected(reality: RealitySummary) {
    setSelectedId(reality.id);
- }const [zoom,setZoom]=useState(1);const [pan,setPan]=useState({x:0,y:0});
+ }
  const drag=useRef<{x:number;y:number;left:number;top:number}|null>(null);const [error,setError]=useState("");
 
  // HERMES_ATLAS_STABLE_STATE_V1
@@ -152,6 +170,40 @@ export default function PlanetaryAtlas({realities, search, onSearchChange, disco
    return fallback;
  }, [realities]);
  const spaceRef = useRef<HTMLDivElement>(null);
+
+ /** Clears selection when navigating to another discovery page. */
+ useEffect(() => {
+   if (previousDiscovery.current !== discoveryIdentity) {
+     previousDiscovery.current = discoveryIdentity;
+     setSelectedId(null);
+   }
+ }, [discoveryIdentity]);
+
+ /** Discards unavailable selections after successful discovery. */
+ useEffect(() => {
+   if (
+     !refreshing &&
+     !discoveryFailed &&
+     selectedId !== null &&
+     !realities.some(reality => reality.id === selectedId)
+   ) {
+     setSelectedId(null);
+   }
+ }, [realities, selectedId, refreshing, discoveryFailed]);
+
+ /** Account storage already batches server preference writes. */
+ useEffect(() => {
+   updateAtlasPreferences(
+     franchise,
+     {
+       list,
+       selectedId,
+       zoom,
+       pan,
+     },
+     atlasEpoch,
+   );
+ }, [franchise, list, selectedId, zoom, pan, atlasEpoch]);
 
  useEffect(() => {
    const space = spaceRef.current;
@@ -281,7 +333,12 @@ export default function PlanetaryAtlas({realities, search, onSearchChange, disco
    {list?<div className="atlas-list">{filtered.map(r=><button key={r.id} onClick={()=>setSelected(r)}><strong>{r.designation||r.name}</strong><span>{r.name}</span><small>{r.issueCount.toLocaleString()} catalog associations · completion unknown</small></button>)}</div>:<div className="atlas-space" ref={spaceRef}>
 
     <svg viewBox="0 0 1700 1200" role="group" aria-label="Planetary reality atlas. Orbital placement is decorative." onPointerDown={e=>{if((e.target as Element).closest('[role="button"]'))return;e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,left:pan.x,top:pan.y};}} onPointerMove={e=>{if(drag.current){const bounds=e.currentTarget.getBoundingClientRect();
-const scale=Math.max(1700/bounds.width,1200/bounds.height);setPan({x:drag.current.left+(e.clientX-drag.current.x)*scale,y:drag.current.top+(e.clientY-drag.current.y)*scale});}}} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}} onLostPointerCapture={()=>{drag.current=null;}}>
+const scale=Math.max(1700/bounds.width,1200/bounds.height);setPan({
+  x: Math.max(-3400, Math.min(3400,
+    drag.current.left + (e.clientX-drag.current.x)*scale)),
+  y: Math.max(-2400, Math.min(2400,
+    drag.current.top + (e.clientY-drag.current.y)*scale)),
+});}}} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}} onLostPointerCapture={()=>{drag.current=null;}}>
      <defs><radialGradient id="atlas-planet" cx="30%" cy="25%"><stop offset="0" stopColor="var(--theme-accent)"/><stop offset=".42" stopColor="var(--theme-raised)"/><stop offset="1" stopColor="var(--theme-bg)"/></radialGradient><radialGradient id="atlas-hub"><stop stopColor="var(--theme-accent)" stopOpacity=".55"/><stop offset="1" stopColor="var(--theme-accent)" stopOpacity="0"/></radialGradient></defs>
      <g transform={`translate(${pan.x} ${pan.y}) translate(850 600) scale(${zoom}) translate(-850 -600)`}>
       <g className="atlas-orbits" aria-hidden="true">
