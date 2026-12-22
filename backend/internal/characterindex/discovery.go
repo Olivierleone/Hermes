@@ -69,6 +69,22 @@ func NewDiscoveryStore(
                 ON DELETE CASCADE
         );
 
+        CREATE TABLE IF NOT EXISTS character_discovery_identities (
+            book_id TEXT NOT NULL,
+            fingerprint TEXT NOT NULL,
+            gcd_id TEXT NOT NULL,
+            metron_id INTEGER NOT NULL CHECK(metron_id > 0),
+            PRIMARY KEY(book_id,gcd_id),
+            UNIQUE(book_id,metron_id),
+            FOREIGN KEY(book_id)
+                REFERENCES character_discovery_jobs(book_id)
+                ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS
+            idx_character_discovery_gcd
+        ON character_discovery_identities(gcd_id,book_id);
+
         CREATE INDEX IF NOT EXISTS
             idx_character_discovery_due
         ON character_discovery_jobs(
@@ -182,6 +198,15 @@ func (s *DiscoveryStore) Sync(
 	_, err = tx.ExecContext(ctx, `
         DELETE FROM character_issue_appearances
         WHERE book_id=? AND source='metron'
+    `, source.BookID)
+
+	if err != nil {
+		return false, err
+	}
+
+	_, err = tx.ExecContext(ctx, `
+        DELETE FROM character_discovery_identities
+        WHERE book_id=?
     `, source.BookID)
 
 	if err != nil {
@@ -317,17 +342,35 @@ func (s *DiscoveryStore) SaveResolved(
 	job DiscoveryJob,
 	ids []int,
 ) error {
+	return s.saveResolved(ctx, job, ids, nil)
+}
+
+func (s *DiscoveryStore) saveResolved(
+	ctx context.Context,
+	job DiscoveryJob,
+	ids []int,
+	identities []IssueIdentity,
+) error {
 	if err := validateIssueIDs(ids); err != nil {
 		return err
 	}
 
-	encoded, err := json.Marshal(ids)
+	if err := validatePersistedIdentities(ids, identities); err != nil {
+		return err
+	}
 
+	encoded, err := json.Marshal(ids)
 	if err != nil {
 		return err
 	}
 
-	return requireOne(s.db.ExecContext(ctx, `
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	err = requireOne(tx.ExecContext(ctx, `
         UPDATE character_discovery_jobs
         SET status='resolved',
             issue_ids_json=?,
@@ -356,6 +399,50 @@ func (s *DiscoveryStore) SaveResolved(
 		job.Fingerprint,
 		DiscoveryVersion,
 	))
+
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.ExecContext(ctx, `
+        DELETE FROM character_discovery_identities
+        WHERE book_id=?
+    `, job.BookID)
+
+	if err != nil {
+		return err
+	}
+
+	if len(identities) > 0 {
+		// A legacy backfill may have retained completed
+		// imports. Remove only issues absent from the
+		// newly verified provider identity set.
+		if err := pruneUnverifiedIssueImports(
+			ctx, tx, job.BookID, ids,
+		); err != nil {
+			return err
+		}
+	}
+
+	for _, identity := range identities {
+		_, err = tx.ExecContext(ctx, `
+            INSERT INTO character_discovery_identities (
+                book_id,fingerprint,gcd_id,metron_id
+            )
+            VALUES (?,?,?,?)
+        `,
+			job.BookID,
+			job.Fingerprint,
+			identity.GCDID,
+			identity.MetronID,
+		)
+
+		if err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
 }
 
 // Fail persists backoff without discarding resolved IDs.

@@ -40,7 +40,7 @@ export function clampAtlasZoom(zoom: number): number {
 }
 
 /**
- * Keeps the dimensional nexus inside the visible map.
+ * Allows exploration of the full map without panning beyond its bounds.
  * Zoomed-out maps remain centered.
  */
 export function clampAtlasPan(
@@ -49,15 +49,8 @@ export function clampAtlasPan(
 ): AtlasPoint {
   const scale = clampAtlasZoom(zoom);
 
-  const maxX = Math.min(
-    ATLAS_WIDTH * 0.4,
-    ATLAS_CENTER.x * Math.max(0, scale - 1),
-  );
-
-  const maxY = Math.min(
-    ATLAS_HEIGHT * 0.4,
-    ATLAS_CENTER.y * Math.max(0, scale - 1),
-  );
+  const maxX = ATLAS_CENTER.x * Math.max(0, scale - 1);
+  const maxY = ATLAS_CENTER.y * Math.max(0, scale - 1);
 
   return {
     x: clamp(finite(pan.x, 0), -maxX, maxX) || 0,

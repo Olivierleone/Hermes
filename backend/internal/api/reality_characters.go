@@ -12,7 +12,7 @@ import (
 )
 
 // realityCharacters returns character identities from
-// documented, locally matched standalone issues.
+// documented, locally matched standalone and collected issues.
 //
 // A comic's reality membership is not proof of a
 // character's native universe or specific incarnation.
@@ -92,17 +92,17 @@ func (a *API) realityCharacters(
 	matchedIssues := 0
 	indexedIssues := 0
 
-	for _, owner := range ownership {
+	for issueIndex, owner := range ownership {
 		if ctx.Err() != nil {
 			return
 		}
 
-		// Never promote an entire omnibus's character
+		// Match individual issues, never an entire omnibus's character
 		// list into the selected reality.
 		if owner.BookID == "" ||
-			owner.CollectedEdition ||
+			issueIndex >= len(page.Issues) ||
 			owner.Status != "matched" ||
-			seenBooks[owner.BookID] {
+			(!owner.CollectedEdition && seenBooks[owner.BookID]) {
 			continue
 		}
 
@@ -131,7 +131,7 @@ func (a *API) realityCharacters(
 		}
 
 		if !supported ||
-			len(source.References) != 1 {
+			(!owner.CollectedEdition && len(source.References) != 1) {
 			continue
 		}
 
@@ -168,6 +168,94 @@ func (a *API) realityCharacters(
 		}
 
 		if completed != 1 {
+			continue
+		}
+
+		if owner.CollectedEdition {
+			issue := page.Issues[issueIndex]
+			catalog := references[issueIndex]
+
+			// Require both catalog identity and corroborating
+			// metadata. Numeric equality alone is insufficient.
+			if issue.ID < 1 ||
+				catalog.StartYear == nil ||
+				catalog.Publisher == "" ||
+				catalog.Series == "" ||
+				catalog.Number == "" {
+				continue
+			}
+
+			gcdID := strconv.FormatInt(issue.ID, 10)
+			candidates := make([]database.ComicMatchCandidate, 0)
+
+			for _, ref := range source.References {
+				if ref.GCDID != gcdID ||
+					ref.VariantOfID != "" ||
+					ref.CollectionRole == "cover_only" ||
+					(ref.NumberKind != "" &&
+						ref.NumberKind != "issue") ||
+					ref.StartYear == nil ||
+					ref.Publisher == "" {
+					continue
+				}
+
+				candidates = append(
+					candidates,
+					database.ComicMatchCandidate{
+						BookID:          book.ID,
+						Series:          ref.Series,
+						Number:          ref.Number,
+						NumberKind:      "issue",
+						Publisher:       ref.Publisher,
+						StartYear:       ref.StartYear,
+						RunVolume:       ref.RunVolume,
+						PublicationYear: ref.PublicationYear,
+					},
+				)
+			}
+
+			if len(candidates) != 1 {
+				continue
+			}
+
+			// Only original numbered issue references
+			// are eligible for the verified identity bridge.
+			catalog.NumberKind = "issue"
+
+			match := database.MatchComicCandidates(
+				catalog, candidates,
+			)
+
+			if match.Status != "matched" {
+				continue
+			}
+
+			characters, indexed, err :=
+				loadRealityIssueCharacters(
+					ctx, a.db, book.ID,
+					fingerprint, issue.ID,
+				)
+
+			if err != nil {
+				realityFailure(w, err)
+				return
+			}
+
+			if !indexed {
+				continue
+			}
+
+			indexedIssues++
+
+			for _, character := range characters {
+				if seen[character.ID] {
+					continue
+				}
+
+				seen[character.ID] = true
+				result = append(result, character)
+			}
+
 			continue
 		}
 

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { authFetch, sessionEpoch } from "../lib/authSession";
 import { getBook, type Book } from "../lib/api";
+import {
+  portraitRequestLimiter,
+  PORTRAIT_REQUEST_TIMEOUT,
+} from "../lib/portraitRequestLimiter";
 import "./book-characters.css";
 
 interface DirectoryCharacter {
@@ -32,6 +36,28 @@ interface BookPage {
 }
 
 export function DirectoryPortrait({
+    character,
+}: {
+    character: DirectoryCharacter;
+}) {
+    const identity = JSON.stringify([
+        sessionEpoch(),
+        character.id,
+        character.provider,
+        character.externalId,
+        character.portraitBookId,
+        character.hasPortrait,
+    ]);
+
+    return (
+        <DirectoryPortraitImage
+            key={identity}
+            character={character}
+        />
+    );
+}
+
+function DirectoryPortraitImage({
   character,
 }: {
   character: DirectoryCharacter;
@@ -68,7 +94,13 @@ export function DirectoryPortrait({
   useEffect(() => {
     setUrl("");
 
-    if (!visible || !character.hasPortrait) return;
+    if (
+      !visible ||
+      !character.hasPortrait ||
+      !character.portraitBookId ||
+      !Number.isSafeInteger(character.id) ||
+      character.id < 1
+    ) return;
 
     const controller = new AbortController();
     const generation = sessionEpoch();
@@ -77,35 +109,52 @@ export function DirectoryPortrait({
 
     async function load() {
       try {
-        const response = await authFetch(
-          `/api/books/${encodeURIComponent(character.portraitBookId)}` +
-          `/characters/${character.id}/portrait`,
-          {
-            signal: controller.signal,
-            cache: "no-store",
+        await portraitRequestLimiter.run(async () => {
+          if (
+            controller.signal.aborted ||
+            generation !== sessionEpoch()
+          ) return;
+
+          const timeout = setTimeout(
+            () => controller.abort(),
+            PORTRAIT_REQUEST_TIMEOUT
+          );
+
+          try {
+            const response = await authFetch(
+              `/api/books/${encodeURIComponent(character.portraitBookId)}` +
+              `/characters/${character.id}/portrait`,
+              {
+                signal: controller.signal,
+                cache: "no-store",
+              }
+            );
+
+            if (!response.ok) return;
+
+            if (
+              !response.headers
+                .get("content-type")
+                ?.startsWith("image/jpeg")
+            ) return;
+
+            const blob = await response.blob();
+
+            if (
+              controller.signal.aborted ||
+              generation !== sessionEpoch() ||
+              blob.size === 0 ||
+              blob.size > 10 * 1024 * 1024
+            ) return;
+
+            objectUrl = URL.createObjectURL(blob);
+            setUrl(objectUrl);
+          } finally {
+            clearTimeout(timeout);
           }
-        );
-
-        if (!response.ok) return;
-
-        if (
-          !response.headers
-            .get("content-type")
-            ?.startsWith("image/jpeg")
-        ) return;
-
-        const blob = await response.blob();
-
-        if (
-          controller.signal.aborted ||
-          generation !== sessionEpoch() ||
-          blob.size > 10 * 1024 * 1024
-        ) return;
-
-        objectUrl = URL.createObjectURL(blob);
-        setUrl(objectUrl);
+        }, controller.signal);
       } catch {
-        // Missing or unavailable artwork uses a placeholder.
+        // Unavailable artwork uses a placeholder.
       }
     }
 
@@ -136,6 +185,7 @@ export function DirectoryPortrait({
           className="hermes-character-portrait"
           alt={character.name}
           decoding="async"
+          onError={() => setUrl("")}
         />
       ) : (
         <div

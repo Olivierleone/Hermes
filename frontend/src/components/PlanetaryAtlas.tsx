@@ -1,4 +1,5 @@
 import RealityEncyclopedia from "./RealityEncyclopedia";
+import RealityComicPreview from "./RealityComicPreview";
 import RealityStatisticsPanel from "./RealityStatisticsPanel";
 // HERMES_SILENT_ATLAS_REFRESH
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -94,7 +95,7 @@ function realityLabel(reality: RealitySummary): string {
     !name ||
     name.toLowerCase() === reality.designation.toLowerCase()
   ) {
-    return `${reality.issueCount.toLocaleString()} associations`;
+    return "Documented reality";
   }
 
   return name.length > 27
@@ -112,6 +113,20 @@ export function planetArtwork(id: string | number): string {
   const index = (hash >>> 0) % PLANET_ARTWORK.length;
   return `/multiverse/${PLANET_ARTWORK[index]}`;
 }
+export function realityPlanetArtwork(
+  reality: RealitySummary,
+  realities: RealitySummary[] = [reality],
+): string {
+  const key = reality.artworkKey;
+
+  if (key && PLANET_ARTWORK.some(name => name === key)) {
+    return `/multiverse/${key}`;
+  }
+
+  return assignPlanetArtwork(realities).get(String(reality.id))
+    || planetArtwork(reality.id);
+}
+
 // HERMES_ATLAS_INTERACTION_V2
 export function atlasPosition(index: number, count: number) {
   const innerCount = Math.min(5, Math.ceil(count / 3));
@@ -131,7 +146,7 @@ export function atlasPosition(index: number, count: number) {
     y: 600 + Math.sin(angle) * (inner ? 245 : 430),
   };
 }
-export default function PlanetaryAtlas({franchise, discoveryIdentity, statisticsRevision, realities, search, onSearchChange, discoveryFailed=false, onExplore, onTimeline, onOrders, onRefresh, refreshing=false}: {franchise: string; discoveryIdentity: string; statisticsRevision: string; realities: RealitySummary[]; search: string; onSearchChange: (value: string) => void; discoveryFailed?: boolean; onExplore:(reality: RealitySummary)=>void; onTimeline?:()=>void; onOrders?:()=>void; onRefresh?:()=>void; refreshing?:boolean; artwork?: {coverBookId:string;coverModified:string;coverSize:number}}) {
+export default function PlanetaryAtlas({franchise, discoveryIdentity, statisticsRevision, realities, search, onSearchChange, discoveryFailed=false, onExplore, onOpenBook, onTimeline, onOrders, onRefresh, refreshing=false}: {franchise: string; discoveryIdentity: string; statisticsRevision: string; realities: RealitySummary[]; search: string; onSearchChange: (value: string) => void; discoveryFailed?: boolean; onExplore:(reality: RealitySummary)=>void; onOpenBook:(book: import("../lib/api").Book)=>void; onTimeline?:()=>void; onOrders?:()=>void; onRefresh?:()=>void; refreshing?:boolean; artwork?: {coverBookId:string;coverModified:string;coverSize:number}}) {
 
  const root = useRef<HTMLDivElement>(null);
 
@@ -416,7 +431,7 @@ export default function PlanetaryAtlas({franchise, discoveryIdentity, statistics
     </p>
   )}
   <div className="atlas-workspace">
-   {list?<div className="atlas-list">{filtered.map(r=><button key={r.id} onClick={()=>setSelected(r)}><strong>{r.designation||r.name}</strong><span>{r.name}</span><small>{r.issueCount.toLocaleString()} catalog associations · completion unknown</small></button>)}</div>:<div className="atlas-space" ref={spaceRef}>
+   {list?<div className="atlas-list">{filtered.map(r=><button key={r.id} onClick={()=>setSelected(r)}><strong>{r.designation||r.name}</strong><span>{r.name}</span><small>{realityLabel(r)}</small></button>)}</div>:<div className="atlas-space" ref={spaceRef}>
 
     <svg
       ref={svgRef}
@@ -547,7 +562,7 @@ export default function PlanetaryAtlas({franchise, discoveryIdentity, statistics
     DIMENSIONAL NEXUS
   </text>
 </g>
-      {nodes.map((r,i)=>{const p=atlasPosition(i,nodes.length);return <g key={r.id} transform={`translate(${p.x} ${p.y})`} role="button" tabIndex={0} aria-label={`${r.designation||r.name}, ${r.issueCount} catalog associations`} aria-pressed={selected?.id===r.id} className={`atlas-planet ${selected?.id===r.id?"is-selected":""}`} onClick={e=>{e.stopPropagation();setSelected(r);}}
+      {nodes.map((r,i)=>{const p=atlasPosition(i,nodes.length);return <g key={r.id} transform={`translate(${p.x} ${p.y})`} role="button" tabIndex={0} aria-label={`${r.designation||r.name}, ${realityLabel(r)}`} aria-pressed={selected?.id===r.id} className={`atlas-planet ${selected?.id===r.id?"is-selected":""}`} onClick={e=>{e.stopPropagation();setSelected(r);}}
 onDoubleClick={e=>{e.stopPropagation();onExplore(r);}}
 onPointerDown={e=>e.stopPropagation()}
 onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(r);}}}>
@@ -592,12 +607,43 @@ onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(r
 </p>
 
 {selected && (
+  <button
+    type="button"
+    className="journey-primary atlas-explore-primary"
+    onClick={() => onExplore(selected)}
+  >
+    Explore reality
+  </button>
+)}
+
+{selected && (
   <RealityEncyclopedia
     key={selected.id}
     reality={selected}
+    onOpenBook={onOpenBook}
   />
 )}
-{selected&&<><div className="atlas-stat"><strong>{selected.issueCount.toLocaleString()}</strong><span>catalog associations</span></div><button className="journey-primary" onClick={()=>onExplore(selected)}>Explore reality →</button>{onTimeline&&<button onClick={onTimeline}>Open franchise Timeline</button>}{onOrders&&<button onClick={onOrders}>Choose a Reading Order</button>}
+{selected && (
+  <RealityComicPreview
+    key={`${atlasEpoch}:${selected.id}:${statisticsRevision}`}
+    realityId={selected.id}
+    onExplore={() => onExplore(selected)}
+  />
+)}
+
+{selected&&<><div className="atlas-secondary-navigation">
+  <h4>Explore further</h4>
+  {onTimeline && (
+    <button type="button" onClick={onTimeline}>
+      Franchise timeline
+    </button>
+  )}
+  {onOrders && (
+    <button type="button" onClick={onOrders}>
+      Reading orders
+    </button>
+  )}
+</div>
 <RealityStatisticsPanel
   key={`${atlasEpoch}:${selected.id}:${statisticsRevision}`}
   realityId={selected.id}

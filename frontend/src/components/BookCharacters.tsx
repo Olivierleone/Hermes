@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { authFetch } from "../lib/authSession";
+import { DirectoryPortrait } from "./CharacterDirectory";
 import "./book-characters.css";
 
 export interface CharacterProfile {
@@ -28,45 +29,16 @@ function CharacterPortrait({
   bookId: string;
   character: CharacterProfile;
 }) {
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [bookId, character.id, character.hasPortrait]);
-
-  if (!character.hasPortrait || failed) {
-    return (
-      <div
-        className="hermes-character-placeholder"
-        aria-label="Portrait unavailable"
-      >
-        <svg
-          viewBox="0 0 48 48"
-          width="48"
-          height="48"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          aria-hidden="true"
-        >
-          <circle cx="24" cy="16" r="8" />
-          <path d="M8 42v-4c0-9 7-14 16-14s16 5 16 14v4" />
-        </svg>
-      </div>
-    );
-  }
-
   return (
-    <img
-      className="hermes-character-portrait"
-      src={
-        `/api/books/${encodeURIComponent(bookId)}` +
-        `/characters/${character.id}/portrait`
-      }
-      alt={character.name}
-      loading="lazy"
-      decoding="async"
-      onError={() => setFailed(true)}
+    <DirectoryPortrait
+      character={{
+        id: character.id,
+        name: character.name,
+        provider: character.provider,
+        externalId: character.externalId,
+        portraitBookId: bookId,
+        hasPortrait: character.hasPortrait,
+      }}
     />
   );
 }

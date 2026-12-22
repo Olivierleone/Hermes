@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { getBook, type Book } from "../lib/api";
 import { useCover } from "../hooks/useCover";
-import PlanetaryAtlas from "./PlanetaryAtlas";
+import PlanetaryAtlas, { realityPlanetArtwork } from "./PlanetaryAtlas";
 import RealityEncyclopedia from "./RealityEncyclopedia";
 import RealityStatisticsPanel from "./RealityStatisticsPanel";
 import {
@@ -104,7 +104,7 @@ function RealityComicCard({
         <span className={`reality-ownership ${
           owner.collectedEdition ? "is-collected" : ""
         }`}>
-          {ownershipLabel(issue)}
+          {owner.collectedEdition ? "Omnibus cover" : ownershipLabel(issue)}
         </span>
       </div>
 
@@ -184,6 +184,7 @@ export default function RealityExplorer({
     1, Math.ceil((currentDiscovery?.total ?? 0) / PAGE_SIZE),
   );
   const [selected, setSelected] = useState<RealitySummary | null>(null);
+  const [selectedArtwork, setSelectedArtwork] = useState("");
   const [issuePage, setIssuePage] = useState(0);
   const [issues, setIssues] = useState<RealityIssuesResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -360,6 +361,7 @@ export default function RealityExplorer({
     setLoading(true);
     setError("");
     setActionError("");
+    setSelectedArtwork(realityPlanetArtwork(reality, realities));
     setSelected(reality);
   }
 
@@ -375,6 +377,7 @@ export default function RealityExplorer({
     setIssues(null);
     setError("");
     setActionError("");
+    setSelectedArtwork("");
     setSelected(null);
   }
 
@@ -437,7 +440,7 @@ export default function RealityExplorer({
 
           <p>
             {selected
-              ? `${selected.name} - ${selected.issueCount.toLocaleString()} associated comics`
+              ? (selected.lore?.alternateName || selected.name)
               : "Discover documented alternate worlds and their comics."}
           </p>
         </div>
@@ -462,40 +465,46 @@ export default function RealityExplorer({
 
       {selected && (
         <div className="reality-detail-overview">
+          <div className="reality-world-hero">
+            <div className="reality-world-artwork">
+              <img
+                src={selectedArtwork || realityPlanetArtwork(selected)}
+                alt=""
+                decoding="async"
+              />
+            </div>
+
+            <div className="reality-world-identity">
+              <small>REALITY ENCYCLOPEDIA</small>
+              <h3>{selected.designation || selected.name}</h3>
+              <p>{selected.lore?.alternateName || selected.name}</p>
+
+              {selected.lore?.keyPublication && (
+                <div className="reality-world-publication">
+                  <small>Key publication</small>
+                  <strong>{selected.lore.keyPublication}</strong>
+                </div>
+              )}
+
+              <span className="reality-world-art-note">
+                Illustrative planetary artwork
+              </span>
+            </div>
+          </div>
           <section
             className="reality-detail-encyclopedia"
             aria-label="World encyclopedia"
           >
-            {selected.lore?.alternateName && (
-              <h3 className="reality-detail-alias">
-                {selected.lore.alternateName}
-              </h3>
-            )}
+
 
             <RealityEncyclopedia
               key={`${atlasEpoch}:${selected.id}`}
               reality={selected}
+              onOpenBook={onOpen}
             />
           </section>
 
-          <aside
-            className="reality-detail-collection"
-            aria-label="Collection overview"
-          >
-            <h3>Collection overview</h3>
 
-            <div className="reality-detail-count">
-              <strong>
-                {selected.issueCount.toLocaleString()}
-              </strong>
-              <span>Documented catalog associations</span>
-            </div>
-
-            <RealityStatisticsPanel
-              key={`${atlasEpoch}:${selected.id}:${refreshKey}:${revision}`}
-              realityId={selected.id}
-            />
-          </aside>
         </div>
       )}
 
@@ -553,6 +562,7 @@ export default function RealityExplorer({
             onSearchChange={setSearch}
             artwork={artwork}
             onExplore={selectReality}
+            onOpenBook={onOpen}
             onTimeline={onTimeline}
             onOrders={onOrders}
           />
@@ -604,7 +614,7 @@ export default function RealityExplorer({
           <div className="reality-page-summary">
             <span>{issues.total.toLocaleString()} catalog comics</span>
             <span>{ownedOnPage} matched on this page</span>
-            <span>Fictional dates not established here</span>
+
           </div>
 
           {issues.issues.length === 0 ? (
@@ -656,6 +666,18 @@ export default function RealityExplorer({
           </div>
         </>
       ) : null}
+
+      {selected && (
+        <section
+          className="reality-detail-statistics"
+          aria-label="Optional collection statistics"
+        >
+          <RealityStatisticsPanel
+            key={`${atlasEpoch}:${selected.id}:${refreshKey}:${revision}`}
+            realityId={selected.id}
+          />
+        </section>
+      )}
     </section>
   );
 }

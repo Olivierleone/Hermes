@@ -45,13 +45,13 @@ describe("Atlas viewport boundaries", () => {
     });
   });
 
-  it("keeps the nexus visible at maximum zoom", () => {
+  it("allows full map exploration at maximum zoom", () => {
     expect(clampAtlasPan({
       x: -9999,
       y: 9999,
     }, 2.5)).toEqual({
-      x: -680,
-      y: 480,
+      x: -1275,
+      y: 900,
     });
   });
 
@@ -68,7 +68,7 @@ describe("Atlas viewport boundaries", () => {
       pan: { x: 3400, y: -2400 },
     })).toEqual({
       zoom: 2,
-      pan: { x: 680, y: -480 },
+      pan: { x: 850, y: -600 },
     });
   });
 });
@@ -193,7 +193,7 @@ describe("Atlas zoom and movement", () => {
       { x: 9999, y: -9999 },
     )).toEqual({
       zoom: 2,
-      pan: { x: 680, y: -480 },
+      pan: { x: 850, y: -600 },
     });
   });
 
@@ -316,7 +316,79 @@ describe("Atlas pinch gestures", () => {
       [{ x: 9750, y: 9600 }, { x: 9950, y: 9600 }],
     )).toEqual({
       zoom: 2,
-      pan: { x: 680, y: 480 },
+      pan: { x: 850, y: 600 },
     });
+  });
+});
+
+describe("Full planetary map exploration", () => {
+  it.each([
+    { x: 0, y: 600 },
+    { x: 1700, y: 600 },
+    { x: 850, y: 0 },
+    { x: 850, y: 1200 },
+  ])("can reach map edge $x,$y", point => {
+    const viewport = zoomAtlasAt(
+      resetAtlasViewport(),
+      2.5,
+      point,
+    );
+
+    const screen = {
+      x: ATLAS_CENTER.x + viewport.pan.x +
+        (point.x - ATLAS_CENTER.x) * viewport.zoom,
+      y: ATLAS_CENTER.y + viewport.pan.y +
+        (point.y - ATLAS_CENTER.y) * viewport.zoom,
+    };
+
+    expect(screen.x).toBeCloseTo(point.x);
+    expect(screen.y).toBeCloseTo(point.y);
+  });
+
+  it.each([
+    { x: 140, y: 600 },
+    { x: 1560, y: 600 },
+    { x: 850, y: 170 },
+    { x: 850, y: 1030 },
+  ])("can bring outer planet $x,$y into view", point => {
+    const viewport = moveAtlas(
+      { zoom: 2.5, pan: { x: 0, y: 0 } },
+      {
+        x: (ATLAS_CENTER.x - point.x) * 2.5,
+        y: (ATLAS_CENTER.y - point.y) * 2.5,
+      },
+    );
+
+    const x = ATLAS_CENTER.x + viewport.pan.x +
+      (point.x - ATLAS_CENTER.x) * viewport.zoom;
+
+    const y = ATLAS_CENTER.y + viewport.pan.y +
+      (point.y - ATLAS_CENTER.y) * viewport.zoom;
+
+    expect(x).toBeGreaterThanOrEqual(94);
+    expect(x).toBeLessThanOrEqual(1700 - 94);
+    expect(y).toBeGreaterThanOrEqual(86);
+    expect(y).toBeLessThanOrEqual(1200 - 114);
+  });
+
+  it("keeps the map bounds covering the viewport", () => {
+    for (const zoom of [1, 1.5, 2, 2.5]) {
+      for (const direction of [-1, 1]) {
+        const pan = clampAtlasPan({
+          x: direction * 99999,
+          y: direction * 99999,
+        }, zoom);
+
+        const left = 850 + pan.x - 850 * zoom;
+        const right = 850 + pan.x + 850 * zoom;
+        const top = 600 + pan.y - 600 * zoom;
+        const bottom = 600 + pan.y + 600 * zoom;
+
+        expect(left).toBeLessThanOrEqual(0);
+        expect(right).toBeGreaterThanOrEqual(1700);
+        expect(top).toBeLessThanOrEqual(0);
+        expect(bottom).toBeGreaterThanOrEqual(1200);
+      }
+    }
   });
 });

@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   authFetch,
   sessionEpoch,
 } from "../lib/authSession";
 
 import { DirectoryPortrait } from "./CharacterDirectory";
+import RealityCharacterProfile from "./RealityCharacterProfile";
 
 interface RealityCharacter {
   id: number;
@@ -26,11 +27,60 @@ interface RealityCharacterPage {
 }
 
 export default function RealityCharacters({
+    realityId,
+  onOpenBook,
+}: {
+    realityId: number;
+  onOpenBook: (book: import("../lib/api").Book) => void;
+}) {
+    return (
+        <RealityCharacterGallery
+            key={`${sessionEpoch()}:${realityId}`}
+            realityId={realityId}
+            onOpenBook={onOpenBook}
+        />
+    );
+}
+
+function RealityCharacterGallery({
   realityId,
+  onOpenBook,
 }: {
   realityId: number;
+  onOpenBook: (book: import("../lib/api").Book) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
+  const [selectedCharacter, setSelectedCharacter] =
+    useState<RealityCharacter | null>(null);
+  const [activated, setActivated] = useState(false);
+  const galleryRef = useRef<HTMLElement>(null);
+
+  // Activate only when the gallery approaches the viewport.
+  useEffect(() => {
+    if (activated || !expanded) return;
+
+    const element = galleryRef.current;
+    if (!element) return;
+
+    if (!("IntersectionObserver" in window)) {
+      setActivated(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          setActivated(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "120px" }
+    );
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, [activated, expanded]);
   const [offset, setOffset] = useState(0);
   const [revision, setRevision] = useState(0);
 
@@ -47,7 +97,7 @@ export default function RealityCharacters({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded || !activated) return;
 
     const controller = new AbortController();
     const generation = sessionEpoch();
@@ -113,13 +163,29 @@ export default function RealityCharacters({
       }
     }
 
-    void load();
+    // Avoid unnecessary requests during rapid planet selection.
+    const timer = setTimeout(() => {
+      if (!controller.signal.aborted) {
+        void load();
+      }
+    }, 300);
 
-    return () => controller.abort();
-  }, [realityId, expanded, offset, revision]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [realityId, expanded, activated, offset, revision]);
 
   return (
-    <section className="atlas-indexed-characters">
+    <section ref={galleryRef} className="atlas-indexed-characters">
+      {selectedCharacter && (
+        <RealityCharacterProfile
+          key={`${sessionEpoch()}:${selectedCharacter.id}`}
+          character={selectedCharacter}
+          onOpenBook={onOpenBook}
+          onClose={() => setSelectedCharacter(null)}
+        />
+      )}
       <button
         type="button"
         className="hermes-character-toggle"
@@ -128,16 +194,16 @@ export default function RealityCharacters({
           setExpanded(value => !value)
         }
       >
-        <span>Characters in your comics</span>
+        <span>Character gallery</span>
         <span aria-hidden="true">
-          {expanded ? "-" : "+"}
+          {expanded ? "Hide" : "Show"}
         </span>
       </button>
 
       {expanded && (
         <>
           <p className="atlas-character-evidence">
-            From documented comic associations.
+            Characters appearing in your associated comics.
             Portraits are generic reference artwork,
             not verified reality-specific variants.
           </p>
@@ -157,13 +223,22 @@ export default function RealityCharacters({
             </div>
           )}
 
+          {!activated && (
+            <p className="atlas-character-evidence">
+              Character gallery loads when visible.
+            </p>
+          )}
+
           <div className="atlas-indexed-grid">
             {characters
               .slice(0, visibleLimit)
               .map(character => (
-                <article
+                <button type="button"
                   key={character.id}
                   className="atlas-indexed-card"
+                  aria-haspopup="dialog"
+                  aria-label={`View ${character.name} profile`}
+                  onClick={() => setSelectedCharacter(character)}
                 >
                   <div className="atlas-indexed-art">
                     <DirectoryPortrait
@@ -172,24 +247,24 @@ export default function RealityCharacters({
                   </div>
 
                   <strong>{character.name}</strong>
-                </article>
+                </button>
               ))}
           </div>
 
           {loading && (
             <p role="status">
-              Checking indexed comics...
+              Discovering associated characters...
             </p>
           )}
 
           {!loading &&
             !error &&
-            characters.length === 0 && (
+            page !== null && characters.length === 0 && (
               <p className="atlas-character-evidence">
                 No indexed characters found
                 in the catalog pages checked.
-                Omnibus appearances are not included
-                until exact issue matching is available.
+                Omnibus appearances require verified
+                issue identities and completed indexing.
               </p>
             )}
 
@@ -207,25 +282,28 @@ export default function RealityCharacters({
                 setVisibleLimit(value => value + 12)
               }
             >
-              Show more characters
+              Show 12 more characters
             </button>
           )}
 
-          {page?.hasMore && !loading && (
+          {page?.hasMore && !loading && !error && (
             <button
               type="button"
               onClick={() =>
                 setOffset(page.nextOffset)
               }
             >
-              Check more comics
+              Discover characters in more comics
             </button>
           )}
 
           <button
             type="button"
-            disabled={loading}
+            disabled={loading || !activated}
             onClick={() => {
+              setCharacters([]);
+              setPage(null);
+              setError("");
               setOffset(0);
               setVisibleLimit(12);
               setRevision(value => value + 1);

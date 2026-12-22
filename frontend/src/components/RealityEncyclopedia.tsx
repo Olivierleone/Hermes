@@ -4,15 +4,17 @@ import RealityCharacters from "./RealityCharacters";
 /** Presents sourced world information separately from local evidence. */
 export default function RealityEncyclopedia({
   reality,
+  onOpenBook,
 }: {
   reality: RealitySummary;
+  onOpenBook: (book: import("../lib/api").Book) => void;
 }) {
   const lore = reality.lore;
 
   return (
     <div className="atlas-encyclopedia">
       <section className="atlas-encyclopedia-section">
-        <h4>World encyclopedia</h4>
+        <h4>World history and lore</h4>
 
         {lore ? (
           <>
@@ -47,9 +49,18 @@ export default function RealityEncyclopedia({
         )}
       </section>
 
+      <section className="atlas-encyclopedia-section">
+        <h4>Characters from your collection</h4>
+        <RealityCharacters
+          key={reality.id}
+          realityId={reality.id}
+          onOpenBook={onOpenBook}
+        />
+      </section>
+
       {lore && lore.characters.length > 0 && (
         <section className="atlas-encyclopedia-section">
-          <h4>Documented characters</h4>
+          <h4>Documented inhabitants and characters</h4>
 
           <div className="atlas-character-grid">
             {lore.characters.map(name => (
@@ -72,13 +83,7 @@ export default function RealityEncyclopedia({
         </section>
       )}
 
-      <section className="atlas-encyclopedia-section">
-        <h4>Local character index</h4>
-        <RealityCharacters
-          key={reality.id}
-          realityId={reality.id}
-        />
-      </section>
+
     </div>
   );
 }

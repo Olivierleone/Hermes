@@ -259,6 +259,24 @@ func (a *API) characterIndexStep(
 		return err
 	}
 
+	if activity.Reader.Busy() {
+		return characterindex.ErrReaderActive
+	}
+
+	reopened, err := store.ReopenLegacyIdentityJob(
+		ctx, job, source,
+	)
+	if err != nil {
+		return err
+	}
+
+	if reopened {
+		job, err = store.Load(ctx, id)
+		if err != nil {
+			return err
+		}
+	}
+
 	if !job.Due(time.Now()) {
 		return nil
 	}
@@ -317,61 +335,37 @@ func (a *API) characterIndexStep(
 	}
 
 	if len(job.IssueIDs) == 0 {
-		var ids []int
+		var refs []omnibus.MetronSeriesReference
 
-		// Existing validated collection manifests can
-		// be reused without new catalog requests.
-		if len(source.References) > 1 {
-			collection, readErr :=
-				a.readArtworkCollection(
-					workCtx, book,
-				)
-
-			if readErr == nil {
-				cached, cacheErr :=
-					a.cachedCollectionArtwork(
-						workCtx, id, collection,
-					)
-
-				if cacheErr == nil {
-					for _, ref := range cached {
-						ids = append(ids, ref.MetronID)
-					}
-				}
-			}
+		if activity.Reader.Busy() {
+			return characterindex.ErrReaderActive
 		}
 
-		if len(ids) == 0 {
-			if len(source.References) == 1 {
-				ref, err :=
-					provider.ResolveIssueIdentity(
-						workCtx, source.References[0],
-					)
-
-				if err != nil {
-					return fail(err)
-				}
-
-				ids = []int{ref.MetronID}
-			} else {
-				refs, err :=
-					provider.ResolveCollectionIdentities(
-						workCtx, source.References,
-					)
-
-				if err != nil {
-					return fail(err)
-				}
-
-				for _, ref := range refs {
-					ids = append(ids, ref.MetronID)
-				}
+		// Character identities must come from strict
+		// metadata resolution, not artwork fallback matches.
+		if len(source.References) == 1 {
+			ref, err := provider.ResolveIssueIdentity(
+				workCtx, source.References[0],
+			)
+			if err != nil {
+				return fail(err)
 			}
+
+			refs = []omnibus.MetronSeriesReference{ref}
+		} else {
+			resolved, err := provider.ResolveCollectionIdentities(
+				workCtx, source.References,
+			)
+			if err != nil {
+				return fail(err)
+			}
+
+			refs = resolved
 		}
 
-		if len(ids) != len(source.References) {
+		if len(refs) == 0 {
 			return fail(errors.New(
-				"incomplete character issue resolution",
+				"empty character issue resolution",
 			))
 		}
 
@@ -385,19 +379,52 @@ func (a *API) characterIndexStep(
 			return characterindex.ErrReaderActive
 		}
 
-		if err := store.SaveResolved(
-			ctx, job, ids,
-		); err != nil {
-			return err
+		// Standalone metadata may legitimately lack
+		// a GCD identity. Preserve provider-only indexing
+		// without inventing a catalog association.
+		if len(source.References) == 1 &&
+			source.References[0].GCDID == "" {
+
+			original := source.References[0]
+
+			if original.CollectionRole == "cover_only" ||
+				original.VariantOfID != "" ||
+				len(refs) != 1 ||
+				refs[0].MetronID < 1 ||
+				refs[0].SeriesID < 1 ||
+				refs[0].Source != "metron" {
+				return fail(errors.New(
+					"invalid standalone character identity",
+				))
+			}
+
+			if err := store.SaveResolved(
+				workCtx, job, []int{refs[0].MetronID},
+			); err != nil {
+				return err
+			}
+		} else {
+			// Validate the complete eligible issue set.
+			// Cover-only and variant entries are excluded.
+			if _, err := characterindex.BuildIssueIdentities(
+				source.References, refs,
+			); err != nil {
+				return fail(err)
+			}
+
+			if err := store.SaveResolvedIdentities(
+				workCtx, job, source, refs,
+			); err != nil {
+				return err
+			}
 		}
 
-		// Resolution is persisted independently.
-		// Import character lists during subsequent passes.
 		log.Printf(
 			"Character discovery: resolved %d issues",
-			len(ids),
+			len(refs),
 		)
 
+		// Character ingestion continues on later passes.
 		return nil
 	}
 

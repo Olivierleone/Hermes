@@ -307,9 +307,9 @@ func (a *API) characterPortrait(
 		return
 	}
 
-	var key, digest string
+	const maxPortraitCandidates = 8
 
-	err = a.db.QueryRowContext(r.Context(), `
+	rows, err := a.db.QueryContext(r.Context(), `
         SELECT r.cache_key,r.content_sha256
         FROM character_references r
         WHERE r.character_id=?
@@ -332,15 +332,43 @@ func (a *API) characterPortrait(
                 AND a.source_size=b.size
           )
         ORDER BY r.id
-        LIMIT 1
-    `, characterID, book.ID).Scan(&key, &digest)
+        LIMIT 8
+    `, characterID, book.ID)
 
 	if err != nil {
-		if err == sql.ErrNoRows {
-			writeError(w, 404, "Portrait not found")
-		} else {
+		writeError(w, 503, "Portrait unavailable")
+		return
+	}
+
+	candidates := make(
+		[]portraitCandidate, 0, maxPortraitCandidates,
+	)
+
+	for rows.Next() {
+		var candidate portraitCandidate
+
+		if err := rows.Scan(
+			&candidate.key,
+			&candidate.digest,
+		); err != nil {
+			rows.Close()
 			writeError(w, 503, "Portrait unavailable")
+			return
 		}
+
+		candidates = append(candidates, candidate)
+	}
+
+	queryErr := rows.Err()
+	closeErr := rows.Close()
+
+	if queryErr != nil || closeErr != nil {
+		writeError(w, 503, "Portrait unavailable")
+		return
+	}
+
+	if len(candidates) == 0 {
+		writeError(w, 404, "Portrait not found")
 		return
 	}
 
@@ -353,11 +381,15 @@ func (a *API) characterPortrait(
 		return
 	}
 
-	data, err := readCharacterPortrait(
-		directory, key, digest,
+	data := selectCharacterPortrait(
+		r.Context(), directory, candidates,
 	)
 
-	if err != nil {
+	if r.Context().Err() != nil {
+		return
+	}
+
+	if len(data) == 0 {
 		writeError(w, 404, "Portrait not found")
 		return
 	}

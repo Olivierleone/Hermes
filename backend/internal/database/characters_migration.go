@@ -276,6 +276,22 @@ ON character_page_proposals(
                 ON DELETE CASCADE
         );
 
+        CREATE TABLE IF NOT EXISTS character_discovery_identities (
+            book_id TEXT NOT NULL,
+            fingerprint TEXT NOT NULL,
+            gcd_id TEXT NOT NULL,
+            metron_id INTEGER NOT NULL CHECK(metron_id > 0),
+            PRIMARY KEY(book_id,gcd_id),
+            UNIQUE(book_id,metron_id),
+            FOREIGN KEY(book_id)
+                REFERENCES character_discovery_jobs(book_id)
+                ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS
+            idx_character_discovery_gcd
+        ON character_discovery_identities(gcd_id,book_id);
+
         CREATE INDEX IF NOT EXISTS
             idx_character_discovery_due
         ON character_discovery_jobs(
