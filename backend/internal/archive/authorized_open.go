@@ -2,8 +2,10 @@ package archive
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"sync"
+	"time"
 
 	"hermes/internal/securefs"
 )
@@ -45,12 +47,30 @@ func OpenAuthorized(
 	size int64,
 	modified int64,
 ) (Book, error) {
+	started := time.Now()
+	last := started
+	var stages []string
+
+	mark := func(stage string) {
+		now := time.Now()
+		stages = append(stages, fmt.Sprintf("%s=%s", stage, now.Sub(last)))
+		last = now
+	}
+
+	defer func() {
+		if elapsed := time.Since(started); elapsed >= 250*time.Millisecond {
+			log.Printf("SLOW_ARCHIVE_OPEN | Total=%s | %v", elapsed, stages)
+		}
+	}()
+
 	root, err := securefs.OpenApprovedArchiveRoot(
 		source.RootPath,
 	)
 	if err != nil {
 		return nil, err
 	}
+
+	mark("approved_root")
 
 	success := false
 
@@ -70,13 +90,18 @@ func OpenAuthorized(
 		return nil, err
 	}
 
+	mark("verified_open")
+
 	info, err := file.Stat()
 	if err != nil {
 		file.Close()
 		return nil, err
 	}
 
+	mark("file_stat")
+
 	format, err := detectVerifiedFormat(file)
+	mark("format_detection")
 
 	if err != nil {
 		file.Close()
@@ -116,6 +141,8 @@ func OpenAuthorized(
 	if err != nil {
 		return nil, err
 	}
+
+	mark("archive_index_" + format)
 
 	success = true
 

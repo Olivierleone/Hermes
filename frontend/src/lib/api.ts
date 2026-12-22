@@ -1113,10 +1113,11 @@ export function getShowcaseArtwork(
 
 export function getShowcaseCandidates(
   id: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  visual = false
 ): Promise<ShowcaseCandidates> {
   return libraryRequest<ShowcaseCandidates>(
-    `${showcaseBase(id)}/candidates`,
+    `${showcaseBase(id)}/candidates${visual ? "?visual=1" : ""}`,
     { signal, cache: "no-store" }
   );
 }

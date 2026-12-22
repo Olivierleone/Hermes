@@ -39,33 +39,12 @@ type Props = {
 const PAGE_SIZE = 48;
 
 /** Loads Reading Universe only when its navigation view is opened. */
-// HERMES_V7_UNIVERSE_PRELOAD
+// HERMES_DEV15_ON_DEMAND_UNIVERSE
 const loadReadingUniverse = () => import("./ReadingUniversePage");
 const ReadingUniversePage = lazy(loadReadingUniverse);
 
 // HERMES_DEV115_COLLECTIONS
 const CollectionsPage = lazy(() => import("./CollectionsPage"));
-
-function useReadingUniversePreload() {
-  useEffect(() => {
-    const preload = () => {
-      void loadReadingUniverse().catch(() => {
-        // The normal lazy route handles loading failures.
-      });
-    };
-
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(preload, {
-        timeout: 2500,
-      });
-
-      return () => window.cancelIdleCallback(id);
-    }
-
-    const timer = window.setTimeout(preload, 1200);
-    return () => window.clearTimeout(timer);
-  }, []);
-}
 
 /**
  * Maximum number of cached library queries.
@@ -101,8 +80,6 @@ function libraryCacheKey(
  * @param props - Parent callbacks and refresh trigger.
  */
 export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Props) {
-  useReadingUniversePreload();
-
   const favourites = useFavourites();
   const [books, setBooks] = useState<Book[]>([]);
   const [availableFormats, setAvailableFormats] = useState<string[]>([]);
@@ -246,7 +223,7 @@ export default function LibraryPage({ onOpen, refreshKey, onProgressChange }: Pr
       });
 
     return () => controller.abort();
-  }, [librariesRefreshKey, refreshKey]);
+  }, [librariesRefreshKey]);
 
   // Retain cached pages during refresh. Fresh responses
   // replace cached results without unmounting visible cards.

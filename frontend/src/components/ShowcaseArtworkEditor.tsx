@@ -477,7 +477,8 @@ function SurfaceEditor({
   );
 
   return (
-    <div aria-busy={disabled}>
+    <div className="showcase-surface-editor" aria-busy={disabled}>
+      <div className="showcase-editor-content">
       <div className="artwork-source-toolbar">
         <div className="artwork-source-switch">
           <button
@@ -691,8 +692,8 @@ function SurfaceEditor({
                     (dimensions.width * crop.width) /
                     (dimensions.height * crop.height),
                   width: `${Math.min(
-                    240,
-                    300 * dimensions.width * crop.width /
+                    180,
+                    200 * dimensions.width * crop.width /
                       (dimensions.height * crop.height)
                   )}px`,
                 }}
@@ -714,8 +715,9 @@ function SurfaceEditor({
         </div>
       </div>
 
-      <div className="showcase-jacket-tools">
-        <h4>Wraparound jacket</h4>
+      <details className="showcase-editor-details">
+        <summary>Wraparound jacket</summary>
+        <div className="showcase-jacket-tools">
 
         <label>
           Panel order
@@ -767,7 +769,11 @@ function SurfaceEditor({
         </small>
       </div>
 
-      <div className="artwork-adjustments">
+      </details>
+
+      <details className="showcase-editor-details">
+        <summary>Advanced crop adjustments</summary>
+        <div className="artwork-adjustments">
         {(["width", "height", "x", "y"] as const).map(field => (
           <label key={field}>
             <span>
@@ -807,6 +813,8 @@ function SurfaceEditor({
         Select entire image
       </button>
 
+      </details>
+
       <p className="artwork-hint">
         Select an archive page or upload an original image.
         Drag the crop or adjust its dimensions.
@@ -814,6 +822,9 @@ function SurfaceEditor({
         The library cover and original archive are not modified.
       </p>
 
+      </div>
+
+      <div className="showcase-editor-actions">
       {error && <p role="alert" className="metadata-error">{error}</p>}
       {message && <p role="status" className="artwork-message">{message}</p>}
 
@@ -829,7 +840,7 @@ function SurfaceEditor({
           disabled={disabled || !assigned}
           onClick={reset}
         >
-          Restore default surface
+          Restore default
         </button>
 
         <button
@@ -840,6 +851,7 @@ function SurfaceEditor({
         >
           {saving ? "Saving..." : `Save ${labels[surface].toLowerCase()}`}
         </button>
+      </div>
       </div>
     </div>
   );

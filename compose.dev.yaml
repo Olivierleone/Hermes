@@ -1,0 +1,5 @@
+services:
+  hermes:
+    image: hermes:v0.7.0-dev
+    build:
+      context: .

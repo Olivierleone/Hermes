@@ -7,6 +7,11 @@ import {
 
 import {
   getShowcaseArtwork,
+  getShowcaseCandidates,
+  artworkPreviewUrl,
+  type ShowcaseCandidate,
+  getBookMetadata,
+  type MetadataResponse,
   showcaseImageUrl,
   type Book,
   type ShowcaseArtwork,
@@ -35,6 +40,10 @@ import {
 
 import { isAdministrator } from "../lib/authSession";
 import { ShowcaseArtworkEditor } from "./ShowcaseArtworkEditor";
+
+import { getGeneratedSpine } from "../lib/showcaseSpine";
+import { getGeneratedBack } from "../lib/showcaseBack";
+import { selectPresentationArtwork } from "../lib/showcaseSelection";
 
 import "../showcase.css";
 
@@ -99,6 +108,78 @@ function ShowcaseModel({ book }: { book: Book }) {
     book.pageCount >= 300 ? "hardcover" : "paperback"
   );
 
+  const [spineMetadata, setSpineMetadata] =
+    useState<MetadataResponse | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void getBookMetadata(book.id, controller.signal)
+      .then(result => {
+        if (!controller.signal.aborted &&
+            result.bookId === book.id) {
+          setSpineMetadata(result);
+        }
+      })
+      .catch(() => {
+        // Metadata is optional; keep the generated fallback.
+      });
+
+    return () => controller.abort();
+  }, [book.id]);
+
+  const generatedSpine = getGeneratedSpine(
+    book.title,
+    spineMetadata
+  );
+
+  const {
+    summary: backSummary,
+    creators: backCreators,
+  } = getGeneratedBack(spineMetadata);
+
+  const [automaticCandidates, setAutomaticCandidates] =
+    useState<ShowcaseCandidate[]>([]);
+
+  useEffect(() => {
+    function dismissOutside(event: PointerEvent) {
+      const menu = root.current?.querySelector<HTMLDetailsElement>(
+        ".showcase-more[open]"
+      );
+
+      if (!menu) return;
+
+      if (event.target instanceof Node &&
+          !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    }
+
+    function dismissEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+
+      const menu = root.current?.querySelector<HTMLDetailsElement>(
+        ".showcase-more[open]"
+      );
+
+      if (!menu) return;
+
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    }
+
+    document.addEventListener("pointerdown", dismissOutside, true);
+    document.addEventListener("keydown", dismissEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside, true);
+      document.removeEventListener("keydown", dismissEscape);
+    };
+  }, []);
+
+  const [automaticScanning, setAutomaticScanning] =
+    useState(false);
+
   const [artwork, setArtwork] = useState<ShowcaseArtwork[]>([]);
   const [artworkError, setArtworkError] = useState("");
   const [artworkLoading, setArtworkLoading] = useState(true);
@@ -147,8 +228,89 @@ function ShowcaseModel({ book }: { book: Book }) {
       entry => entry.surface === surface
     );
 
-    return item ? showcaseImageUrl(book.id, item) : "";
+    if (item) return showcaseImageUrl(book.id, item);
+
+    if (artworkLoading || artworkError) return "";
+
+    const candidate = selectPresentationArtwork(
+      automaticCandidates, surface, book.pageCount
+    );
+
+    return candidate ? artworkPreviewUrl(
+      book.id,
+      candidate.sourcePage,
+      "archive",
+      `${book.modified}-${book.size}-${candidate.sourcePage}`,
+    ) : "";
   }
+
+  useEffect(() => {
+    if (artworkLoading || artworkError || editorOpen) {
+      setAutomaticScanning(false);
+      return;
+    }
+
+    const missing = ["front", "spine", "back"].some(
+      surface => !artwork.some(item => item.surface === surface)
+    );
+
+    if (!missing) {
+      setAutomaticCandidates([]);
+      setAutomaticScanning(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    setAutomaticScanning(true);
+
+    void getShowcaseCandidates(
+      book.id,
+      controller.signal,
+      !artwork.some(item => item.surface === "back")
+    ).then(result => {
+      if (controller.signal.aborted) return;
+
+      if (
+        result.sourceModified !== book.modified ||
+        result.sourceSize !== book.size ||
+        !Array.isArray(result.candidates)
+      ) {
+        setAutomaticCandidates([]);
+        return;
+      }
+
+      setAutomaticCandidates(result.candidates);
+    }).catch(() => {
+      if (!controller.signal.aborted) {
+        setAutomaticCandidates([]);
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) {
+        setAutomaticScanning(false);
+      }
+    });
+
+    return () => controller.abort();
+  }, [
+    book.id,
+    book.modified,
+    book.size,
+    artwork,
+    artworkLoading,
+    artworkError,
+    editorOpen,
+  ]);
+
+  useEffect(() => {
+    if (!root.current) return;
+
+    root.current.dataset.automaticArtworkScanning =
+      String(automaticScanning);
+
+    root.current.dataset.automaticArtworkCandidates =
+      String(automaticCandidates.length);
+  }, [automaticScanning, automaticCandidates]);
 
   const frontTexture = useShowcaseImage(texturePath("front"));
   const spineTexture = useShowcaseImage(texturePath("spine"));
@@ -405,6 +567,7 @@ function ShowcaseModel({ book }: { book: Book }) {
       className={`native-showcase showcase-v10${museumMode ? " is-museum" : ""}${autoRotate ? " is-auto-rotating" : ""}`}
       ref={root}
       data-binding={binding}
+      data-editor-open={editorOpen}
     >
       <header className="showcase-header">
         <div>
@@ -435,6 +598,8 @@ function ShowcaseModel({ book }: { book: Book }) {
         </label>
       </header>
 
+      <div className="showcase-workbench">
+        <div className="showcase-model-panel">
       <div
         className={`showcase-stage${dragging ? " is-dragging" : ""}`}
         ref={element => {
@@ -540,7 +705,7 @@ function ShowcaseModel({ book }: { book: Book }) {
               <img
                 key={frontTexture.url}
                 src={frontTexture.url}
-                alt={`${book.title} assigned front artwork`}
+                alt={`${book.title} front artwork`}
                 draggable={false}
                 decoding="async"
                 onError={() => rejectTexture(frontTexture.url)}
@@ -591,22 +756,57 @@ function ShowcaseModel({ book }: { book: Book }) {
                 key={backTexture.url}
                 className="showcase-surface-texture"
                 src={backTexture.url}
-                alt={`${book.title} assigned back artwork`}
+                alt={`${book.title} back artwork`}
                 draggable={false}
                 decoding="async"
                 onError={() => rejectTexture(backTexture.url)}
               />
             ) : (
-              <>
-            <small>HERMES COLLECTION</small>
-            <strong>{book.title}</strong>
-            <span>
-              {book.pageCount > 0
-                ? `${book.pageCount} archive pages`
-                : "Page count unknown"}
-            </span>
-            <small>Generated presentation back</small>
-              </>
+              <div
+                className="showcase-generated-back"
+                data-brand={generatedSpine.brand}
+                aria-label={`Generated back cover for ${book.title}`}
+              >
+                <div className="showcase-back-heading">
+                  {generatedSpine.publisher && (
+                    <div className="showcase-back-publisher">
+                      {generatedSpine.publisher}
+                    </div>
+                  )}
+
+                  {generatedSpine.edition && (
+                    <small className="showcase-back-edition">
+                      {generatedSpine.edition}
+                    </small>
+                  )}
+
+                  <strong className="showcase-back-title">
+                    {generatedSpine.title}
+                  </strong>
+
+                  {generatedSpine.volume && (
+                    <small>VOLUME {generatedSpine.volume}</small>
+                  )}
+                </div>
+
+                {backSummary && (
+                  <div className="showcase-back-synopsis">
+                    <p>{backSummary}</p>
+                  </div>
+                )}
+
+                <div className="showcase-back-footer">
+                  {backCreators && (
+                    <div className="showcase-back-credits">
+                      {backCreators}
+                    </div>
+                  )}
+
+                  {book.pageCount > 0 && (
+                    <small>{book.pageCount} pages</small>
+                  )}
+                </div>
+              </div>
             )}
           </div>
 
@@ -619,7 +819,7 @@ function ShowcaseModel({ book }: { book: Book }) {
                 key={spineTexture.url}
                 className="showcase-surface-texture"
                 src={spineTexture.url}
-                alt={`${book.title} assigned spine artwork`}
+                alt={`${book.title} spine artwork`}
                 draggable={false}
                 decoding="async"
                 onError={() => rejectTexture(spineTexture.url)}
@@ -636,27 +836,46 @@ function ShowcaseModel({ book }: { book: Book }) {
                 }}
               />
             ) : (
-              <>
-            {geometry.depth >= 24 && (
-              <div className="showcase-spine-emblem">
-                {cover.state === "image" && (
-                  <img
-                    src={cover.url}
-                    alt=""
-                    draggable={false}
-                  />
+              <div
+                className="showcase-generated-spine"
+                data-brand={generatedSpine.brand}
+                data-wide={geometry.depth >= 32}
+                aria-label={`Generated spine for ${book.title}`}
+              >
+                {geometry.depth >= 24 && (
+                  <div className="showcase-spine-heading">
+                    {generatedSpine.publisher && (
+                      <div className="showcase-spine-publisher">
+                        {generatedSpine.publisher}
+                      </div>
+                    )}
+                    {generatedSpine.edition && (
+                      <small className="showcase-spine-edition">
+                        {generatedSpine.edition}
+                      </small>
+                    )}
+                  </div>
+                )}
+
+                <span className="showcase-spine-title">
+                  {generatedSpine.title}
+                </span>
+
+                {geometry.depth >= 24 && (
+                  <div className="showcase-spine-footer">
+                    {generatedSpine.creators && (
+                      <small className="showcase-spine-creators">
+                        {generatedSpine.creators}
+                      </small>
+                    )}
+                    {generatedSpine.volume && (
+                      <div className="showcase-spine-volume">
+                        {generatedSpine.volume}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-            <span className="showcase-spine-title">
-              {book.title}
-            </span>
-            {geometry.depth >= 24 && (
-              <small className="showcase-spine-mark">
-                HERMES
-              </small>
-            )}
-              </>
             )}
           </div>
 
@@ -676,146 +895,286 @@ function ShowcaseModel({ book }: { book: Book }) {
         </div>
       </div>
 
-      <div className="showcase-museum-toolbar">
-        <button
-          type="button"
-          aria-pressed={museumMode}
-          disabled={editorOpen || editorBusy}
-          onClick={toggleMuseumMode}
-        >
-          {museumMode ? "Exit museum mode" : "Museum mode"}
-        </button>
+      <div className="showcase-compact-toolbar">
+        <div className="showcase-presets">
+          {[
+            { label: "Front", x: 0, y: 0 },
+            { label: "Spine", x: 0, y: 90 },
+            { label: "Back", x: 0, y: 180 },
+            { label: "Pages", x: 0, y: -90 },
+          ].map(item => (
+            <button
+              key={item.label}
+              type="button"
+              aria-pressed={matchesShowcasePreset(
+                view, item.x, item.y
+              )}
+              onClick={() => preset(item.x, item.y)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
 
-        <button
-          type="button"
-          aria-pressed={autoRotate}
-          disabled={editorOpen || dragging}
-          onClick={toggleAutoRotate}
-        >
-          {autoRotate ? "Pause rotation" : "Auto-rotate"}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => void toggleFullscreen()}
-        >
-          {fullscreen ? "Exit fullscreen" : "Fullscreen"}
-        </button>
-      </div>
-
-      <div className="showcase-presets">
-        <button type="button" aria-pressed={matchesShowcasePreset(view, -8, -28)} onClick={() => preset(-8, -28)}>
-          Perspective
-        </button>
-        <button type="button" aria-pressed={matchesShowcasePreset(view, 0, 0)} onClick={() => preset(0, 0)}>
-          Front
-        </button>
-        <button type="button" aria-pressed={matchesShowcasePreset(view, 0, 90)} onClick={() => preset(0, 90)}>
-          Spine
-        </button>
-        <button type="button" aria-pressed={matchesShowcasePreset(view, 0, 180)} onClick={() => preset(0, 180)}>
-          Back
-        </button>
-        <button type="button" aria-pressed={matchesShowcasePreset(view, 0, -90)} onClick={() => preset(0, -90)}>
-          Pages
-        </button>
-
-        <button type="button" aria-pressed={matchesShowcasePreset(view, -90, 0)} onClick={() => preset(-90, 0)}>
-          Top
-        </button>
-
-        <button type="button" aria-pressed={matchesShowcasePreset(view, 90, 0)} onClick={() => preset(90, 0)}>
-          Bottom
-        </button>
-      </div>
-
-      <div className="showcase-controls">
-        <button type="button" onClick={() => rotate(0, -30)}>
-          Rotate left
-        </button>
-        <button type="button" onClick={() => rotate(0, 30)}>
-          Rotate right
-        </button>
-
-        <button type="button" onClick={() => rotate(-30, 0)}>
-          Tilt up
-        </button>
-
-        <button type="button" onClick={() => rotate(30, 0)}>
-          Tilt down
-        </button>
-        <button
-          type="button"
-          aria-label="Zoom out"
-          disabled={view.zoom <= 0.55}
-          onClick={() => zoom(-0.1)}
-        >
-          -
-        </button>
-
-        <output aria-label="Zoom level">
-          {Math.round(view.zoom * 100)}%
-        </output>
-
-        <button
-          type="button"
-          aria-label="Zoom in"
-          disabled={view.zoom >= 1.65}
-          onClick={() => zoom(0.1)}
-        >
-          +
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setAutoRotate(false);
-            setView(current => ({
-              x: nearestRotation(
-                current.x, DEFAULT_SHOWCASE_VIEW.x
-              ),
-              y: nearestRotation(
-                current.y, DEFAULT_SHOWCASE_VIEW.y
-              ),
-              zoom: DEFAULT_SHOWCASE_VIEW.zoom,
-            }));
-          }}
-        >
-          Reset
-        </button>
-
-      </div>
-
-      {isAdministrator() && (
-        <div className="showcase-editor-toolbar">
+        <div className="showcase-controls">
           <button
             type="button"
-            aria-expanded={editorOpen}
-            disabled={
-              editorBusy ||
-              artworkLoading ||
-              Boolean(artworkError)
-            }
-            onClick={() => {
-              if (
-                editorOpen &&
-                editorDirty &&
-                !window.confirm(
-                  "Close artwork editor? Unsaved crop adjustments will be discarded."
-                )
-              ) return;
+            aria-label="Zoom out"
+            title="Zoom out"
+            disabled={view.zoom <= 0.55}
+            onClick={() => zoom(-0.1)}
+          >
+            -
+          </button>
 
+          <output aria-label="Zoom level">
+            {Math.round(view.zoom * 100)}%
+          </output>
+
+          <button
+            type="button"
+            aria-label="Zoom in"
+            title="Zoom in"
+            disabled={view.zoom >= 1.65}
+            onClick={() => zoom(0.1)}
+          >
+            +
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               setAutoRotate(false);
-              setEditorDirty(false);
-              setEditorOpen(value => !value);
+              setView(current => ({
+                x: nearestRotation(
+                  current.x, DEFAULT_SHOWCASE_VIEW.x
+                ),
+                y: nearestRotation(
+                  current.y, DEFAULT_SHOWCASE_VIEW.y
+                ),
+                zoom: DEFAULT_SHOWCASE_VIEW.zoom,
+              }));
             }}
           >
-            {editorOpen ? "Close artwork editor" : "Edit showcase artwork"}
+            Reset
           </button>
         </div>
-      )}
 
+        <div className="showcase-utility-controls">
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+          >
+            {fullscreen ? "Exit fullscreen" : "Fullscreen"}
+          </button>
+
+          {museumMode ? (
+            <>
+              <button
+                type="button"
+                onClick={toggleMuseumMode}
+              >
+                Exit museum mode
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={autoRotate}
+                disabled={editorOpen || dragging}
+                onClick={toggleAutoRotate}
+              >
+                {autoRotate ? "Pause rotation" : "Auto-rotate"}
+              </button>
+            </>
+          ) : (
+            <details className="showcase-more">
+              <summary>More</summary>
+
+              <div
+                className="showcase-more-panel"
+                onClick={event => {
+                  if (
+                    event.target instanceof Element &&
+                    event.target.closest("button:not(:disabled)")
+                  ) {
+                    event.currentTarget.closest("details")
+                      ?.removeAttribute("open");
+                  }
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => preset(-8, -28)}
+                >
+                  Perspective
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => preset(-90, 0)}
+                >
+                  Top
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => preset(90, 0)}
+                >
+                  Bottom
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => rotate(0, -30)}
+                >
+                  Rotate left
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => rotate(0, 30)}
+                >
+                  Rotate right
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => rotate(-30, 0)}
+                >
+                  Tilt up
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => rotate(30, 0)}
+                >
+                  Tilt down
+                </button>
+
+                <button
+                  type="button"
+                  disabled={editorOpen || editorBusy}
+                  onClick={toggleMuseumMode}
+                >
+                  Museum mode
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={autoRotate}
+                  disabled={editorOpen || dragging}
+                  onClick={toggleAutoRotate}
+                >
+                  {autoRotate ? "Pause rotation" : "Auto-rotate"}
+                </button>
+
+                {isAdministrator() && !editorOpen && (
+                  <button
+                    type="button"
+                    disabled={
+                      editorBusy ||
+                      artworkLoading ||
+                      Boolean(artworkError)
+                    }
+                    onClick={event => {
+                      setAutoRotate(false);
+                      setEditorDirty(false);
+                      setEditorOpen(true);
+                      event.currentTarget.closest("details")
+                        ?.removeAttribute("open");
+                    }}
+                  >
+                    Edit showcase artwork
+                  </button>
+                )}
+              </div>
+            </details>
+          )}
+
+          {editorOpen && isAdministrator() && (
+            <button
+              type="button"
+              disabled={editorBusy}
+              onClick={() => {
+                if (
+                  editorDirty &&
+                  !window.confirm(
+                    "Close artwork editor? Unsaved crop adjustments will be discarded."
+                  )
+                ) return;
+
+                setEditorDirty(false);
+                setEditorOpen(false);
+              }}
+            >
+              Close artwork editor
+            </button>
+          )}
+        </div>
+      </div>
+
+        </div>
       {editorOpen && isAdministrator() && (
+        <aside
+          className="showcase-editor-panel"
+          ref={element => {
+            if (!element) return;
+
+            let target = element.scrollTop;
+            let frame = 0;
+
+            const animate = () => {
+              const remaining = target - element.scrollTop;
+
+              if (Math.abs(remaining) < 1) {
+                element.scrollTop = target;
+                frame = 0;
+                return;
+              }
+
+              element.scrollTop += remaining * 0.24;
+              frame = requestAnimationFrame(animate);
+            };
+
+            const handleWheel = (event: WheelEvent) => {
+              if (event.ctrlKey || event.defaultPrevented) return;
+
+              const maximum = Math.max(
+                0,
+                element.scrollHeight - element.clientHeight
+              );
+
+              if (maximum === 0) return;
+
+              event.preventDefault();
+              event.stopPropagation();
+
+              const multiplier =
+                event.deltaMode === 1 ? 16 :
+                event.deltaMode === 2 ? element.clientHeight : 1;
+
+              if (!frame) target = element.scrollTop;
+
+              target = Math.max(
+                0,
+                Math.min(maximum, target + event.deltaY * multiplier)
+              );
+
+              if (!frame) {
+                frame = requestAnimationFrame(animate);
+              }
+            };
+
+            element.addEventListener("wheel", handleWheel, {
+              passive: false
+            });
+
+            return () => {
+              element.removeEventListener("wheel", handleWheel);
+              if (frame) cancelAnimationFrame(frame);
+            };
+          }}
+        >
         <ShowcaseArtworkEditor
           book={book}
           artwork={artwork}
@@ -827,7 +1186,9 @@ function ShowcaseModel({ book }: { book: Book }) {
             setArtworkError("");
           }}
         />
+        </aside>
       )}
+      </div>
 
       <footer className="showcase-footer">
         <span>
@@ -838,7 +1199,7 @@ function ShowcaseModel({ book }: { book: Book }) {
           <span data-assigned={authenticFront}>
             <strong>Front</strong>
             {authenticFront
-              ? "Assigned artwork"
+              ? (artwork.some(a => a.surface === "front") ? "Assigned artwork" : "Detected artwork")
               : cover.state === "image"
                 ? "Library cover"
                 : "Unavailable"}
@@ -846,12 +1207,19 @@ function ShowcaseModel({ book }: { book: Book }) {
 
           <span data-assigned={authenticSpine}>
             <strong>Spine</strong>
-            {authenticSpine ? "Assigned artwork" : "Generated"}
+            {authenticSpine ? (artwork.some(a => a.surface === "spine") ? "Assigned artwork" : "Detected artwork") : "Generated"}
           </span>
 
           <span data-assigned={authenticBack}>
             <strong>Back</strong>
-            {authenticBack ? "Assigned artwork" : "Generated"}
+            {authenticBack
+              ? (artwork.some(a => a.surface === "back")
+                  ? "Assigned artwork"
+                  : "Detected artwork")
+              : automaticScanning &&
+                !artwork.some(a => a.surface === "back")
+                ? "Detecting artwork..."
+                : "Generated"}
           </span>
         </div>
 

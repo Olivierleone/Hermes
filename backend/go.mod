@@ -1,6 +1,6 @@
 module hermes
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/disintegration/imaging v1.6.2
@@ -23,3 +23,5 @@ require (
 )
 
 replace github.com/nwaples/rardecode/v2 => ./third_party/rardecode
+
+replace github.com/disintegration/imaging => ./third_party/imaging

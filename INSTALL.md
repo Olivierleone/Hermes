@@ -1,4 +1,11 @@
-# Installing Hermes v0.6.0
+# Installing Hermes
+
+## Docker installation
+
+For Docker and compatible NAS platforms, see
+[Installing Hermes with Docker](docs/DOCKER.md).
+
+## Native installation
 
 ## Requirements
 

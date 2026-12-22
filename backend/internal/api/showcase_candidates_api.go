@@ -5,10 +5,14 @@ import (
 	"net/http"
 	"strconv"
 
+	"hermes/internal/activity"
 	"hermes/internal/archive"
 	"hermes/internal/librarysecurity"
 	"hermes/internal/metadata"
 )
+
+var showcaseOCRSlots = make(chan struct{}, 1)
+var showcaseVisualCache showcaseDetectionCache
 
 type showcaseCandidatesResponse struct {
 	SourceModified  string                       `json:"sourceModified"`
@@ -119,9 +123,77 @@ func (a *API) getShowcaseCandidates(
 		return
 	}
 
+	var visual []metadata.ShowcaseCandidate
+	var detected *metadata.ShowcaseCandidate
+
+	cacheKey := showcaseDetectionKey{
+		BookID:   book.ID,
+		Modified: book.Modified,
+		Size:     book.Size,
+	}
+
+	if r.URL.Query().Get("visual") == "1" {
+
+		hasBack := false
+
+		for _, group := range [][]metadata.ShowcaseCandidate{
+			comicInfo, filenames,
+		} {
+			for _, candidate := range group {
+				if candidate.Surface == "back" ||
+					candidate.Surface == "wraparound" {
+					hasBack = true
+				}
+			}
+		}
+
+		if cached, ok := showcaseVisualCache.get(cacheKey); !hasBack && ok {
+			if cached.SourcePage == reader.PageCount() {
+				visual = append(visual, cached)
+				hasBack = true
+			}
+		}
+
+		if !hasBack && a.ocr != nil && !activity.Reader.Busy() {
+			select {
+			case showcaseOCRSlots <- struct{}{}:
+				func() {
+					defer func() { <-showcaseOCRSlots }()
+
+					if activity.Reader.Busy() || ctx.Err() != nil {
+						return
+					}
+
+					candidate, visualErr := metadata.DetectShowcaseOCRBack(
+						ctx, reader, a.ocr,
+					)
+
+					if visualErr != nil {
+						if ctx.Err() == nil {
+							log.Printf("Showcase visual detection: %v", visualErr)
+						}
+						return
+					}
+
+					if candidate != nil {
+						visual = append(visual, *candidate)
+						detected = candidate
+					}
+				}()
+			default:
+				// Another showcase OCR operation is active.
+			}
+		}
+	}
+
+	if ctx.Err() != nil {
+		return
+	}
+
 	response.Candidates = metadata.MergeShowcaseCandidates(
 		comicInfo,
 		filenames,
+		visual,
 	)
 
 	current, err := librarysecurity.AuthorizeArchive(a.db, book)
@@ -141,6 +213,10 @@ func (a *API) getShowcaseCandidates(
 
 	if ctx.Err() != nil {
 		return
+	}
+
+	if detected != nil {
+		showcaseVisualCache.put(cacheKey, *detected)
 	}
 
 	writeJSON(w, 200, response)

@@ -1,0 +1,25 @@
+services:
+  hermes:
+    image: "${HERMES_IMAGE:-ghcr.io/olivierleone/hermes:latest}"
+    restart: unless-stopped
+    ports:
+      - "${HERMES_BIND_IP:-127.0.0.1}:${HERMES_PORT:-8101}:8099"
+    environment:
+      HERMES_PRIVATE_HTTP: "${HERMES_PRIVATE_HTTP:-1}"
+      HERMES_PUBLIC_ORIGIN: "${HERMES_PUBLIC_ORIGIN:-http://127.0.0.1:8101}"
+      HERMES_CHARACTER_INDEX: "${HERMES_CHARACTER_INDEX:-0}"
+      HERMES_ALLOWED_ROOTS: "/comics"
+      HERMES_CACHE_DIR: "/data/cache"
+      HERMES_RAR_INDEX_DIR: "/data/rar-index"
+      HERMES_INTEGRATION_KEY_FILE: "/data/secrets/integration.key"
+    volumes:
+      - hermes-data:/data
+      - type: bind
+        source: "${HERMES_COMICS_DIR:?Set HERMES_COMICS_DIR}"
+        target: /comics
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  hermes-data:

@@ -3,6 +3,7 @@ package cache
 
 import (
 	"fmt"
+	"log"
 	"sync"
 	"time"
 
@@ -149,7 +150,11 @@ func (c *ArchiveCache) acquire(
 		operation.users++
 		c.mu.Unlock()
 
+		waitStarted := time.Now()
 		<-operation.done
+		if elapsed := time.Since(waitStarted); elapsed >= 250*time.Millisecond {
+			log.Printf("SLOW_ARCHIVE_CACHE_WAIT | Total=%s", elapsed)
+		}
 
 		if operation.err != nil {
 			return nil, nil, operation.err

@@ -1014,3 +1014,704 @@
     font-size: 10px;
   }
 }
+
+/* HERMES_DEV15_GENERATED_SPINE */
+
+.showcase-spine:has(.showcase-generated-spine) {
+  padding: 0;
+}
+
+.showcase-generated-spine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 8px 3px;
+  gap: 8px;
+  box-sizing: border-box;
+  color: var(--binding-text);
+  overflow: hidden;
+}
+
+.showcase-generated-spine[data-wide="false"] {
+  padding-inline: 0;
+  gap: 4px;
+}
+
+.showcase-spine-heading,
+.showcase-spine-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.showcase-spine-heading:empty,
+.showcase-spine-footer:empty {
+  display: none;
+}
+
+.showcase-spine-publisher {
+  max-width: 100%;
+  padding: 3px 2px;
+  box-sizing: border-box;
+  font-size: clamp(4px, calc(var(--depth) * .19), 12px);
+  font-weight: 900;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+.showcase-generated-spine[data-brand="marvel"]
+.showcase-spine-publisher {
+  background: #e62429;
+  color: #fff;
+  width: 100%;
+}
+
+.showcase-generated-spine[data-brand="dc"]
+.showcase-spine-publisher {
+  background: #0878d1;
+  color: #fff;
+  border-radius: 3px;
+}
+
+.showcase-spine-edition {
+  width: 100%;
+  padding-bottom: 5px;
+  border-bottom: 1px solid currentColor;
+  font-size: clamp(4px, calc(var(--depth) * .12), 8px);
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.showcase-generated-spine .showcase-spine-title {
+  flex: 1;
+  min-height: 0;
+  max-height: 100%;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(3px, calc(var(--depth) * .32), 22px);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.showcase-spine-creators {
+  max-width: 100%;
+  font-size: clamp(4px, calc(var(--depth) * .12), 8px);
+  font-weight: 700;
+  text-transform: uppercase;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.showcase-spine-volume {
+  min-width: 45%;
+  max-width: 100%;
+  padding: 3px;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(7px, calc(var(--depth) * .4), 23px);
+  font-weight: 800;
+  text-align: center;
+}
+
+/* HERMES_DEV15_ADAPTIVE_SPINE_TYPE */
+
+.showcase-generated-spine {
+  padding: 7px 4px;
+  gap: 6px;
+}
+
+.showcase-spine-heading,
+.showcase-spine-footer {
+  min-width: 0;
+  gap: 4px;
+}
+
+.showcase-generated-spine .showcase-spine-publisher {
+  width: 100%;
+  padding: 3px 1px;
+  font-size: clamp(3px, calc(var(--depth) * .13), 10px);
+  white-space: nowrap;
+  overflow-wrap: normal;
+  letter-spacing: -.025em;
+}
+
+.showcase-generated-spine .showcase-spine-edition {
+  font-size: clamp(3px, calc(var(--depth) * .10), 7px);
+  letter-spacing: 0;
+}
+
+.showcase-generated-spine .showcase-spine-title {
+  font-size: clamp(
+    3px,
+    min(calc(var(--depth) * .26), calc(var(--bh) / 24)),
+    18px
+  );
+  letter-spacing: .015em;
+  line-height: 1.1;
+  text-overflow: clip;
+}
+
+.showcase-generated-spine .showcase-spine-creators {
+  font-size: clamp(3px, calc(var(--depth) * .095), 7px);
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.showcase-generated-spine .showcase-spine-volume {
+  padding: 2px;
+  font-size: clamp(6px, calc(var(--depth) * .32), 19px);
+}
+
+/* HERMES_DEV15_COMPACT_TOOLBAR */
+
+.showcase-compact-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 12px;
+}
+
+.showcase-compact-toolbar .showcase-presets,
+.showcase-compact-toolbar .showcase-controls {
+  padding: 0;
+  gap: 4px;
+}
+
+.showcase-compact-toolbar button,
+.showcase-more > summary {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.showcase-utility-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.showcase-more {
+  position: relative;
+}
+
+.showcase-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--theme-text);
+  background: var(--theme-raised);
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius, 8px);
+}
+
+.showcase-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.showcase-more > summary::after {
+  content: "+";
+}
+
+.showcase-more[open] > summary::after {
+  content: "-";
+}
+
+.showcase-more > summary:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+.showcase-more-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 8px;
+  width: min(280px, 75vw);
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius, 8px);
+}
+
+.showcase-more[open] {
+  position: static;
+}
+
+.showcase-compact-toolbar:has(.showcase-more[open])
+.showcase-utility-controls {
+  flex-basis: 100%;
+}
+
+.showcase-more-panel button {
+  overflow-wrap: anywhere;
+}
+
+.showcase-compact-toolbar button[aria-pressed="true"] {
+  border-color: var(--theme-accent);
+  background: var(--theme-selected);
+}
+
+.native-showcase .showcase-header {
+  padding: 12px 16px;
+  gap: 10px;
+}
+
+.native-showcase .showcase-footer {
+  padding: 4px 12px 12px;
+  gap: 4px;
+}
+
+.native-showcase .showcase-artwork-indicators {
+  margin: 4px auto;
+  gap: 5px;
+}
+
+.native-showcase .showcase-artwork-indicators > span {
+  padding: 5px;
+  gap: 2px;
+}
+
+@media (pointer: coarse) {
+  .showcase-compact-toolbar button,
+  .showcase-more > summary {
+    min-height: 44px;
+  }
+}
+
+/* HERMES_DEV15_FLOATING_TOOLBAR_MENU */
+
+.showcase-compact-toolbar {
+  position: relative;
+  z-index: 5;
+  gap: 6px 10px;
+}
+
+.showcase-more,
+.showcase-more[open] {
+  position: relative;
+}
+
+.showcase-compact-toolbar:has(.showcase-more[open])
+.showcase-utility-controls {
+  flex-basis: auto;
+}
+
+.showcase-more-panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: min(280px, calc(100vw - 40px));
+  box-sizing: border-box;
+  padding: 8px;
+  gap: 5px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .35);
+}
+
+.showcase-more-panel button {
+  min-height: 32px;
+}
+
+.showcase-more-panel button:last-child:nth-child(10) {
+  grid-column: auto;
+}
+
+@media (max-width: 600px) {
+  .showcase-more-panel {
+    max-height: 45vh;
+    overflow-y: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  .showcase-more-panel button {
+    min-height: 44px;
+  }
+}
+
+/* HERMES_DEV15_SIDE_BY_SIDE_EDITOR */
+
+.native-showcase {
+  container-type: inline-size;
+}
+
+.showcase-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.showcase-model-panel,
+.showcase-editor-panel {
+  min-width: 0;
+}
+
+.showcase-editor-panel {
+  border-top: 1px solid var(--theme-border);
+}
+
+.showcase-editor-panel .showcase-artwork-editor {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 14px;
+}
+
+.showcase-editor-panel .artwork-toolbar,
+.showcase-editor-panel .artwork-source-toolbar,
+.showcase-editor-panel .artwork-presets,
+.showcase-editor-panel .artwork-footer {
+  flex-wrap: wrap;
+}
+
+.showcase-editor-panel .artwork-workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.showcase-editor-panel .artwork-preview-card {
+  min-height: 180px;
+}
+
+.showcase-editor-panel .artwork-adjustments {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 850px) {
+  .native-showcase[data-editor-open="true"]
+  .showcase-workbench {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(340px, 40%);
+    align-items: stretch;
+  }
+
+  .showcase-editor-panel {
+    border-top: 0;
+    border-left: 1px solid var(--theme-border);
+    max-height: clamp(480px, 70vh, 760px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .native-showcase[data-editor-open="true"]
+  .showcase-model-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .native-showcase[data-editor-open="true"]
+  .showcase-stage {
+    flex: 1 0 360px;
+    height: auto;
+    min-height: 360px;
+  }
+}
+
+.native-showcase:fullscreen .showcase-workbench {
+  flex: 1 0 auto;
+}
+
+.native-showcase:fullscreen .showcase-model-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.native-showcase:fullscreen .showcase-stage {
+  flex: 1 0 380px;
+}
+
+.native-showcase.is-museum:fullscreen .showcase-stage {
+  flex: 1 1 auto;
+  min-height: 240px;
+}
+
+/* HERMES_DEV15_COMPACT_ARTWORK_EDITOR */
+
+.showcase-editor-panel {
+  container-type: inline-size;
+}
+
+.showcase-editor-panel .showcase-artwork-editor {
+  padding: 10px;
+}
+
+.showcase-artwork-editor h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+.showcase-surface-editor {
+  min-width: 0;
+}
+
+.showcase-editor-content {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.showcase-editor-panel .artwork-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.showcase-artwork-editor .artwork-source-panel,
+.showcase-artwork-editor .artwork-preview-panel {
+  min-width: 0;
+  text-align: center;
+}
+
+.showcase-artwork-editor .artwork-source-panel h4,
+.showcase-artwork-editor .artwork-preview-panel h4 {
+  margin: 4px 0 8px;
+  font-size: 12px;
+}
+
+.showcase-artwork-editor .artwork-source-image {
+  display: inline-block;
+  position: relative;
+  max-width: 100%;
+  line-height: 0;
+}
+
+.showcase-artwork-editor .artwork-source-image > img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+}
+
+.showcase-artwork-editor .artwork-source-panel > small {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+}
+
+.showcase-editor-panel .artwork-preview-card {
+  min-height: 212px;
+  padding: 6px;
+}
+
+.showcase-editor-details {
+  border: 1px solid var(--theme-border);
+  border-radius: 6px;
+  min-width: 0;
+}
+
+.showcase-editor-details > summary {
+  cursor: pointer;
+  padding: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.showcase-editor-details[open] > summary {
+  border-bottom: 1px solid var(--theme-border);
+}
+
+.showcase-editor-details .showcase-jacket-tools {
+  margin: 0;
+  padding: 10px;
+  border: 0;
+}
+
+.showcase-editor-details .artwork-adjustments {
+  padding: 10px;
+  gap: 8px;
+}
+
+.showcase-editor-details > button {
+  margin: 0 10px 10px;
+}
+
+.showcase-editor-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 10px 0 2px;
+  margin-top: 8px;
+  background: var(--theme-surface);
+  border-top: 1px solid var(--theme-border);
+}
+
+.showcase-editor-actions .artwork-footer {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+
+.showcase-editor-actions .artwork-footer > button {
+  flex: 1 1 auto;
+  min-height: 36px;
+}
+
+.showcase-editor-actions .artwork-footer > .artwork-save {
+  flex-grow: 2;
+}
+
+.showcase-editor-actions p {
+  margin: 0 0 6px;
+  font-size: 11px;
+}
+
+@container (min-width: 330px) {
+  .showcase-editor-panel .artwork-workspace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .showcase-editor-panel .artwork-adjustments {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (pointer: coarse) {
+  .showcase-editor-actions .artwork-footer > button {
+    min-height: 44px;
+  }
+
+  .showcase-editor-details > summary {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+}
+/* HERMES_DEV15_GENERATED_BACK */
+
+.showcase-back:not(.has-authentic-texture) {
+  padding: 0;
+  gap: 0;
+}
+
+.showcase-generated-back {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 12px;
+  overflow: hidden;
+  color: var(--binding-text);
+  background: linear-gradient(
+    155deg,
+    var(--binding-color),
+    var(--binding-dark)
+  );
+}
+
+.showcase-back-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  text-align: center;
+  padding-bottom: 9px;
+  border-bottom: 1px solid currentColor;
+}
+
+.showcase-back-publisher {
+  max-width: 100%;
+  padding: 3px 9px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.showcase-generated-back[data-brand="marvel"]
+.showcase-back-publisher {
+  background: #e62429;
+  color: #fff;
+}
+
+.showcase-generated-back[data-brand="dc"]
+.showcase-back-publisher {
+  background: #0878d1;
+  color: #fff;
+}
+
+.showcase-generated-back .showcase-back-edition {
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+
+.showcase-generated-back .showcase-back-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(10px, calc(var(--bw) * .095), 20px);
+  line-height: 1.08;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.showcase-back-synopsis {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.showcase-back-synopsis p {
+  margin: 0;
+  font-size: clamp(6px, calc(var(--bw) * .045), 10px);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 9;
+  overflow: hidden;
+}
+
+.showcase-back-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid currentColor;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.showcase-back-credits {
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.showcase-generated-back .showcase-back-footer small {
+  font-size: 7px;
+  letter-spacing: .04em;
+}

@@ -27,6 +27,7 @@ import type { JourneyStep, IssueEdition } from "../lib/journeyApi";
 import IssueCover from "./IssueCover";
 import IssueMappingEditor from "./IssueMappingEditor";
 import "../journey.css";
+import "../collection-edition.css";
 import "../collection-details-v7.css";
 import OmnibusAnalysisPanel from "./OmnibusAnalysisPanel";
 import { BookCharactersPanel } from "./BookCharacters";

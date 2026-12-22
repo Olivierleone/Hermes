@@ -90,6 +90,26 @@ export default function ReaderPage({
   }
   const [preferences, setPreferences] = useState(loadReaderPreferences);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+
+    function dismissSettings(event: PointerEvent) {
+      if (!(event.target instanceof Element)) return;
+
+      if (event.target.closest(
+        ".reader-settings-panel, [data-reader-settings-toggle]"
+      )) return;
+
+      setSettingsOpen(false);
+    }
+
+    document.addEventListener("pointerdown", dismissSettings, true);
+
+    return () => {
+      document.removeEventListener("pointerdown", dismissSettings, true);
+    };
+  }, [settingsOpen]);
   const [fullscreen, setFullscreen] = useState(false);
   const [immersive, setImmersive] = useState(false);
   const touchGesture = useRef<{
@@ -782,6 +802,33 @@ async function returnToLibrary() {
      * @param e - Keyboard event.
      */
     function onKey(e: KeyboardEvent) {
+
+      if (e.key === "Escape") {
+        setSettingsOpen(false);
+        setImmersive(false);
+        return;
+      }
+
+      if (
+        settingsOpen &&
+        (e.key === "ArrowLeft" || e.key === "ArrowRight") &&
+        e.target instanceof HTMLButtonElement &&
+        e.target.closest(
+          ".reader-settings-panel, [data-reader-settings-toggle]"
+        )
+      ) {
+        e.preventDefault();
+
+        const direction = preferences.direction === "rtl" ? -1 : 1;
+
+        if (e.key === "ArrowRight") {
+          direction === 1 ? navigateForward() : navigateBackward();
+        } else {
+          direction === 1 ? navigateBackward() : navigateForward();
+        }
+
+        return;
+      }
       if (
         e.defaultPrevented ||
         e.ctrlKey || e.metaKey || e.altKey || e.shiftKey ||
@@ -794,11 +841,7 @@ async function returnToLibrary() {
         e.target instanceof HTMLSelectElement
       ) return;
 
-      if (e.key === "Escape") {
-        setSettingsOpen(false);
-        setImmersive(false);
-        return;
-      }
+
 
 
 
@@ -806,7 +849,11 @@ async function returnToLibrary() {
         e.preventDefault();
       }
 
-      if (settingsOpen) return;
+      if (
+        settingsOpen &&
+        e.key !== "ArrowLeft" &&
+        e.key !== "ArrowRight"
+      ) return;
 
       const direction = preferences.direction === "rtl" ? -1 : 1;
 
@@ -1011,6 +1058,7 @@ async function returnToLibrary() {
 
         <button
           onClick={() => setSettingsOpen(open => !open)}
+          data-reader-settings-toggle
           aria-expanded={settingsOpen}
           title="Reader settings"
         >
@@ -1142,25 +1190,25 @@ async function returnToLibrary() {
         )}
       </main>
 
-      <footer>
+      <footer className="reader-footer">
         <div className="controls">
           <button onClick={navigateBackward}
-            disabled={firstPage <= 1}>Previous</button>
+            aria-label="Previous page" title="Previous page" disabled={firstPage <= 1}>Previous</button>
 
           <span>{book
             ? `${sliderPage ?? (vertical ? page : spread.join("-"))} / ${book.pages}`
             : "Opening comic"}</span>
 
           <button onClick={navigateForward}
-            disabled={!book || !dimensionsReady || lastPage >= book.pages}>Next</button>
+            aria-label="Next page" title="Next page" disabled={!book || !dimensionsReady || lastPage >= book.pages}>Next</button>
 
-          <button onClick={() => setPreferences(p => ({ ...p, zoom: Math.max(50, p.zoom - 25) }))}>
+          <button aria-label="Zoom out" title="Zoom out" onClick={() => setPreferences(p => ({ ...p, zoom: Math.max(50, p.zoom - 25) }))}>
             -
           </button>
 
           <span>{zoom}%</span>
 
-          <button onClick={() => setPreferences(p => ({ ...p, zoom: Math.min(300, p.zoom + 25) }))}>
+          <button aria-label="Zoom in" title="Zoom in" onClick={() => setPreferences(p => ({ ...p, zoom: Math.min(300, p.zoom + 25) }))}>
             +
           </button>
 
@@ -1171,6 +1219,7 @@ async function returnToLibrary() {
 
         <input
           type="range"
+          aria-label="Go to page"
           min={1}
           max={book?.pages || 1}
           disabled={!book}
