@@ -1,3 +1,4 @@
+import { ReaderProgressQueue } from "../lib/readerProgressQueue";
 import { authFetch, sessionEpoch } from "../lib/authSession";
 import HermesLogo from "../components/HermesLogo";
 import { useEffect, useRef, useState } from "react";
@@ -23,6 +24,8 @@ import {
 } from "../lib/readerDimensions";
 import type { ReaderEntry } from "../lib/api";
 import { resolveReaderEntry } from "../lib/readerEntry";
+import { resolveReaderGesture } from "../lib/readerGesture";
+import type { TouchEvent as ReactTouchEvent } from "react";
 
 import "../style.css";
 
@@ -69,10 +72,38 @@ export default function ReaderPage({
 
   const [loadedPages, setLoadedPages] = useState<number[]>([]);
   const [error, setError] = useState("");
+  const [retryRevision, setRetryRevision] = useState(0);
+
+  function retryPages() {
+    if (!book) return;
+
+    for (const [number, url] of cache.current) {
+      URL.revokeObjectURL(url);
+      cache.current.delete(number);
+    }
+
+    dimensions.current.clear();
+    setLoadedPages([]);
+    setImage({ key: "", pages: [] });
+    setError("");
+    setRetryRevision(value => value + 1);
+  }
   const [preferences, setPreferences] = useState(loadReaderPreferences);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [immersive, setImmersive] = useState(false);
+  const touchGesture = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    time: number;
+    multitouch: boolean;
+    page: number;
+    overflow: boolean;
+    zoom: number;
+    vertical: boolean;
+    direction: "ltr" | "rtl";
+  } | null>(null);
 
   useEffect(() => {
     /**
@@ -90,13 +121,20 @@ export default function ReaderPage({
       document.removeEventListener("fullscreenchange", syncFullscreen);
 
       if (document.fullscreenElement) {
-        void document.exitFullscreen().catch(console.error);
+        if (typeof document.exitFullscreen === "function") {
+          void document.exitFullscreen().catch(console.error);
+        }
       }
     };
   }, []);
 
   useEffect(() => {
-    if (!fullscreen || settingsOpen) return;
+    if (!fullscreen) return;
+
+    if (settingsOpen) {
+      setImmersive(false);
+      return;
+    }
 
     let timer: number;
 
@@ -108,6 +146,19 @@ export default function ReaderPage({
       window.clearTimeout(timer);
 
       timer = window.setTimeout(() => {
+        if (
+          document.activeElement instanceof Element &&
+          document.activeElement.closest(
+            ".app > header, .app > footer, .reader-settings-panel"
+          )
+        ) return;
+
+        if (
+          document.querySelector(
+            ".app > header:hover, .app > footer:hover"
+          )
+        ) return;
+
         setImmersive(true);
       }, 3000);
     }
@@ -247,7 +298,30 @@ export default function ReaderPage({
   const [saveStatus, setSaveStatus] = useState("");
   const [displayedPage, setDisplayedPage] = useState(0);
   const displayedStart = useRef(0);
-  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const saveQueue = useRef(new ReaderProgressQueue());
+
+  // HERMES_PROGRESS_QUEUE_V2
+  const progressTimer = useRef<number | undefined>(undefined);
+  const progressRevision = useRef(0);
+
+  const leavingReader = useRef(false);
+  const readerMounted = useRef(true);
+
+  useEffect(() => {
+    readerMounted.current = true;
+
+    return () => {
+      readerMounted.current = false;
+      progressRevision.current++;
+      window.clearTimeout(progressTimer.current);
+    };
+  }, []);
+
+  function cancelAutomaticSave() {
+    window.clearTimeout(progressTimer.current);
+    progressTimer.current = undefined;
+    progressRevision.current++;
+  }
   const readingSession = useRef(sessionEpoch());
 
   /**
@@ -256,53 +330,132 @@ export default function ReaderPage({
    * @param completed - Completion flag.
    */
   function queueProgress(target: number, completed: boolean) {
-    const task = saveQueue.current
-      .catch(() => {})
-      .then(async () => {
-        if (readingSession.current !== sessionEpoch()) return;
-        await saveProgress(bookId, target, entry?.journey ? false : completed);
-        const journey = entry?.journey;
-        if (journey && target >= journey.start && (journey.end === null || target <= journey.end)) {
-          await saveJourneyResume(journey.id,journey.stepId,bookId,target,entry!.sourceModified,entry!.sourceSize);
-        }
-      });
+    if (
+      !Number.isSafeInteger(target) ||
+      target < 1 ||
+      !book ||
+      target > book.pages
+    ) {
+      return Promise.reject(new Error("Invalid reading position"));
+    }
 
-    saveQueue.current = task;
-    return task;
+    const generation = readingSession.current;
+    const journey = entry?.journey;
+    const completion = journey ? false : completed;
+    const key = JSON.stringify([
+      bookId,
+      target,
+      completion,
+      journey?.id,
+      journey?.stepId,
+      entry?.sourceModified,
+      entry?.sourceSize,
+    ]);
+
+    return saveQueue.current.enqueue(
+      key,
+      async () => {
+        await saveProgress(bookId, target, completion);
+
+        if (generation !== sessionEpoch()) {
+          throw new DOMException("Session changed", "AbortError");
+        }
+
+        if (
+          journey &&
+          target >= journey.start &&
+          (journey.end === null || target <= journey.end)
+        ) {
+          await saveJourneyResume(
+            journey.id,
+            journey.stepId,
+            bookId,
+            target,
+            entry!.sourceModified,
+            entry!.sourceSize
+          );
+        }
+      },
+      () => generation === sessionEpoch()
+    );
   }
 
   useEffect(() => {
-    if (vertical || !book || !dimensionsReady || displayedPage !== lastPage || image.key !== spreadKey || !spread.every(p => loadedPages.includes(p))) return;
+    cancelAutomaticSave();
+
+    if (
+      leavingReader.current ||
+      !book ||
+      displayedPage < 1
+    ) return;
+
+    if (
+      !vertical &&
+      (
+        error ||
+        !dimensionsReady ||
+        displayedPage !== lastPage ||
+        image.key !== spreadKey ||
+        !spread.every(p => loadedPages.includes(p))
+      )
+    ) return;
+
+    const target = displayedStart.current || displayedPage;
+    const completed = displayedPage === book.pages;
+    const revision = progressRevision.current;
 
     setSaveStatus("Saving...");
 
-    const timer = window.setTimeout(() => {
-      queueProgress(firstPage, lastPage === book.pages)
-        .then(() => setSaveStatus("Progress saved"))
-        .catch(() => setSaveStatus("Progress not saved"));
+    progressTimer.current = window.setTimeout(() => {
+      progressTimer.current = undefined;
+
+      if (
+        leavingReader.current ||
+        revision !== progressRevision.current
+      ) return;
+
+      queueProgress(target, completed).then(
+        () => {
+          if (
+            readerMounted.current &&
+            revision === progressRevision.current &&
+            readingSession.current === sessionEpoch()
+          ) {
+            setSaveStatus("Progress saved");
+          }
+        },
+        () => {
+          if (
+            readerMounted.current &&
+            revision === progressRevision.current &&
+            readingSession.current === sessionEpoch()
+          ) {
+            setSaveStatus("Progress not saved");
+          }
+        }
+      );
     }, 500);
 
-    return () => window.clearTimeout(timer);
-  }, [book, spreadKey, displayedPage, loadedPages, image.key, dimensionsReady, vertical]);
-
-  useEffect(() => {
-    if (!vertical || !book || displayedPage < 1) return;
-
-    const timer = window.setTimeout(() => {
-      setSaveStatus("Saving...");
-
-      queueProgress(displayedPage, displayedPage === book.pages)
-        .then(() => setSaveStatus("Progress saved"))
-        .catch(() => setSaveStatus("Progress not saved"));
-    }, 500);
-
-    return () => window.clearTimeout(timer);
-  }, [vertical, book, displayedPage]);
+    return cancelAutomaticSave;
+  }, [
+    book,
+    spreadKey,
+    displayedPage,
+    loadedPages,
+    image.key,
+    dimensionsReady,
+    vertical,
+    error,
+  ]);
 
   /**
-   * Flushes displayed reading progress when applicable and exits fullscreen before returning to the library.
+   * Flush the last displayed position before leaving the reader.
    */
-  async function returnToLibrary() {
+async function returnToLibrary() {
+    if (leavingReader.current) return;
+
+    leavingReader.current = true;
+    cancelAutomaticSave();
     if (book && displayedPage > 0) {
       try {
         await queueProgress(
@@ -310,6 +463,7 @@ export default function ReaderPage({
           displayedPage === book.pages
         );
       } catch {
+        leavingReader.current = false;
         setSaveStatus("Unable to save progress. Please retry.");
         return;
       }
@@ -319,7 +473,9 @@ export default function ReaderPage({
     setSettingsOpen(false);
 
     if (document.fullscreenElement) {
-      await document.exitFullscreen().catch(console.error);
+      if (typeof document.exitFullscreen === "function") {
+        await document.exitFullscreen().catch(console.error);
+      }
     }
 
     onBack();
@@ -327,14 +483,15 @@ export default function ReaderPage({
 
   useEffect(() => {
     if (
-      !vertical && dimensionsReady && image.key === spreadKey &&
+      !error && !vertical && dimensionsReady && image.key === spreadKey &&
       spread.length > 0 &&
       spread.every(p => loadedPages.includes(p))
     ) {
+      if (leavingReader.current) return;
       displayedStart.current = firstPage;
       setDisplayedPage(lastPage);
     }
-  }, [image.key, spreadKey, loadedPages, lastPage, dimensionsReady, vertical]);
+  }, [image.key, spreadKey, loadedPages, lastPage, dimensionsReady, vertical, error]);
 
   /**
    * Advances through the current fixed or adaptive spread, remembering adaptive transitions.
@@ -463,7 +620,13 @@ export default function ReaderPage({
 
       if (existing) {
         if (adaptive && !dimensions.current.has(target)) {
-          const size = await inspectPage(existing);
+          const size = await inspectPage(existing).catch(error => {
+            if (cache.current.get(target) === existing) {
+              cache.current.delete(target);
+              URL.revokeObjectURL(existing);
+            }
+            throw error;
+          });
 
           if (!signal.aborted) {
             dimensions.current.set(target, size);
@@ -486,11 +649,21 @@ export default function ReaderPage({
         throw new Error("Cancelled");
       }
 
+      if (!blob.size) {
+        throw new Error(`Page ${target} returned no image data`);
+      }
+
       const url = URL.createObjectURL(blob);
       cache.current.set(target, url);
 
       if (adaptive && !dimensions.current.has(target)) {
-        const size = await inspectPage(url);
+        const size = await inspectPage(url).catch(error => {
+          if (cache.current.get(target) === url) {
+            cache.current.delete(target);
+            URL.revokeObjectURL(url);
+          }
+          throw error;
+        });
 
         if (!signal.aborted) {
           dimensions.current.set(target, size);
@@ -524,7 +697,20 @@ export default function ReaderPage({
             return next;
           });
 
-          await Promise.all(decoded.map(next => next.decode()));
+          await Promise.all(decoded.map(async (next, index) => {
+            try {
+              await next.decode();
+            } catch {
+              const item = images[index];
+
+              if (cache.current.get(item.page) === item.url) {
+                cache.current.delete(item.page);
+                URL.revokeObjectURL(item.url);
+              }
+
+              throw new Error(`Unable to decode page ${item.page}`);
+            }
+          }));
 
           if (signal.aborted || readingSession.current !== sessionEpoch()) {
             return;
@@ -567,7 +753,7 @@ export default function ReaderPage({
     void prepare();
 
     return () => controller.abort();
-  }, [book, page, spreadKey, adaptive, dimensionsReady, vertical]);
+  }, [book, page, spreadKey, adaptive, dimensionsReady, vertical, retryRevision]);
 
   useEffect(() => {
     if (!book || vertical || image.key !== spreadKey || !dimensionsReady) return;
@@ -597,6 +783,13 @@ export default function ReaderPage({
      */
     function onKey(e: KeyboardEvent) {
       if (
+        e.defaultPrevented ||
+        e.ctrlKey || e.metaKey || e.altKey || e.shiftKey ||
+        e.isComposing ||
+        (e.target instanceof Element &&
+          Boolean(e.target.closest(
+            "button, textarea, a, [contenteditable], [role='button'], [role='slider']"
+          ))) ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLSelectElement
       ) return;
@@ -612,6 +805,8 @@ export default function ReaderPage({
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
       }
+
+      if (settingsOpen) return;
 
       const direction = preferences.direction === "rtl" ? -1 : 1;
 
@@ -631,17 +826,151 @@ export default function ReaderPage({
   /**
    * Requests fullscreen for the application container or exits existing fullscreen.
    */
-  function toggleFullscreen() {
+  function handleTouchStart(e: ReactTouchEvent<HTMLElement>) {
+    if (e.touches.length !== 1) {
+      if (touchGesture.current) {
+        touchGesture.current.multitouch = true;
+      }
+      return;
+    }
+
+    if (
+      settingsOpen ||
+      (e.target instanceof Element &&
+        e.target.closest(
+          "button, input, select, textarea, a, [contenteditable]"
+        ))
+    ) {
+      touchGesture.current = null;
+      return;
+    }
+
+    const touch = e.touches[0];
+    const surface = e.currentTarget;
+
+    touchGesture.current = {
+      id: touch.identifier,
+      x: touch.clientX,
+      y: touch.clientY,
+      time: performance.now(),
+      multitouch: false,
+      page,
+      overflow: surface.scrollWidth > surface.clientWidth + 2,
+      zoom,
+      vertical,
+      direction: preferences.direction,
+    };
+  }
+
+  function handleTouchMove(e: ReactTouchEvent<HTMLElement>) {
+    if (touchGesture.current && e.touches.length > 1) {
+      touchGesture.current.multitouch = true;
+    }
+  }
+
+  function handleTouchEnd(e: ReactTouchEvent<HTMLElement>) {
+    const start = touchGesture.current;
+    touchGesture.current = null;
+
+    if (
+      !start ||
+      e.touches.length !== 0 ||
+      start.page !== page ||
+      start.zoom !== zoom ||
+      start.vertical !== vertical ||
+      start.direction !== preferences.direction ||
+      settingsOpen
+    ) return;
+
+    const touch = Array.from(e.changedTouches).find(
+      item => item.identifier === start.id
+    );
+
+    if (!touch) return;
+
+    const surface = e.currentTarget;
+
+    const action = resolveReaderGesture({
+      dx: touch.clientX - start.x,
+      dy: touch.clientY - start.y,
+      duration: performance.now() - start.time,
+      multitouch: start.multitouch,
+      zoom,
+      vertical,
+      overflow: start.overflow ||
+        surface.scrollWidth > surface.clientWidth + 2,
+      direction: preferences.direction,
+    });
+
+    if (action === "tap") {
+      setImmersive(false);
+      return;
+    }
+
+    if (
+      !book ||
+      error ||
+      !dimensionsReady ||
+      image.key !== spreadKey ||
+      !spread.every(p => loadedPages.includes(p))
+    ) return;
+
+    if (action === "forward" && lastPage < book.pages) {
+      navigateForward();
+    }
+
+    if (action === "backward" && firstPage > 1) {
+      navigateBackward();
+    }
+  }
+
+  async function toggleFullscreen() {
     if (document.fullscreenElement) {
-      void document.exitFullscreen();
-    } else {
-      void document.documentElement.requestFullscreen();
+      try {
+        if (typeof document.exitFullscreen === "function") {
+          await document.exitFullscreen();
+        }
+      } catch {
+        setImmersive(false);
+      }
+      return;
+    }
+
+    const target = document.documentElement;
+
+    if (
+      !document.fullscreenEnabled ||
+      typeof target.requestFullscreen !== "function"
+    ) {
+      setSettingsOpen(false);
+      setImmersive(value => !value);
+      return;
+    }
+
+    try {
+      await target.requestFullscreen();
+    } catch {
+      setSettingsOpen(false);
+      setImmersive(true);
     }
   }
 
   return (
     <div className={`app ${immersive && !settingsOpen ? "reader-immersive" : ""}`}>
-      {entry?.journey && onOpen && <JourneyReaderBar context={entry.journey} displayedPage={displayedPage} onOpen={onOpen} beforeSwitch={async () => {if (displayedPage > 0) await queueProgress(displayedPage, false);}} />}
+      {entry?.journey && onOpen && <JourneyReaderBar context={entry.journey} displayedPage={displayedPage} onOpen={onOpen} beforeSwitch={async () => {
+        if (leavingReader.current) {
+          throw new Error("Reader is already closing");
+        }
+
+        cancelAutomaticSave();
+
+        if (displayedPage > 0) {
+          await queueProgress(
+            displayedStart.current || displayedPage,
+            false
+          );
+        }
+      }} />}
       <header>
         <div className="reader-navigation">
           <button
@@ -696,7 +1025,11 @@ export default function ReaderPage({
         </button>
 
         <button onClick={toggleFullscreen}>
-          {fullscreen ? "Exit fullscreen" : "Fullscreen"}
+          {fullscreen
+            ? "Exit fullscreen"
+            : !document.fullscreenEnabled
+              ? "Immersive"
+              : "Fullscreen"}
         </button>
       </header>
 
@@ -721,9 +1054,30 @@ export default function ReaderPage({
         />
       )}
 
-      <main className={`reader ${vertical ? "reader-vertical" : ""}`}>
+      <main
+        className={`reader ${vertical ? "reader-vertical" : ""}`}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={() => { touchGesture.current = null; }}
+        onClick={() => {
+          if (immersive) setImmersive(false);
+        }}
+      >
         {error ? (
-          <div className="loading">{error}</div>
+          <div className="loading reader-recovery" role="alert">
+            <strong>{book ? "Unable to load comic page" : "Unable to open comic"}</strong>
+            <span>{error}</span>
+            <span>Your last displayed reading position is retained.</span>
+            {book && (
+              <button type="button" onClick={retryPages}>
+                Retry page
+              </button>
+            )}
+            <button type="button" onClick={returnToLibrary}>
+              Return to library
+            </button>
+          </div>
         ) : vertical && book ? (
           <VerticalReader
             key={bookId}
@@ -733,6 +1087,7 @@ export default function ReaderPage({
             navigation={verticalNavigation}
             zoom={zoom}
             onPageChange={visible => {
+              if (leavingReader.current) return;
               setPage(visible);
               displayedStart.current = visible;
               setDisplayedPage(visible);
@@ -770,7 +1125,16 @@ export default function ReaderPage({
                       old.includes(number) ? old : [...old, number]
                     );
                   }}
-                  onError={() => setError(`Unable to display page ${number}`)}
+                  onError={() => {
+                    setLoadedPages(old => old.filter(p => p !== number));
+
+                    if (cache.current.get(number) === item.url) {
+                      cache.current.delete(number);
+                      URL.revokeObjectURL(item.url);
+                    }
+
+                    setError(`Unable to display page ${number}`);
+                  }}
                 />
               );
             })}

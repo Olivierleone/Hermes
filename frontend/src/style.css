@@ -497,3 +497,169 @@ input[type="range"] {
     animation: none !important;
   }
 }
+/* HERMES_READER_RESPONSIVE_V1 */
+
+.app > header,
+.app > footer {
+  flex-shrink: 0;
+}
+
+.app > header .book-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.app > .reader {
+  overscroll-behavior: contain;
+}
+
+.app .vertical-reader {
+  overscroll-behavior: contain;
+}
+
+.app button:focus-visible,
+.app input:focus-visible,
+.app select:focus-visible {
+  outline: 2px solid #f5bd32;
+  outline-offset: 3px;
+}
+
+.app .reader-settings-panel {
+  max-height: calc(100dvh - 90px);
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 768px) {
+  .app > header {
+    gap: 8px;
+    padding: 8px 12px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .app > footer {
+    padding: 8px 12px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .app > footer .controls {
+    gap: 6px;
+  }
+
+  .app > footer .controls button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .app button.reader-back {
+    width: 44px;
+    height: 44px;
+  }
+
+  .app > header .book-title {
+    font-size: 13px;
+  }
+
+  .app .reader-settings-panel {
+    top: max(64px, calc(env(safe-area-inset-top) + 56px));
+    right: 8px;
+    width: min(360px, calc(100vw - 16px));
+    max-height: calc(100dvh - 84px - env(safe-area-inset-bottom));
+    padding: 14px;
+  }
+
+  .app .reader-setting-options button {
+    min-height: 44px;
+  }
+
+  .app > footer .status {
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+
+  .app > footer input[type="range"] {
+    max-width: 100%;
+  }
+
+  .app > .journey-reader-bar {
+    padding: 8px 12px;
+    gap: 8px;
+    font-size: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .app input[type="range"] {
+    height: 24px;
+    cursor: pointer;
+  }
+
+  .app .reader-setting-toggle {
+    min-height: 44px;
+  }
+
+  .app.reader-immersive {
+    cursor: auto;
+  }
+}
+
+/* HERMES_READER_ZOOM_V1 */
+
+.app .vertical-reader {
+  overflow-x: auto;
+  overflow-y: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.app .vertical-page {
+  margin-inline: auto;
+}
+
+.app.reader-immersive .reader-spread.spread-height {
+  max-width: none;
+}
+
+.app.reader-immersive .reader-spread.spread-height .spread-image {
+  flex: 0 0 auto;
+  max-width: none;
+}
+
+.app .vertical-reader img {
+  -webkit-user-drag: none;
+}
+
+/* HERMES_READER_RECOVERY_V1 */
+
+.reader-recovery {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  max-width: 520px;
+  margin: auto;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.reader-recovery strong {
+  color: #e4e4e7;
+  font-size: 18px;
+}
+
+.reader-recovery button,
+.vertical-placeholder button {
+  min-height: 44px;
+  padding: 10px 18px;
+  cursor: pointer;
+}
+
+.reader-recovery button:focus-visible,
+.vertical-placeholder button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

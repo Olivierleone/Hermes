@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  relativePagePosition,
+  restorePagePosition,
+} from "../lib/readerScrollAnchor";
 import { pageUrl } from "../lib/api";
 
 /**
@@ -32,12 +36,106 @@ export default function VerticalReader({
   const [nearby, setNearby] = useState<Set<number>>(new Set());
   const [sizes, setSizes] = useState<Record<number, number>>({});
   const [failed, setFailed] = useState<Set<number>>(new Set());
+  const [retries, setRetries] = useState<Record<number, number>>({});
 
   const callback = useRef(onPageChange);
   callback.current = onPageChange;
 
   const startingPage = useRef(initialPage);
   const pendingNavigation = useRef<number | null>(initialPage);
+  const previousZoom = useRef(zoom);
+  const previousNavigation = useRef(navigation);
+  const scrollAnchor = useRef<{
+    page: number;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  function captureScrollAnchor() {
+    const root = container.current;
+    if (!root || pendingNavigation.current !== null) {
+      scrollAnchor.current = null;
+      return;
+    }
+
+    const center = root.scrollTop + root.clientHeight / 2;
+    const elements = root.querySelectorAll<HTMLElement>("[data-page]");
+
+    let low = 0;
+    let high = elements.length - 1;
+
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      const element = elements[middle];
+
+      if (center < element.offsetTop) {
+        high = middle - 1;
+      } else if (center >= element.offsetTop + element.offsetHeight) {
+        low = middle + 1;
+      } else {
+        scrollAnchor.current = {
+          page: Number(element.dataset.page),
+          x: relativePagePosition(
+            root.scrollLeft + root.clientWidth / 2,
+            element.offsetLeft,
+            element.offsetWidth
+          ),
+          y: relativePagePosition(
+            center,
+            element.offsetTop,
+            element.offsetHeight
+          ),
+        };
+        return;
+      }
+    }
+
+    scrollAnchor.current = null;
+  }
+
+  useLayoutEffect(() => {
+    const root = container.current;
+    const changed = previousZoom.current !== zoom;
+    const navigating = previousNavigation.current !== navigation;
+
+    previousZoom.current = zoom;
+    previousNavigation.current = navigation;
+
+    if (!root) return;
+
+    if (
+      changed &&
+      !navigating &&
+      pendingNavigation.current === null &&
+      scrollAnchor.current
+    ) {
+      const anchor = scrollAnchor.current;
+      const target = root.querySelector<HTMLElement>(
+        `[data-page="${anchor.page}"]`
+      );
+
+      if (target) {
+        root.scrollTop = restorePagePosition(
+          target.offsetTop,
+          target.offsetHeight,
+          anchor.y,
+          root.clientHeight,
+          root.scrollHeight
+        );
+
+        root.scrollLeft = restorePagePosition(
+          target.offsetLeft,
+          target.offsetWidth,
+          anchor.x,
+          root.clientWidth,
+          root.scrollWidth
+        );
+      }
+    }
+
+    captureScrollAnchor();
+  }, [zoom, navigation, sizes]);
+
 
   /**
    * Aligns a requested page to the top of the vertical viewport.
@@ -75,8 +173,18 @@ export default function VerticalReader({
 
     if (sizes[target]) {
       pendingNavigation.current = null;
+      captureScrollAnchor();
 
-      if (!failed.has(target)) {
+      const image = container.current?.querySelector<HTMLImageElement>(
+        `[data-page="${target}"] img`
+      );
+
+      if (
+        !failed.has(target) &&
+        image?.complete &&
+        image.naturalWidth > 0 &&
+        image.naturalHeight > 0
+      ) {
         callback.current(target);
       }
     }
@@ -176,7 +284,13 @@ export default function VerticalReader({
         ) {
           low = middle + 1;
         } else {
-          if (element.dataset.loaded === "true") {
+          const image = element.querySelector<HTMLImageElement>("img");
+
+          if (
+            image?.complete &&
+            image.naturalWidth > 0 &&
+            image.naturalHeight > 0
+          ) {
             callback.current(Number(element.dataset.page));
           }
           return;
@@ -188,6 +302,7 @@ export default function VerticalReader({
      * Schedules progress measurement through requestAnimationFrame, replacing any pending frame.
      */
     function onScroll() {
+      captureScrollAnchor();
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(updateProgress);
     }
@@ -216,13 +331,16 @@ export default function VerticalReader({
             data-loaded={nearby.has(page) && !!sizes[page] && !failed.has(page)}
             className="vertical-page"
             style={{
-              width: `${Math.min(100, zoom)}%`,
+              width: `${zoom}%`,
+              maxWidth: `${1100 * zoom / 100}px`,
               aspectRatio: sizes[page] || 0.67,
             }}
           >
             {nearby.has(page) && !failed.has(page) ? (
               <img
-                src={pageUrl(bookId, page)}
+                src={retries[page]
+                  ? `${pageUrl(bookId, page)}?retry=${retries[page]}`
+                  : pageUrl(bookId, page)}
                 alt={`Page ${page}`}
                 decoding="async"
                 draggable={false}
@@ -242,6 +360,11 @@ export default function VerticalReader({
               <div className="vertical-placeholder">
                 {failed.has(page) ? (
                   <button onClick={() => {
+                    setRetries(old => ({
+                      ...old,
+                      [page]: Date.now(),
+                    }));
+
                     setFailed(old => {
                       const next = new Set(old);
                       next.delete(page);
