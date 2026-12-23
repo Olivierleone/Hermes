@@ -62,5 +62,13 @@ Separate copyright statements were not identified.
 The collected notices and source archives do not constitute
 a legal certification of distribution compliance.
 
-Registry publication remains disabled pending final review.
+Registry publication was approved and completed for:
+ghcr.io/olivierleone/hermes:v0.7.0-r1
+
+Published OCI index digest:
+sha256:296d53247b04cf50a63165384d817ac08316a31e1df89b1812ca179d56a4b7ec
+
+Anonymous registry access, both architecture manifests,
+SBOM and provenance availability were verified.
+The documented licensing limitations remain applicable.
 The original v0.7.0 application tag remains unchanged.

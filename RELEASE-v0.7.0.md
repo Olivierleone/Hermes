@@ -157,16 +157,16 @@ See [character intelligence development notes](docs/PHASE-7.2-CHARACTER-INTELLIG
 
 ### Distribution workflow
 
-GitHub Actions is configured to build and publish to GitHub Container Registry:
+Hermes is published to GitHub Container Registry through the manual Docker Release workflow:
 
-Registry publication is currently disabled pending final distribution review. The following are planned image tags, not currently available public images.
+The versioned Docker image is publicly available. Anonymous registry access, both architecture manifests, SBOM and provenance availability, and the AMD64 download have been verified.
 
-- Planned packaging revision: `ghcr.io/olivierleone/hermes:v0.7.0-r1`.
+- Published packaging revision: `ghcr.io/olivierleone/hermes:v0.7.0-r1`.
 - Reserved future stable rolling tag: `ghcr.io/olivierleone/hermes:latest`.
 - Reserved future development tag: `ghcr.io/olivierleone/hermes:dev`. Automatic publication is disabled.
 - Commit-derived tags for traceability.
 
-The workflow includes Buildx, QEMU and multi-platform builds, registry login for publishing events, build caching, SBOM and maximum-mode provenance generation. Pull requests build without publishing. Release availability and manifest/attestation publication must be verified in GitHub Actions after the release tag is pushed. A new install must not assume a private registry package is publicly pullable until its visibility has been confirmed.
+The manual release workflow includes Buildx, QEMU, multi-platform builds, registry authentication, build caching, SBOM and maximum-mode provenance generation. The automatic Docker workflow builds without publishing. The versioned release is public and its architecture manifests and attestations have been verified.
 
 NAS platforms that support Docker Compose can use the documented configuration. UGREEN native Linux deployment has been tested; the full NAS-specific Docker deployment and native ARM64 performance matrix remain outstanding.
 
@@ -212,7 +212,7 @@ The [performance documentation](PERFORMANCE.md) and older [v0.6.0](RELEASE-v0.6.
 
 ## 10. Validation
 
-Validation was performed during the v0.7.0 development release preparation (Dev15 and the associated secured local container builds). Final version-only changes and the public CI build should be checked before publication.
+Validation was performed during the v0.7.0 development release preparation (Dev15 and the associated secured local container builds). The final packaging revision passed local dual-architecture runtime tests, vulnerability scans and GitHub Actions builds. Published manifests and attestations were verified. Native ARM64 performance and runtime testing of the exact published ARM64 image remain outstanding.
 
 | Check | Observed result |
 | --- | --- |

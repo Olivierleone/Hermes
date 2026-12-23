@@ -30,7 +30,7 @@ Built with Go, SQLite, React and TypeScript, Hermes works with existing media di
 - **Collections:** a dedicated omnibus and collected-edition workspace, global pagination, publisher and reading-status filters, issue covers and manual corrections.
 - **Reader:** refined zoom, Fit Height, touch gestures, vertical scrolling, progress saving and recovery from navigation changes.
 - **Reading Universe:** expanded reality discovery, persistent atlas navigation, optional collection statistics, character and lore exploration, chronology and reading-order presentation.
-- **Docker:** compact Alpine-based Linux AMD64 and ARM64 images, Compose configuration, administrator CLI, persistent storage, read-only media mounts and automated container publication workflow.
+- **Docker:** compact Alpine-based Linux AMD64 and ARM64 images, Compose configuration, administrator CLI, persistent storage, read-only media mounts and controlled manual container publication workflow.
 - **Security:** updated Go toolchain, local imaging security backport, non-root containers and expanded authentication, archive and API regression coverage.
 - **Experimental recognition:** resumable omnibus analysis, automatic cover candidates and metadata-driven character intelligence. These are works in progress, not guaranteed automatic identification.
 
@@ -162,7 +162,7 @@ See [Architecture](ARCHITECTURE.md), [Performance](PERFORMANCE.md) and the [rele
 
 Hermes v0.7.0 introduces Docker support for Linux AMD64 and ARM64. Use Docker Compose on a compatible NAS or desktop installation. Follow [the Docker installation guide](docs/DOCKER.md) for the full configuration, initial administrator setup, backups, upgrades and troubleshooting.
 
-The release workflow builds images for GitHub Container Registry at `ghcr.io/olivierleone/hermes`. Registry publication is currently disabled pending final distribution review. The planned Docker packaging tag is `v0.7.0-r1`. No public registry image is available yet. Pin a version for controlled upgrades. The public package and manifest must be available before a registry pull can succeed.
+Hermes is publicly available on GitHub Container Registry at `ghcr.io/olivierleone/hermes:v0.7.0-r1`. Linux AMD64 and ARM64 images are published with SBOM and maximum-mode provenance attestations. Anonymous registry access and the AMD64 download have been verified. Pin a version for controlled upgrades.
 
 Download `compose.yaml` from the repository and create a local `.env` beside it:
 

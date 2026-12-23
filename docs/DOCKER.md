@@ -113,9 +113,9 @@ Keep backups outside the application volume.
 
 ## 6. Release channels
 
-Registry publication remains disabled pending final review.
+Hermes is publicly available on GitHub Container Registry. Publication is controlled through the manual Docker Release workflow.
 
-- v0.7.0-r1: planned Docker packaging revision.
+- v0.7.0-r1: published Docker packaging revision for Linux AMD64 and ARM64.
 - latest and dev: reserved for future publication.
 
 The original v0.7.0 application release remains unchanged.
