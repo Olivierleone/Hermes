@@ -1,6 +1,6 @@
 services:
   hermes:
-    image: "${HERMES_IMAGE:-ghcr.io/olivierleone/hermes:latest}"
+    image: "${HERMES_IMAGE:-ghcr.io/olivierleone/hermes:v0.7.0-r1}"
     restart: unless-stopped
     ports:
       - "${HERMES_BIND_IP:-127.0.0.1}:${HERMES_PORT:-8101}:8099"

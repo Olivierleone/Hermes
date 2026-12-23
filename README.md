@@ -162,12 +162,12 @@ See [Architecture](ARCHITECTURE.md), [Performance](PERFORMANCE.md) and the [rele
 
 Hermes v0.7.0 introduces Docker support for Linux AMD64 and ARM64. Use Docker Compose on a compatible NAS or desktop installation. Follow [the Docker installation guide](docs/DOCKER.md) for the full configuration, initial administrator setup, backups, upgrades and troubleshooting.
 
-The release workflow builds images for GitHub Container Registry at `ghcr.io/olivierleone/hermes`. Registry publication is currently disabled pending final distribution review. The version tag is `v0.7.0`; use `latest` for the current stable release once its image has been published. Pin a version for controlled upgrades. The public package and manifest must be available before a registry pull can succeed.
+The release workflow builds images for GitHub Container Registry at `ghcr.io/olivierleone/hermes`. Registry publication is currently disabled pending final distribution review. The planned Docker packaging tag is `v0.7.0-r1`. No public registry image is available yet. Pin a version for controlled upgrades. The public package and manifest must be available before a registry pull can succeed.
 
 Download `compose.yaml` from the repository and create a local `.env` beside it:
 
 ```dotenv
-HERMES_IMAGE=ghcr.io/olivierleone/hermes:v0.7.0
+HERMES_IMAGE=ghcr.io/olivierleone/hermes:v0.7.0-r1
 HERMES_BIND_IP=127.0.0.1
 HERMES_PORT=8101
 HERMES_PUBLIC_ORIGIN=http://127.0.0.1:8101

@@ -161,9 +161,9 @@ GitHub Actions is configured to build and publish to GitHub Container Registry:
 
 Registry publication is currently disabled pending final distribution review. The following are planned image tags, not currently available public images.
 
-- Stable release tag: `ghcr.io/olivierleone/hermes:v0.7.0`.
-- Stable rolling tag: `ghcr.io/olivierleone/hermes:latest`.
-- Development tag: `ghcr.io/olivierleone/hermes:dev` from main.
+- Planned packaging revision: `ghcr.io/olivierleone/hermes:v0.7.0-r1`.
+- Reserved future stable rolling tag: `ghcr.io/olivierleone/hermes:latest`.
+- Reserved future development tag: `ghcr.io/olivierleone/hermes:dev`. Automatic publication is disabled.
 - Commit-derived tags for traceability.
 
 The workflow includes Buildx, QEMU and multi-platform builds, registry login for publishing events, build caching, SBOM and maximum-mode provenance generation. Pull requests build without publishing. Release availability and manifest/attestation publication must be verified in GitHub Actions after the release tag is pushed. A new install must not assume a private registry package is publicly pullable until its visibility has been confirmed.

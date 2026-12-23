@@ -21,7 +21,7 @@ Download compose.yaml from the Hermes repository.
 Create a .env file beside compose.yaml:
 
 ```dotenv
-HERMES_IMAGE=ghcr.io/olivierleone/hermes:latest
+HERMES_IMAGE=ghcr.io/olivierleone/hermes:v0.7.0-r1
 HERMES_BIND_IP=127.0.0.1
 HERMES_PORT=8101
 HERMES_PUBLIC_ORIGIN=http://127.0.0.1:8101
@@ -113,11 +113,12 @@ Keep backups outside the application volume.
 
 ## 6. Release channels
 
-Available tags after publication:
+Registry publication remains disabled pending final review.
 
-- latest: stable releases.
-- dev: development builds from main.
-- v0.7.0: specific version.
+- v0.7.0-r1: planned Docker packaging revision.
+- latest and dev: reserved for future publication.
+
+The original v0.7.0 application release remains unchanged.
 
 Use separate Compose project names and host ports for
 stable and development installations.

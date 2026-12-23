@@ -1,0 +1,72 @@
+name: Docker Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify application release
+        run: |
+          set -eu
+          test "$(git rev-parse 'v0.7.0^{commit}')" = "5e503c84986f83831f52ab700bd4294b3ce69da6"
+          git diff --exit-code v0.7.0 HEAD -- backend/ frontend/
+
+      - name: Verify public corresponding sources
+        run: |
+          set -eu
+          cd "$(mktemp -d)"
+
+          curl -fsSL --retry 3 \
+            https://github.com/Olivierleone/Hermes/releases/download/v0.7.0/Hermes-v0.7.0-alpine-source.tar.gz \
+            -o source.tar.gz
+
+          curl -fsSL --retry 3 \
+            https://github.com/Olivierleone/Hermes/releases/download/v0.7.0/Hermes-v0.7.0-alpine-supplement.tar.gz \
+            -o supplement.tar.gz
+
+          echo "2cd7632efc9c0cc343906b668f278f0676a2640470587d1bce62e986c1597ac9  source.tar.gz" | sha256sum -c -
+          echo "8c94daa69b13d8f5da8d7219d76558c3ed9867497602e7141494c35a093ddbc2  supplement.tar.gz" | sha256sum -c -
+
+      - name: Verify upstream build evidence
+        run: |
+          set -eu
+          cd licenses/alpine/provenance
+
+          echo "6f923984f877d4346527b704fc1218e10644f10b1f42a0ff86a1c54540a969d4  busybox-1.38.0-r13-x86_64.log" | sha256sum -c -
+          echo "8b672cdd7625b122792b1a3d64c27e45b290756de74ef2da410c85b7878f91ac  busybox-1.38.0-r13-aarch64.log" | sha256sum -c -
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build release candidate
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          tags: ghcr.io/olivierleone/hermes:v0.7.0-r1
+          labels: |
+            org.opencontainers.image.title=Hermes
+            org.opencontainers.image.version=0.7.0-r1
+            org.opencontainers.image.source=https://github.com/Olivierleone/Hermes
+            org.opencontainers.image.revision=${{ github.sha }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
