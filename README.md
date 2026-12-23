@@ -2,159 +2,212 @@
 
 # ⚡ H E R M E S
 
-
 **Your collection. Infinite worlds.**
 
-[**v0.6.0 — The Multiverse Update**](RELEASE-v0.6.0.md)
+[**v0.7.0 — The Showcase Update**](RELEASE-v0.7.0.md)
 
 A fast, self-hosted comic and manga library built for your own hardware.
 
-![Version](https://img.shields.io/badge/HERMES-v0.6.0-F5C344?style=for-the-badge&labelColor=17171B)
+![Version](https://img.shields.io/badge/HERMES-v0.7.0-F5C344?style=for-the-badge&labelColor=17171B)
 ![Go](https://img.shields.io/badge/Go-Backend-00ADD8?style=for-the-badge&logo=go&logoColor=white&labelColor=17171B)
-![React](https://img.shields.io/badge/React-Frontend-61DAFB?style=for-the-badge&logo=react&labelColor=17171B)
-![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=for-the-badge&logo=sqlite&logoColor=white&labelColor=17171B)
+![React](https://img.shields.io/badge/React-Frontend-61DAFB?style=for-the-badge&logo=react&logoColor=white&labelColor=17171B)
+![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=for-the-badge&labelColor=17171B)
+![Docker](https://img.shields.io/badge/Docker-AMD64%20%7C%20ARM64-2496ED?style=for-the-badge&logo=docker&logoColor=white&labelColor=17171B)
 
-![Self hosted](https://img.shields.io/badge/Self--hosted-Local-F5C344?style=flat-square)
-![Frontend tests](https://img.shields.io/badge/Frontend_tests-183%2F183-2EA043?style=flat-square)
-![v0.5.0 HTTP benchmark](https://img.shields.io/badge/v0.5.0_HTTP_benchmark-219%2F219-2EA043?style=flat-square)
-
-[Features](#features) · [Screenshots](#screenshots) · [Performance](#performance) · [Getting started](#getting-started) · [Configuration](#configuration) · [Release notes](RELEASE-v0.6.0.md)
-
-<img src="docs/screenshots/library.webp" alt="Hermes black-and-gold library with comic covers and search filters" width="100%">
+[Features](#features) · [Screenshots](#screenshots) · [Docker](#docker) · [Performance](#performance) · [Getting started](#getting-started) · [Release notes](RELEASE-v0.7.0.md)
 
 *No subscription. No ads. No required cloud account.*
 
 </div>
 
----
-
 Hermes started with a simple problem: opening a comic stored on a NAS should not require waiting for the entire archive to be extracted. From a small manga volume to a multi-gigabyte omnibus, Hermes is designed to spend its time displaying pages, not preparing files you may never read.
 
 Built with Go, SQLite, React and TypeScript, Hermes works with existing media directories and is designed with mechanical hard drives in mind.
 
-## At a glance
+## What's new in v0.7.0
 
-| Standalone Linux binary (RC4) | Server RSS (RC3) | Sampled page requests (RC3) | Frontend tests |
-| :---: | :---: | :---: | :---: |
-| **23.87 MiB** | **53.2 MiB** | **2.01–60.89 ms** | **183/183** |
+- **Hermes Showcase:** an interactive 3D book presentation, generated spine and back artwork, original cover selection, uploads and a crop editor.
+- **Collections:** a dedicated omnibus and collected-edition workspace, global pagination, publisher and reading-status filters, issue covers and manual corrections.
+- **Reader:** refined zoom, Fit Height, touch gestures, vertical scrolling, progress saving and recovery from navigation changes.
+- **Reading Universe:** expanded reality discovery, persistent atlas navigation, optional collection statistics, character and lore exploration, chronology and reading-order presentation.
+- **Docker:** compact Alpine-based Linux AMD64 and ARM64 images, Compose configuration, administrator CLI, persistent storage, read-only media mounts and automated container publication workflow.
+- **Security:** updated Go toolchain, local imaging security backport, non-root containers and expanded authentication, archive and API regression coverage.
+- **Experimental recognition:** resumable omnibus analysis, automatic cover candidates and metadata-driven character intelligence. These are works in progress, not guaranteed automatic identification.
 
-Short NAS session; excludes browser and separate OCR processes. These are observations, not minimum hardware requirements.
-
-### Historical v0.5.0 archive benchmarks
-
-| Small CBR opening | Large CBR opening | Startup RSS | Persistent RAR indexes |
-| :---: | :---: | :---: | :---: |
-| **10.87 ms** | **74.71 ms** | **28.13 MiB** | **97.50%** |
-| Metadata + first page | 3.09 GiB, metadata + first page | Backend process | 1,091 of 1,119 CBR-named files |
-
-Measured on the development NAS; not guaranteed cold-storage or browser-render latency.
+Read the [complete release notes](RELEASE-v0.7.0.md) for the fixes, technical changes, validation and known limitations.
 
 ## Screenshots
 
-### Your collection, organized
+### Series
+Browse comic and manga series with covers, publisher labels, book counts and reading progress.
 
-The library above brings comics and manga together with cover browsing, search, format filters and reading progress.
+![Series workspace](docs/screenshots/v0.7.0/series.webp)
 
-### Reading Universe
+### Collections
+Explore collected editions and omnibuses separately from ordinary series, with search, filters and progress indicators.
 
-Explore franchises, connected stories and alternate realities across your collection.
+![Collections workspace](docs/screenshots/v0.7.0/collections.webp)
 
-![Reading Universe dashboard](docs/screenshots/universes.webp)
+### Inside an omnibus
+Explore original issue covers and contained publications without splitting or modifying the source archive. Recognized covers do not establish verified issue boundaries; unknown page locations remain unresolved.
+
+![Collection issue navigation](docs/screenshots/v0.7.0/collection-details.webp)
+
+### Hermes Showcase — front
+Rotate, zoom and inspect a virtual hardcover, including front artwork, an estimated book thickness and a generated spine when original spine artwork is unavailable.
+
+![Interactive 3D front cover](docs/screenshots/v0.7.0/showcase-front.webp)
+
+### Hermes Showcase — back
+Inspect original back artwork when available. Automatic artwork detection is experimental; manual selection remains available.
+
+![Interactive 3D back cover](docs/screenshots/v0.7.0/showcase-back.webp)
+
+### Showcase artwork editor
+Select an archive page or upload an image, adjust framing or wraparound artwork and preview individual surfaces without changing the archive or library cover.
+
+![Showcase artwork editor](docs/screenshots/v0.7.0/showcase-editor.webp)
+
+### Original-quality reader
+Read CBZ and CBR files in a distraction-free interface with page navigation, zoom, Fit Height, fullscreen and saved progress.
+
+![Hermes reader](docs/screenshots/v0.7.0/reader.webp)
 
 ### Multiverse Atlas
+Explore alternate realities through an interactive planetary map. Planet positions are illustrative, not canonical spatial relationships.
 
-Explore alternate realities through an interactive planetary atlas, with decorative worlds, reality descriptions and associated characters. Planet positions are illustrative, not claims of canonical relationships.
+![Multiverse Atlas](docs/screenshots/v0.7.0/multiverse.webp)
 
-![Multiverse Atlas](docs/screenshots/multiverse.webp)
+### Reality Explorer
+Inspect available world history, lore, encyclopedia sources and character associations.
 
-### Interactive chronology
+<img src="docs/screenshots/v0.7.0/reality-explorer.webp" alt="Reality Explorer panel" width="328">
 
-Explore the redesigned cinematic timeline with expandable branches, a minimap, timeline backgrounds and story inspection. Jump into matched collected editions where available. Unverified issue locations remain explicitly unverified.
+### Branching chronology
+Explore connected realities, story placements and story details with expandable branches. Unmatched stories and unresolved locations remain visibly identified.
 
-![Cinematic branching chronology](docs/screenshots/chronology.webp)
+![Branching chronology](docs/screenshots/v0.7.0/chronology.webp)
 
-### Your private universe
+### Reading orders
+Discover curated reading sequences and local suggestions, match entries against the collection and continue reading available books. Reading orders are not verified fictional dates.
 
-Administrator and reader accounts protect the library and keep progress and preferences separate. The optional login mosaic uses covers remembered on the current browser; disable and forget it on shared devices.
+![Curated reading orders](docs/screenshots/v0.7.0/reading-orders.webp)
 
-![Hermes login screen](docs/screenshots/login.webp)
+<details>
+<summary>More screenshots — library, login and themes</summary>
 
-### Original-quality reading
-
-Read directly from CBZ and CBR archives with flexible page layouts, zoom, fullscreen and saved progress.
-
-![Hermes reader displaying a Spider-Man 2099 cover](docs/screenshots/reader.webp)
-
-### Make Hermes your own
-
-Choose from built-in themes, including the classic black-and-gold Hermes appearance, dark OLED-friendly palettes and vintage comic styling.
-
-![Hermes appearance settings and theme gallery](docs/screenshots/themes.webp)
+![Library overview](docs/screenshots/library.webp)
+![Reading Universe](docs/screenshots/universes.webp)
+![Login](docs/screenshots/login.webp)
+![Theme settings](docs/screenshots/themes.webp)
 
 | Comic Paper | Cyberpunk |
 | :---: | :---: |
 | <img src="docs/screenshots/theme-comic-paper.webp" alt="Comic Paper theme" width="100%"> | <img src="docs/screenshots/theme-cyberpunk.webp" alt="Cyberpunk theme" width="100%"> |
 
-Screenshots show a development library. Comic artwork belongs to its respective rights holders; no comic archives or private metadata databases are distributed with Hermes.
+</details>
 
----
+Screenshots illustrate a development library. Comic artwork and other third-party content belong to their respective rights holders. Hermes does not distribute comic archives or private metadata databases.
 
 ## Features
 
-Explore **[The Multiverse Update (v0.6.0)](RELEASE-v0.6.0.md)** for the complete list of changes and technical details.
+### Library & reading
 
-### 📚 Library & reading
+- Separate or combined comic and manga libraries, search, filters and incremental scanning.
+- Series grouping and dedicated globally paginated collections, with publisher and reading-status filters.
+- Direct CBZ and CBR reading, including multi-gigabyte omnibuses.
+- Single-page, double-page and vertical layouts, manga reading direction, nearby-page prefetching, zoom, fullscreen and Fit Height.
+- Saved reading progress, Continue Reading and account-specific favourites.
+- Persistent library scroll position and navigation preferences.
 
-- Separate or combined comic and manga libraries, with search, filters and incremental scans.
-- Read CBZ and CBR archives directly, including multi-gigabyte omnibuses.
-- Single-page, double-page and vertical layouts, with manga reading direction, zoom and fullscreen.
-- Smooth page transitions, nearby-page prefetching, saved progress and Continue Reading.
+### Showcase & collected editions
 
-### 🌌 Multiverse & timelines
+- Interactive 3D book presentation with front, spine, back and page-edge views, zoom, fullscreen, museum mode and automatic rotation.
+- Authentic archive artwork and uploaded originals; generated presentation surfaces when artwork is missing.
+- Custom cropping, wraparound jacket controls, previews and persistent manual corrections.
+- Issue cover browsing, confirmed editions and navigation to verified issue locations.
+- Original files remain in place; presentation artwork and metadata are kept separately.
 
-- Interactive planetary atlas for franchises and alternate realities.
-- Cinematic branching timelines with a minimap and connected stories.
-- Curated and automatically generated reading orders, plus personal reading journeys.
-- Individual issue and collected edition navigation where locations are verified.
+### Multiverse & timelines
 
-### 🎨 Accounts & personalization
+- Interactive planetary atlas, global reality search, persistent viewport and optional ownership statistics.
+- Reality Explorer, lore and documented character associations where available.
+- Branching timelines, story inspection, curated and suggested reading orders, CBL import and reading journeys.
+- Matched and unmatched story/issue states remain distinct; uncertain chronology is not represented as verified.
 
-- Administrator and reader accounts with separate progress and preferences.
-- Custom avatars, optional browser-local login cover mosaics and responsive navigation.
-- OLED-friendly, vintage and other built-in themes, plus custom franchise and series artwork.
+### Accounts & personalization
+
+- Administrator and reader accounts with independent reading progress and preferences.
+- Avatars, optional browser-local login cover mosaics, built-in themes and custom franchise and series artwork.
 - Automatic cover generation with reader priority and pause, resume and retry controls.
 
-### 🧩 Metadata & integrations
+### Metadata & experimental intelligence
 
-- Offline metadata, synopses, manual editing and custom timelines.
-- Optional Metron integration with encrypted stored credentials.
-- Experimental, resumable omnibus recognition using native image analysis and optional OCR.
+- Offline metadata, synopses, lore and catalog support; optional Metron integration with encrypted stored credentials.
+- **Omnibus and issue recognition — WIP:** native artwork comparison, optional OCR, numbered sequences, resumable collection recovery, contextual evidence and reviewable candidates. Coverage and accuracy vary.
+- **Automatic showcase artwork detection — WIP:** explicit archive metadata, filenames and optional visual/OCR evidence; ambiguous or unsupported cases may show a generated surface instead.
+- **Character/face recognition — prototype:** metadata-driven identity matching and character directory with experimental indexing and portrait infrastructure. Reliable face recognition across comic pages is not a supported release feature. Character indexing can be disabled.
+- The standard Docker image does not include Python, RapidOCR, GPU inference or private metadata datasets. Optional OCR requires its own configured runtime.
 
-### ⚡ Performance & architecture
+### Performance & architecture
 
-- On-demand original page delivery without permanent extraction or conversion.
+- On-demand original page delivery without permanent full-archive extraction.
 - Persistent RAR indexes, shared archive metadata, bounded caching and decoder fallback.
 - Hardened ZIP/RAR access, including ZIP64 compatibility, with reading prioritized over background work.
-- Standalone Go server with the frontend embedded; no separate frontend service required.
+- Standalone Go server with the React frontend embedded; no separate frontend or database service required.
 
-For technical details, see [Performance](PERFORMANCE.md), [Architecture](ARCHITECTURE.md) and the [v0.6.0 release notes](RELEASE-v0.6.0.md).
+See [Architecture](ARCHITECTURE.md), [Performance](PERFORMANCE.md) and the [release notes](RELEASE-v0.7.0.md).
 
-<details>
-<summary><b>Archive engine and cover generation details</b></summary>
+## Docker
 
-- Persistent RAR indexing avoids repeated header traversal for compatible single-volume, non-solid, unencrypted archives.
-- Incremental index preparation includes persistent retry tracking; shared indexes support page-order and metadata inspection.
-- Independent archive initialization reduces blocking between readers, and atomic cache publication protects disposable index metadata.
-- Decoder checksum verification is retained; unsupported indexes use the original decoder path.
-- Recently visited library queries are cached in memory; existing archives remain in place.
-- Missing visible covers are prioritized. Covers are generated at up to 600 pixels wide using Lanczos resizing and JPEG quality 95.
-- Optional libjpeg-turbo decoding is supported, with native Go decoding as the default and fallback.
+Hermes v0.7.0 introduces Docker support for Linux AMD64 and ARM64. Use Docker Compose on a compatible NAS or desktop installation. Follow [the Docker installation guide](docs/DOCKER.md) for the full configuration, initial administrator setup, backups, upgrades and troubleshooting.
 
-</details>
+The release workflow is configured to publish images to GitHub Container Registry at `ghcr.io/olivierleone/hermes`. The version tag is `v0.7.0`; use `latest` for the current stable release once its image has been published. Pin a version for controlled upgrades. The public package and manifest must be available before a registry pull can succeed.
 
----
+Download `compose.yaml` from the repository and create a local `.env` beside it:
+
+```dotenv
+HERMES_IMAGE=ghcr.io/olivierleone/hermes:v0.7.0
+HERMES_BIND_IP=127.0.0.1
+HERMES_PORT=8101
+HERMES_PUBLIC_ORIGIN=http://127.0.0.1:8101
+HERMES_PRIVATE_HTTP=1
+HERMES_COMICS_DIR=/absolute/path/to/comics
+HERMES_CHARACTER_INDEX=0
+```
+
+Replace the comics path with your actual existing directory. Perform the administrator setup described in the Docker guide before signing in. Then start and check the service:
+
+```sh
+docker compose pull
+docker compose up -d
+docker compose ps
+```
+
+Open `http://127.0.0.1:8101`. In Hermes, configure the library directory as `/comics`, not the host's path, then scan.
+
+The default example is loopback-only. For a trusted NAS LAN, configure the bind address and exact browser origin together, use firewall restrictions and never expose private HTTP through public port forwarding. HTTPS is recommended for untrusted networks; follow the authentication guide for proxy configuration.
+
+The image runs as UID/GID 1000, with a writable named volume at `/data` and a read-only media bind mount at `/comics`. Preserve your database and encryption key across upgrades. Do not use `docker compose down -v` unless you explicitly intend to remove persistent data. For source builds, use the separate `compose.dev.yaml` override.
 
 ## Performance
+
+### v0.7.0 — development release validation
+
+| Measurement | Observed result |
+| --- | ---: |
+| Embedded Linux AMD64 server binary | 17.72 MiB |
+| Native NAS process resident memory snapshot | 54.53 MiB |
+| Docker image reported disk usage (AMD64) | 43.7 MB |
+| Docker image reported disk usage (ARM64) | 42.7 MB |
+| Fresh AMD64 container memory snapshot | 29.62 MiB |
+| Frontend tests | 719/719 |
+| Manual NAS regression checks | 12/12 |
+
+The development NAS held 2,334 registered books. The earlier approximately ten-second first-open delay was no longer reproduced during the manual Dev15 check. Memory and latency observations are workload-specific, exclude separate browser/OCR processes for native measurements, and are not minimum hardware specifications. ARM64 startup was validated under emulation; native ARM64 performance has not been measured.
+
+The earlier Debian-based AMD64 image reported 118 MB disk usage; the final local Alpine image reported 43.7 MB, approximately 63% smaller. This is Docker's reported disk usage, not a registry-download measurement.
+
 
 ### v0.6.0 — standalone release candidates
 
@@ -234,9 +287,9 @@ Archive structure matters too. CBZ and non-solid CBR files generally allow more 
 
 ## Getting started
 
-See the [installation guide](INSTALL.md) for setup, configuration and backups. Fresh-install testing of the downloadable package is deferred.
+See the [installation guide](INSTALL.md) for setup, configuration and backups. For containers, see the dedicated Docker guide above. Fresh-install testing of the downloadable native release package remains outstanding.
 
-Hermes v0.6.0 supports a standalone executable with the production web interface embedded. Node.js is required to build the frontend, not to run the resulting server.
+Hermes v0.7.0 supports a standalone executable with the production web interface embedded. Node.js is required to build the frontend, not to run the resulting server.
 
 Before starting, follow [Authentication and accounts](docs/AUTHENTICATION.md) to back up an existing database, create the first administrator locally and configure the exact public origin. HTTPS is the default; explicit private-network HTTP is available for trusted LANs only.
 
@@ -310,7 +363,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite (normally `http://localhost:5173`) in your browser. The development frontend proxies API requests to the backend at `http://localhost:8099` by default.
+Open the local URL printed by Vite (use `http://127.0.0.1:5173` to match the configured origin) in your browser. The development frontend proxies API requests to the backend at `http://localhost:8099` by default.
 
 If the backend is running on another trusted machine, set `HERMES_BACKEND_URL` before starting Vite. For example:
 
@@ -359,7 +412,7 @@ For Turbo JPEG decoding, `djpeg` must be available on the backend machine's `PAT
 
 ## Security and storage
 
-**Hermes v0.6.0 requires authentication and supports administrator/reader accounts.** Follow [local administrator setup and HTTPS configuration](docs/AUTHENTICATION.md) before using it. Keep access restricted; HTTPS reverse-proxy configurations require independent validation. The v0.5.0 release had no built-in authentication. Explicitly configure the backend listen address and protect it behind the intended HTTPS boundary.
+**Hermes requires authentication and supports administrator/reader accounts.** Follow [local administrator setup and HTTPS configuration](docs/AUTHENTICATION.md) before using it. Keep access restricted; HTTPS reverse-proxy configurations require independent validation. The v0.5.0 release had no built-in authentication. Explicitly configure the backend listen address and protect it behind the intended HTTPS boundary.
 
 Run the backend as an unprivileged user. Give it read access to your media and write access only to the database and cache locations it needs. Library root validation is an additional safeguard, not a substitute for operating-system permissions or trusted filesystem ownership.
 
@@ -380,6 +433,7 @@ backend/
   internal/coverqueue/ Background generation and scheduling
   internal/metadataqueue/ Background metadata and RAR indexing
   third_party/rardecode/ Local RAR decoder extension
+  third_party/imaging/ Patched image-processing dependency
 
 frontend/
   src/components/    Reusable interface components
@@ -406,7 +460,7 @@ npx tsc --noEmit
 npm run build
 ```
 
-### v0.5.0 validation
+### Historical v0.5.0 validation
 
 | Check | Result |
 | --- | --- |
@@ -424,22 +478,17 @@ Changes should preserve reading progress, archive integrity and responsive page 
 
 ## Current limitations
 
-Hermes is a young project. The following are not implemented or not yet offered as supported release features:
-
-- PDF reading (PDF files may be discovered by the scanner); EPUB reading.
-- Complete ComicInfo.xml metadata integration and exhaustive chronology coverage.
-- Persistent indexing for all RAR variants (solid, encrypted and multivolume archives may require fallback).
-- Automatic deletion of stale persistent indexes.
-- Official container installation or native mobile application.
-- Automatic library watching and server-side translation.
-- Dedicated low-end hardware and Linux OCR validation; fresh-install package testing.
-- Experimental omnibus recognition requires review; inferred issue boundaries are not guaranteed.
+- Omnibus recognition, automatic artwork detection and character/face recognition remain experimental; manual review and correction are important.
+- OCR is optional; standard containers do not bundle an OCR runtime. Native low-end hardware and Docker OCR validation are still incomplete.
+- Native ARM64 performance, complete ARM64 reader workflows and NAS-specific Docker installations have not yet been fully validated.
+- Some solid, encrypted or multivolume RAR archives require decoder fallback; the fastest indexed access is not available for every archive.
+- PDF and EPUB reading, native mobile applications, OPDS, automatic library watching and server-side translation are not supported release features.
+- Complete ComicInfo.xml integration and exhaustive chronology/character coverage remain incomplete.
+- Resetting showcase artwork may still use a browser-native confirmation; interface refinement is planned.
 
 ## Roadmap
 
-Series grouping, metadata and universe organization have expanded in v0.5.0. Authentication and standalone deployment are now available; broader deployment validation remains a goal. Reader improvements, OPDS support, mobile web usability and optional translation are longer-term goals.
-
-The order may change as the project develops. The goal remains the same: a reader that is quick to open, comfortable to use and practical to host on ordinary hardware.
+The next development cycle (v0.8.0) is intended to focus on the Multiverse Atlas and interface redesign, recognition accuracy and usability, character intelligence, and memory/resource optimization. Optional GPU acceleration should remain optional, with ordinary mid-range hardware as the primary target. OPDS, mobile web improvements and translation remain longer-term goals. Scope and sequencing may change.
 
 ## Project philosophy
 
@@ -448,7 +497,7 @@ Hermes is intended to remain free and open source. Core features should not requ
 
 ## Third-party software
 
-Hermes includes a modified local copy of [rardecode v2.4.5](https://github.com/nwaples/rardecode). See its [original license](backend/third_party/rardecode/LICENSE) and [Hermes modifications](backend/third_party/rardecode/HERMES.md). Binary distributions must include applicable third-party notices.
+Hermes includes a modified local copy of [rardecode v2.4.5](https://github.com/nwaples/rardecode). See its [original license](backend/third_party/rardecode/LICENSE) and [Hermes modifications](backend/third_party/rardecode/HERMES.md). Hermes also includes a locally patched copy of [imaging v1.6.2](https://github.com/disintegration/imaging); see its [MIT license](backend/third_party/imaging/LICENSE) and [security backport notes](backend/third_party/imaging/HERMES-PATCH.md). See [LICENSE](LICENSE) for the Hermes project license. Binary and container distributions must include applicable third-party notices.
 
 ---
 
