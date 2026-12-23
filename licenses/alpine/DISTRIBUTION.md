@@ -30,8 +30,21 @@ The selected versions predate the recorded BusyBox build.
 
 ## Limitations
 
-The exact historical static linking versions have not been
-independently established.
+The upstream BusyBox 1.38.0-r13 build logs confirm that both
+architectures installed utmps-static 0.1.3.4-r1 and
+skalibs-static 2.16.0.0-r0 and used static linker flags
+for utmps and skalibs.
+
+These versions match the supplemental source archive.
+Original upstream build logs are preserved under provenance/.
+
+- x86_64: https://build.alpinelinux.org/buildlogs/build-3-25-x86_64/main/busybox/busybox-1.38.0-r13.log
+  SHA256: 6F923984F877D4346527B704FC1218E10644F10B1F42A0FF86A1C54540A969D4
+- aarch64: https://build.alpinelinux.org/buildlogs/build-3-25-aarch64/main/busybox/busybox-1.38.0-r13.log
+  SHA256: 8B672CDD7625B122792B1A3D64C27E45B290756DE74EF2DA410C85B7878F91AC
+
+This establishes upstream build dependency versions, not
+independent binary reproducibility or legal certification.
 
 Alpine release data and public key recipes declare MIT.
 Separate copyright statements were not identified.

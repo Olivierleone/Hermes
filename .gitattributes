@@ -1,1 +1,2 @@
 licenses/alpine/*-manifest.txt text eol=lf
+licenses/alpine/provenance/*.log -text
