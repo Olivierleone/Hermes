@@ -1,0 +1,8 @@
+Alpine package origin: alpine-base
+Source revision: 23591324c1a3658d08c79dbf8ddda4dec89627a4
+Declared license: MIT
+
+The original APKBUILD is preserved alongside the standard MIT
+license template. No separate copyright statement was identified
+during the package source inspection. The template is not an
+assertion of copyright ownership.

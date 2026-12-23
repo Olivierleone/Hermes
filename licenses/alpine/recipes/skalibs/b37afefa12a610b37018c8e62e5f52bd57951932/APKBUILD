@@ -1,0 +1,47 @@
+# Maintainer: Laurent Bercot <ska-devel@skarnet.org>
+pkgname=skalibs
+# NOTE: If you're upgrading to a new version that fixes some security
+# vulnerability in the APIs used by utmps (mainly timed ipcs),
+# rebuild the following aports:
+# - busybox
+# - mingetty
+# - openssh
+# - util-linux
+pkgver=2.16.0.0
+pkgrel=0
+pkgdesc="Set of general-purpose C programming libraries for skarnet.org software."
+url="https://skarnet.org/software/skalibs/"
+arch="all"
+license="ISC"
+options="!check"  # No test suite.
+subpackages="$pkgname-static $pkgname-libs $pkgname-dev $pkgname-doc"
+source="https://skarnet.org/software/skalibs/skalibs-$pkgver.tar.gz"
+
+build() {
+	./configure \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--libexecdir="/usr/libexec/$pkgname" \
+		--enable-pkgconfig \
+		--with-sysdep-devurandom=yes \
+		--with-sysdep-posixspawnearlyreturn=no \
+		--with-sysdep-procselfexe=/proc/self/exe \
+		--with-sysdep-selectinfinite=yes
+	make
+}
+
+package() {
+	make DESTDIR="$pkgdir" install
+	install -D -m 0644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+	mkdir -p "$pkgdir/usr/share/doc"
+	cp -a doc "$pkgdir/usr/share/doc/$pkgname"
+}
+
+dev() {
+	default_dev
+	amove usr/lib/skalibs/sysdeps
+}
+
+sha512sums="
+1eb8d49b22efdeae39507dc8d54dc434fb18519d021e12bb888d714d1833a4ef96a111c371979ef7dac564642da2a82f3ad3261c569d37388f7ae731351c7fa5  skalibs-2.16.0.0.tar.gz
+"

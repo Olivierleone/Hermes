@@ -1,0 +1,8 @@
+Alpine package origin: alpine-keys
+Source revision: b9f23becced4d7b3ccc0fa0f28530243ccd314a0
+Declared license: MIT
+
+The original APKBUILD is preserved alongside the standard MIT
+license template. No separate copyright statement was identified
+during the package source inspection. The template is not an
+assertion of copyright ownership.

@@ -159,6 +159,8 @@ See [character intelligence development notes](docs/PHASE-7.2-CHARACTER-INTELLIG
 
 GitHub Actions is configured to build and publish to GitHub Container Registry:
 
+Registry publication is currently disabled pending final distribution review. The following are planned image tags, not currently available public images.
+
 - Stable release tag: `ghcr.io/olivierleone/hermes:v0.7.0`.
 - Stable rolling tag: `ghcr.io/olivierleone/hermes:latest`.
 - Development tag: `ghcr.io/olivierleone/hermes:dev` from main.
