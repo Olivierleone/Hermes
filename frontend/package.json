@@ -12,7 +12,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "description": "Hermes - Self-hosted comic and manga reader",
   "dependencies": {
     "react": "^19.3.1",

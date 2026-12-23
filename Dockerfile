@@ -42,6 +42,18 @@ RUN apk upgrade --no-cache \
 COPY --from=backend /out/hermes-library /usr/local/bin/hermes-library
 COPY --from=backend /out/hermes-admin /usr/local/bin/hermes-admin
 
+COPY LICENSE /usr/share/licenses/hermes/LICENSE
+COPY licenses/ /usr/share/licenses/hermes/third-party/
+
+# Verify Alpine packages against the corresponding-source inventory.
+ARG TARGETARCH
+RUN set -eu; \
+    export LC_ALL=C; \
+    awk -F: 'function emit() { if (p != "") print p "|" v "|" o "|" c "|" l; p=v=o=c=l="" } /^P:/ {p=substr($0,3)} /^V:/ {v=substr($0,3)} /^o:/ {o=substr($0,3)} /^c:/ {c=substr($0,3)} /^L:/ {l=substr($0,3)} /^$/ {emit()} END {emit()}' /lib/apk/db/installed > /tmp/alpine-unsorted.txt; \
+    sort /tmp/alpine-unsorted.txt > /tmp/alpine-manifest.txt; \
+    diff -u "/usr/share/licenses/hermes/third-party/alpine/${TARGETARCH}-manifest.txt" /tmp/alpine-manifest.txt; \
+    rm /tmp/alpine-unsorted.txt /tmp/alpine-manifest.txt
+
 ENV HERMES_ADDR=0.0.0.0:8099
 
 WORKDIR /data

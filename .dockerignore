@@ -22,3 +22,8 @@ backend/cmd/library/webdist
 **/*.db-wal
 **/*.db-shm
 **/.git
+
+# Distribution licenses
+!LICENSE
+!licenses/
+!licenses/**
