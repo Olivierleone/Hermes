@@ -18,7 +18,17 @@ https://github.com/Olivierleone/Hermes/releases/download/v0.7.0/Hermes-v0.7.0-al
 SHA256:
 8C94DAA69B13D8F5DA8D7219D76558C3ED9867497602E7141494C35A093DDBC2
 
-Both public downloads were checksum-verified.
+Updated apk-tools 3.0.15-r0 and libapk corresponding sources:
+https://github.com/Olivierleone/Hermes/releases/download/v0.7.0/Hermes-v0.7.0-alpine-apk-update.tar.gz
+
+SHA256:
+9E70B3B95D91FA12FFCAAA5F65498652229378EE95D99340778F8CDA9080E600
+
+Source revision: 1ab06b81452f9ddca1beed16552c2244afe2fac1
+
+All three public downloads were checksum-verified.
+The original apk-tools 3.0.14-r0 sources are retained.
+The updated package versions apply to both architectures.
 
 ## Supplemental dependencies
 

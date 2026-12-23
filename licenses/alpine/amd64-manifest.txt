@@ -2,7 +2,7 @@ alpine-baselayout-data|3.8.0-r0|alpine-baselayout|5b1304f9d08f9bd7f8780f7d0cf47f
 alpine-baselayout|3.8.0-r0|alpine-baselayout|5b1304f9d08f9bd7f8780f7d0cf47f99518b6a65|GPL-2.0-only
 alpine-keys|2.6-r0|alpine-keys|b9f23becced4d7b3ccc0fa0f28530243ccd314a0|MIT
 alpine-release|3.25.1-r0|alpine-base|23591324c1a3658d08c79dbf8ddda4dec89627a4|MIT
-apk-tools|3.0.14-r0|apk-tools|0c92661cfd78c1eb8b67e3318b94867f653ceb5a|GPL-2.0-only
+apk-tools|3.0.15-r0|apk-tools|1ab06b81452f9ddca1beed16552c2244afe2fac1|GPL-2.0-only
 brotli-libs|1.2.1-r0|brotli|0555dfaca900c89acfda49a7dd7decc547dcd6a6|MIT
 busybox-binsh|1.38.0-r13|busybox|4d62dac8d4f41291a4424ce7bc29773a53d72336|GPL-2.0-only
 busybox|1.38.0-r13|busybox|4d62dac8d4f41291a4424ce7bc29773a53d72336|GPL-2.0-only
@@ -10,7 +10,7 @@ c-ares|1.34.9-r0|c-ares|863067b6a03960f8a8c52f4b8f668f71601ea706|MIT
 ca-certificates-bundle|20261020-r0|ca-certificates|1c5642bff0a86736a8ae3a78f13977867add64ff|MPL-2.0 AND MIT
 ca-certificates|20261020-r0|ca-certificates|1c5642bff0a86736a8ae3a78f13977867add64ff|MPL-2.0 AND MIT
 curl|8.24.0-r0|curl|12256f18f979810fd867a920ef3c2b3262c0f15f|curl
-libapk|3.0.14-r0|apk-tools|0c92661cfd78c1eb8b67e3318b94867f653ceb5a|GPL-2.0-only
+libapk|3.0.15-r0|apk-tools|1ab06b81452f9ddca1beed16552c2244afe2fac1|GPL-2.0-only
 libcrypto3|3.5.10-r0|openssl|50ad5d792191f346db948d0ca6614c561e3d3b4b|Apache-2.0
 libcurl|8.24.0-r0|curl|12256f18f979810fd867a920ef3c2b3262c0f15f|curl
 libidn2|2.3.8-r0|libidn2|8240e09aa2fdd8f9979b2016be082273965aff0c|GPL-2.0-or-later OR LGPL-3.0-or-later

@@ -30,7 +30,7 @@ RUN CGO_ENABLED=0 go build \
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" \
     -o /out/hermes-admin ./cmd/admin
 
-FROM alpine:3.25
+FROM alpine:3.25 AS runtime
 
 RUN apk upgrade --no-cache \
     && apk add --no-cache ca-certificates curl \
@@ -54,6 +54,13 @@ RUN set -eu; \
     diff -u "/usr/share/licenses/hermes/third-party/alpine/${TARGETARCH}-manifest.txt" /tmp/alpine-manifest.txt; \
     rm /tmp/alpine-unsorted.txt /tmp/alpine-manifest.txt
 
+# Distribute only the upgraded runtime filesystem.
+# Superseded Alpine base layers are not included.
+FROM scratch
+
+COPY --from=runtime / /
+
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ENV HERMES_ADDR=0.0.0.0:8099
 
 WORKDIR /data

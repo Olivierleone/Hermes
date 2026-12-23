@@ -1,4 +1,4 @@
-﻿C:Q1fxg/t+GqwBxHOPY6LeAUU2u7fNI=
+C:Q1fxg/t+GqwBxHOPY6LeAUU2u7fNI=
 P:alpine-baselayout
 V:3.8.0-r0
 A:x86_64
@@ -328,21 +328,21 @@ F:usr/lib
 R:os-release
 Z:Q129e9dbAmVM/pwrSzf3/iIlwkOtA=
 
-C:Q1a111j8UnpzMPOiRLb3mpt52j/eY=
+C:Q1+Kg7cLG3G7R2qEGkk35TgU10eZI=
 P:apk-tools
-V:3.0.14-r0
+V:3.0.15-r0
 A:x86_64
-S:56490
+S:57848
 I:119192
 T:Alpine Package Keeper - package manager for alpine
 U:https://gitlab.alpinelinux.org/alpine/apk-tools
 L:GPL-2.0-only
 o:apk-tools
 m:Natanael Copa <ncopa@alpinelinux.org>
-t:1797880924
-c:0c92661cfd78c1eb8b67e3318b94867f653ceb5a
-D:musl>=1.2.3_git20230424 libcrypto3>=3.5 libapk=3.0.14-r0 ca-certificates-bundle so:libapk.so.3.0.0 so:libc.musl-x86_64.so.1 so:libz.so.1
-p:apk-tools3=3.0.14-r0 cmd:apk=3.0.14-r0
+t:1798011868
+c:1ab06b81452f9ddca1beed16552c2244afe2fac1
+D:musl>=1.2.3_git20230424 libcrypto3>=3.5 libapk=3.0.15-r0 ca-certificates-bundle so:libapk.so.3.0.0 so:libc.musl-x86_64.so.1 so:libz.so.1
+p:apk-tools3=3.0.15-r0 cmd:apk=3.0.15-r0
 r:apk-tools3
 F:etc
 F:etc/apk
@@ -355,7 +355,7 @@ F:lib/apk/exec
 F:sbin
 R:apk
 a:0:0:755
-Z:Q1On3K3brs4nm95BYahwuoBDBely8=
+Z:Q155bJyVzEvC2ooRx4yhoqW2KIAA0=
 F:var
 F:var/cache
 F:var/cache/apk
@@ -831,27 +831,27 @@ R:wcurl
 a:0:0:755
 Z:Q1dXaBqYFpzPVsLIAvbMtTHWX8cqM=
 
-C:Q1TmYq5znmqGyfHoALHcHWQrgpqX8=
+C:Q1mwxCJ9ffRfrcYjfvXrKBmkfL1U0=
 P:libapk
-V:3.0.14-r0
+V:3.0.15-r0
 A:x86_64
-S:141213
+S:141364
 I:293704
 T:Alpine Package Keeper - package manager for alpine
 U:https://gitlab.alpinelinux.org/alpine/apk-tools
 L:GPL-2.0-only
 o:apk-tools
 m:Natanael Copa <ncopa@alpinelinux.org>
-t:1797880924
-c:0c92661cfd78c1eb8b67e3318b94867f653ceb5a
+t:1798011868
+c:1ab06b81452f9ddca1beed16552c2244afe2fac1
 D:so:libc.musl-x86_64.so.1 so:libcrypto.so.3 so:libssl.so.3 so:libz.so.1
-p:libapk2=3.0.14-r0 so:libapk.so.3.0.0=3.0.0
+p:libapk2=3.0.15-r0 so:libapk.so.3.0.0=3.0.0
 r:apk-tools3
 F:usr
 F:usr/lib
 R:libapk.so.3.0.0
 a:0:0:755
-Z:Q177MYsN5K6BgBQ0TAglKMNkKSkTw=
+Z:Q1BmGGAXiBnp3B6t0P66zUQsuTqcg=
 
 C:Q1Rl8HLZ7bLqezeWb6m5/VnkRL9yg=
 P:libcrypto3

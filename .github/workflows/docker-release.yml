@@ -40,6 +40,15 @@ jobs:
           echo "2cd7632efc9c0cc343906b668f278f0676a2640470587d1bce62e986c1597ac9  source.tar.gz" | sha256sum -c -
           echo "8c94daa69b13d8f5da8d7219d76558c3ed9867497602e7141494c35a093ddbc2  supplement.tar.gz" | sha256sum -c -
 
+      - name: Verify updated apk-tools sources
+        run: |
+          set -eu
+          cd "$(mktemp -d)"
+          curl -fsSL --retry 3 \
+            https://github.com/Olivierleone/Hermes/releases/download/v0.7.0/Hermes-v0.7.0-alpine-apk-update.tar.gz \
+            -o apk-update.tar.gz
+          echo "9e70b3b95d91fa12ffcaaa5f65498652229378ee95d99340778f8cda9080e600  apk-update.tar.gz" | sha256sum -c -
+
       - name: Verify upstream build evidence
         run: |
           set -eu
